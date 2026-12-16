@@ -13,6 +13,7 @@ import { filterWalk, type WalkInspection, type WalkRow, type WalkStatus, walkRes
 import { api, type Asset, type PropertyDetail } from '../../api';
 import { categoryLabel, defectsLabel, fmtDate, fmtDateTime, type Tone } from '../../format';
 import { StartWalkthrough } from '../../pages/Walkthroughs';
+import { DoorTour } from './PropertyStart';
 import { AnnounceCard } from '../inspect/Announce';
 import { MappeDialog } from '../Mappe';
 import { useOnline } from '../../offline';
@@ -69,9 +70,6 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
   const online = useOnline();
   const offlineUrl = `/offline?objekt=${encodeURIComponent(p.id)}${online ? '' : '&ansage=weiter'}`;
   const w = walk.data;
-  const doorBuildings = p.buildings.filter(b => p.assets.some(a => a.buildingId === b.id && a.category === 'fire_door'));
-  const [picked, setPicked] = useState('');
-  const building = doorBuildings.find(b => b.id === picked) ?? doorBuildings[0];
   // Begehung läuft: heute schon etwas geprüft, gerade gestartet oder von „Bereit · nächste Tür“ zurück
   const running = params.get('ansage') === 'weiter' || params.get('start') === '1' || (!!w && w.days[0]?.date === w.today && !tag);
 
@@ -100,15 +98,9 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
             // erst nach dem Laden entscheiden, ob heute schon begangen wird (kein Springen vom Knopf zum Feld)
             w && <StartBlock p={p} onStart={() => set({ start: '1', tag: null, zeige: null })} />
           ))}
-        {canInspect && building && (
+        {canInspect && p.assets.some(a => a.category === 'fire_door') && (
           <Section aria-label="Türwartung">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              {doorBuildings.length > 1 && <Select aria-label="Gebäude für die Tour" value={building.id} onChange={e => setPicked(e.target.value)}>
-                {doorBuildings.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </Select>}
-              <ButtonLink variant="secondary" icon={<Route />} to={'/offline?tour='+building.id+'&tueren=1&tage=30'}>Türwartung mit Plan</ButtonLink>
-            </div>
-            <p className="mt-2 text-meta text-ink-2">Fällige Türen der nächsten 30 Tage · mit Schaltern auch offline prüfen.</p>
+            <DoorTour key={p.id} p={p} primary={!online} />
           </Section>
         )}
         {canInspect && online && (running || w) && p.buildings.length > 0 && (

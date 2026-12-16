@@ -39,8 +39,8 @@ interface ApiKeyRow {
 
 /** Was man Claude nach dem Verbinden sagen kann. */
 const EXAMPLES = [
-  "Was steht heute an?",
-  "Los, Rundgang Haupthaus – Tür ist in Ordnung, nur der Schließer zieht nicht ganz zu, mittel.",
+  "Welche Türen sind in diesem Monat fällig?",
+  "Starte die Türwartung im Haupthaus. Nenne mir immer nur die nächste Tür und frage nach offenen Prüfpunkten.",
   "Lies die Typenschilder im Rathaus und trag Hersteller und Baujahr nach.",
 ];
 
@@ -64,8 +64,8 @@ const ENDPOINTS: [string, string][] = [
 export function ApiTab() {
   return (
     <Surface>
-      <KeysSection />
       <McpSection />
+      <KeysSection />
       <RestSection />
     </Surface>
   );
@@ -341,25 +341,23 @@ function McpSection() {
   const url = `${origin}/api/mcp`;
   return (
     <SettingsSection
-      title="Mit Claude verbinden (MCP)"
-      description="Claude hört zu, liest und sieht – Prüfkompass liefert die Werkzeuge: Lage abfragen, Rundgänge führen, Befunde eintragen, Typenschilder nachtragen. Unterschreiben bleibt immer bei dir in der App."
+      title="Claude &amp; ChatGPT verbinden (MCP)"
+      description="Lass dich von Tür zu Tür führen und diktiere die Befunde. Prüfe die Ergebnisse und unterschreibe in Prüfkompass."
     >
       <Steps
         items={[
           {
-            title: "Adresse in Claude eintragen",
-            text: "In Claude (Web, Desktop oder Handy) unter Einstellungen → Connectors einen eigenen Connector hinzufügen und diese Adresse einfügen.",
+            title: "MCP-Adresse kopieren",
+            text: "Füge die Adresse in Claude als eigenen Connector ein. In ChatGPT kannst du sie für eine eigene MCP-App verwenden, wenn dein Konto den Entwicklermodus unterstützt.",
             children: <CopyField label="MCP-Adresse" value={url} />,
           },
           {
             title: "Verbinden und freigeben",
             text: (
               <>
-                In Claude auf „Verbinden“ tippen. Es öffnet sich die
-                Freigabeseite von Prüfkompass: Rechte wählen (Nur lesen oder
-                Lesen und schreiben) und erlauben – als Admin direkt, sonst mit
-                einem API-Schlüssel. Die Verbindung erscheint danach oben als
-                Schlüssel und lässt sich dort jederzeit trennen.
+                Wähle beim Verbinden auf der Freigabeseite von Prüfkompass die nötigen Rechte.
+                Zum Abfragen reicht „Nur lesen“. Um Befunde zu speichern, wähle „Lesen und schreiben“.
+                Unter den Zugangsschlüsseln weiter unten kannst du die Verbindung wieder trennen.
               </>
             ),
           },

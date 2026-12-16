@@ -153,15 +153,18 @@ export function PropertyPage() {
       {confirmEl}
       <PageHeader
         // am Desktop ist die linke Leiste die Objektliste (mit Überschrift „Objekte“) – der Pfad nur am Handy, als Rückweg
-        back={<Breadcrumbs items={[{ label: 'Objekte', to: '/objekte' }, { label: p.name }]} className="mb-2 lg:hidden" />}
+        back={<Breadcrumbs items={[{ label: 'Objekte', to: '/objekte' }, { label: p.name }]} className="mb-3 mr-24 lg:hidden" />}
+        className="relative max-sm:mb-3 max-sm:gap-2 [&_h1]:whitespace-normal [&_h1]:break-words"
         title={p.name}
         subtitle={[p.address.split('\n').join(', '), BUILDING_TYPES[p.buildingType]].filter(Boolean).join(' · ')}
         meta={meta}
         actions={
           <>
-            {isAdmin && <SharePropertyButton propertyId={p.id} propertyName={p.name} />}
-            {menu.length > 0 && <Menu items={menu} label="Weitere Aktionen zum Objekt" />}
-            {/* Hauptaktion: aus jedem Reiter direkt ins Ansagen; im Reiter Begehung steht der große Knopf selbst */}
+            <div className="flex items-center gap-1 max-sm:absolute max-sm:-top-2 max-sm:right-0">
+              {isAdmin && <SharePropertyButton propertyId={p.id} propertyName={p.name} />}
+              {menu.length > 0 && <Menu items={menu} label="Weitere Aktionen zum Objekt" />}
+            </div>
+            {/* Übersicht und Begehung haben einen eigenen Einstieg. */}
             {/* leeres Objekt: erst Elemente erfassen (Einstieg, Plan v5 Q) */}
             {canCreate && !p.assets.length ? (
               <Button icon={<Mic className="size-4" />} onClick={() => openCapture({ propertyId: p.id, mode: 'assets' })}>
@@ -169,7 +172,7 @@ export function PropertyPage() {
               </Button>
             ) : (
               canInspect &&
-              tab !== 'begehung' &&
+              online && tab !== 'uebersicht' && tab !== 'begehung' &&
               p.buildings.length > 0 && (
                 <ButtonLink to={`/objekte/${p.id}?tab=begehung&start=1`} icon={<Mic className="size-4" />}>
                   Begehung starten
@@ -185,6 +188,7 @@ export function PropertyPage() {
 
       <div className="flex min-w-0 flex-col gap-4">
         <Tabs
+          className="max-sm:justify-between max-sm:gap-2 max-sm:[&_button]:text-meta max-sm:[&_button]:gap-1"
           value={tab}
           onChange={(v) => {
             // Reiterwechsel räumt die Angaben des alten Reiters aus der URL

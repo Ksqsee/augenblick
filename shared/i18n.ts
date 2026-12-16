@@ -557,7 +557,7 @@ const EN: Record<string, string> = {
   Zulassung: 'Approval',
   'Türen mit Abweichung / Notiz': 'Doors with deviation / note',
   'falls vorhanden': 'if fitted',
-  'Nur Abweichungen ansagen – alles Übrige gilt als in Ordnung.': 'Only report deviations – everything else counts as OK.',
+  'Abweichungen festhalten und übrige Punkte nach der Prüfung bestätigen.': 'Record defects and confirm the remaining items after inspection.',
   'Entfällt nach den Stammdaten': 'Not applicable according to item data',
   'Geprüfte Türen (Nummern)': 'Doors inspected (numbers)',
   Notizen: 'Notes',

@@ -36,7 +36,7 @@ export async function checklistPdf(c: ChecklistInput, brand: Brand): Promise<Uin
     ...(c.element ? ([[T('Element'), c.element]] as [string, string][]) : []),
   ]);
   doc.gap(2);
-  doc.text(T('Nur Abweichungen ansagen – alles Übrige gilt als in Ordnung.'), { size: 8.5, color: MUTED });
+  doc.text(T('Abweichungen festhalten und übrige Punkte nach der Prüfung bestätigen.'), { size: 8.5, color: MUTED });
   doc.gap(4);
 
   // Spalten: Nr. | Prüfpunkt | Kästchen | Türen mit Abweichung / Notiz

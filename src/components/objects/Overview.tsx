@@ -10,15 +10,17 @@ import { fmtDate, fmtDateTime } from '../../format';
 import { MappeButton } from '../Mappe';
 import { PropertyReportButton } from '../PropertyReportButton';
 import { Button, ErrorBox, Field, Input, Modal, Section, SkeletonList, StatusDot, Surface, Textarea, useConfirm, useToast } from '../ui';
+import { PropertyStart } from './PropertyStart';
 import { countDue, DuePhrase } from './status';
 
 
 export function Overview({ p, isAdmin, canInspect, onEdit, onUpload }: { p: PropertyDetail; isAdmin: boolean; canInspect: boolean; onEdit: () => void; onUpload: () => void }) {
   return (
     <Surface data-detail-surface>
-      <Facts p={p} isAdmin={isAdmin} onEdit={onEdit} />
+      {canInspect && p.assets.length > 0 && p.buildings.length > 0 && <PropertyStart key={p.id} p={p} />}
       <Numbers p={p} />
       <PlansSection p={p} canUpload={isAdmin} onUpload={onUpload} />
+      <Facts p={p} isAdmin={isAdmin} onEdit={onEdit} />
       <Files p={p} canInspect={canInspect} />
       <FireOfficers propertyId={p.id} officers={p.fireOfficers ?? []} canEdit={isAdmin} />
     </Surface>

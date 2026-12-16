@@ -89,6 +89,7 @@ export function OfflinePage() {
   }, [guided, online, bundles, bundle, busy]);
 
   if (guided) {
+    const fromObject = params.get('von') === 'objekt' && bundle;
     const days = tourDays(params);
     const done = roundDone(guided);
     const doorsOnly = params.get('tueren')==='1';
@@ -105,7 +106,7 @@ export function OfflinePage() {
     };
     return <div className="tour-shell mx-auto max-w-3xl px-4 pb-32 sm:px-6">
       <header className="flex min-h-15 items-center gap-3 border-b border-line">
-        <Link aria-label="Offline-Modus" to="/offline" className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-sunken"><ArrowLeft className="size-5"/></Link>
+        <Link aria-label={fromObject ? "Zurück zum Objekt" : "Offline-Modus"} to={fromObject ? "/objekte/"+bundle.building.propertyId : "/offline"} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-sunken"><ArrowLeft className="size-5"/></Link>
         <div className="min-w-0 flex-1">
           <p className="truncate text-caption text-ink-3">{bundle?.building.propertyName ?? 'Prüfkompass'}</p>
           <h1 className="truncate font-semibold">{bundle?.building.name ?? 'Tour vorbereiten'}</h1>
@@ -790,7 +791,7 @@ export function OfflineRun() {
     return navigator.onLine ? `/objekte/${pid}?tab=begehung${more}` : `/offline?objekt=${pid}${more}`;
   };
   // Nur bei Einstieg über den Plan dorthin zurückkehren, auch nach Stationswechsel.
-  const tourSuffix = params.has('tage') ? '&tage=' + tourDays(params) + (params.get('tueren') === '1' ? '&tueren=1' : '') : '';
+  const tourSuffix = params.has('tage') ? '&tage=' + tourDays(params) + (params.get('tueren') === '1' ? '&tueren=1' : '') + (params.get('von') === 'objekt' ? '&von=objekt' : '') : '';
   const roundUrl = (id: string) => `/offline/pruefen/${id}?rundgang=${bundle.building.id}${tourSuffix}`;
   const position = walk ? walk.findIndex(a => a.id === asset.id) + 1 : 0;
   const tourBack = '/offline?tour='+bundle.building.id+tourSuffix;

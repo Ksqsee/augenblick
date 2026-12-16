@@ -9,7 +9,6 @@ import { matchesAmpel } from '../../shared/ampel';
 import { useMe } from '../api';
 import { openCapture } from '../components/CaptureSheet';
 import { PropertyForm } from '../components/forms';
-import { ObjectViews } from '../components/objects/Views';
 import { AmpelFilters, canCreateProperty, isAmpelFilter, PropertyLink, setPropertyFilter, startProperty, useIsDesktop, usePropertyList } from '../components/PropertyNav';
 import { Button, Empty, ErrorBox, PageHeader, SearchField, Section, SkeletonList, Spinner, Surface } from '../components/ui';
 import { FirstProperty } from './Dashboard';
@@ -63,15 +62,15 @@ export function PropertiesPage() {
       {form}
       <PageHeader
         title="Objekte"
+        className="max-sm:flex-row max-sm:items-center max-sm:justify-between max-sm:mb-4"
         actions={
           canEdit && (
-            <Button icon={<Plus className="size-4" />} onClick={() => setParams({ neu: '1' })}>
+            <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setParams({ neu: '1' })}>
               Neues Objekt
             </Button>
           )
         }
       />
-      <ObjectViews current="objekte" />
       {all.length > 0 && (
         <div className="mb-4 flex flex-col gap-2.5">
           <SearchField value={q} onChange={setQ} placeholder="Name, Adresse, Ansprechperson" />

@@ -285,7 +285,7 @@ export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür ansag
                 Letzter Typ: <span className="text-ink-2">{mem.last.label}</span> – „gleicher Typ“ übernimmt ihn
               </>
             ) : (
-              'Nur sagen, was nicht stimmt – der Rest gilt als in Ordnung.'
+              'Mängel angeben und die übrigen Punkte nach der Prüfung bestätigen.'
             )}
           </span>
           {printable && (

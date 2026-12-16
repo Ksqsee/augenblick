@@ -171,7 +171,7 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
   const next = walk.length > 1 ? walk[(index + 1) % walk.length] : null;
   const total = completed + walk.length;
   const number = a.station ?? index + 1;
-  const destination = '/offline/pruefen/' + a.id + '?rundgang=' + bundle.building.id + '&tage=' + days + (params.get('tueren') === '1' ? '&tueren=1' : '');
+  const destination = '/offline/pruefen/' + a.id + '?rundgang=' + bundle.building.id + '&tage=' + days + (params.get('tueren') === '1' ? '&tueren=1' : '') + (params.get('von') === 'objekt' ? '&von=objekt' : '');
   const [listOpen, setListOpen] = useState(false);
   return (
     <>

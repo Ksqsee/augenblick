@@ -95,7 +95,7 @@ export function ChecklistPage() {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-[11px] text-ink-3">Nur Abweichungen ansagen – alles Übrige gilt als in Ordnung.</p>
+      <p className="mt-2 text-[11px] text-ink-3">Abweichungen festhalten und übrige Punkte nach der Prüfung bestätigen.</p>
       <table className="mt-2 w-full table-fixed border-collapse" aria-label="Prüfpunkte nach Bauteil">
         <colgroup>
           <col className="w-7" />

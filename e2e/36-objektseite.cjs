@@ -195,7 +195,13 @@ const record = {};
   await settle(m);
   await noOverflow(m, '(Übersicht 390)');
   await shot(m, 'm-objekt-uebersicht');
-  // Weg 1: Hauptaktion im Kopf
+  const start = m.getByRole('region', {name:'Nächster Schritt'});
+  check(!await start.getByRole('link',{name:/unterschreiben/}).count(), 'Keine Unterschrift aus fremdem Objekt');
+  const tour = start.getByRole('link',{name:'Türwartung mit Plan'});
+  await tour.click();
+  await m.getByRole('link',{name:'Zurück zum Objekt'}).click();
+  await m.waitForURL(u => u.pathname === '/objekte/'+prop.id);
+  // Weg 1: Hauptaktion der Übersicht
   await tap(m.getByRole('link', { name: 'Begehung starten' }));
   await m.waitForURL(/tab=begehung/);
   const card = m.getByRole('region', { name: 'Tür ansagen' });
@@ -252,6 +258,10 @@ const record = {};
   await noOverflow(m, '(Begehung 390)');
   await shot(m, 'm-objekt-begehung');
 
+  await d.goto(BASE + '/objekte/'+prop.id);
+  const pendingLink = d.getByRole('link',{name:'2 Prüfungen unterschreiben'});
+  await pendingLink.waitFor();
+  check(await pendingLink.getAttribute('href') === '/unterschreiben?objekt='+prop.id, 'Direkt zur Unterschrift für dieses Objekt');
   step('Unterschreiben aus dem Objekt – nur dieses Objekt');
   await steps.locator('[data-step=sign]').getByRole('link').click();
   await m.waitForURL(/\/unterschreiben\?objekt=/);

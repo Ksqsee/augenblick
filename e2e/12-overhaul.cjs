@@ -230,7 +230,7 @@ const check = (ok, m) => {
   check(over <= 0, `Erfassen-Sheet ohne Überlauf (${over}px)`);
   await mp.screenshot({ path: OUT + 'm2-erfassen.png' });
   await mp.keyboard.press('Escape');
-  await mp.getByRole('button', { name: 'Konto und Einstellungen' }).click();
+  await mp.getByRole('button', { name: 'Menü und Einstellungen' }).click();
   check(await mp.getByRole('menuitem', { name: 'Einstellungen' }).isVisible(), 'Konto-Menü mit Einstellungen');
 
   check(!errors.length, `keine Fehler in der Konsole (${errors.slice(0, 3).join(' | ')})`);

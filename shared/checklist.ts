@@ -68,7 +68,7 @@ export const CHECKLIST_TEXTS = [
   'Prüfpunkt',
   'Türen mit Abweichung / Notiz',
   'falls vorhanden',
-  'Nur Abweichungen ansagen – alles Übrige gilt als in Ordnung.',
+  'Abweichungen festhalten und übrige Punkte nach der Prüfung bestätigen.',
   'Entfällt nach den Stammdaten',
   'Geprüfte Türen (Nummern)',
   'Notizen',

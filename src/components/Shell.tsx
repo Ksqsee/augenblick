@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Building2, CalendarDays, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, Mic, Plus, ScanLine, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
+import { Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, PenLine, Plug, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, Mic, Plus, ScanLine, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ROLES } from '../../shared/catalog';
@@ -66,19 +66,19 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
       window.removeEventListener('keydown', k);
     };
   }, [open]);
-  const item = 'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-ink-2 hover:bg-sunken hover:text-ink lg:h-9 [&>svg]:size-4 [&>svg]:text-ink-3';
+  const item = 'flex h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-ink-2 hover:bg-sunken hover:text-ink lg:h-9 [&>svg]:size-4 [&>svg]:text-ink-3';
   const header = variant === 'header';
   return (
     <div className="relative" ref={ref}>
       {header ? (
-        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Konto und Einstellungen" className="grid size-10 place-items-center rounded-md hover:bg-sunken">
-          <Avatar name={me.user.name} size="sm" />
+        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menü und Einstellungen" className="flex h-11 items-center gap-1 rounded-md px-2 text-meta font-medium hover:bg-sunken">
+          <MenuIcon className="size-4" /> Menü
         </button>
       ) : (
         <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-left transition-colors hover:bg-sunken/70">
           <span className="grid size-7 shrink-0 place-items-center rounded-md bg-surface text-meta font-semibold text-ink shadow-card">{me.tenant.name.slice(0, 1).toUpperCase()}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-meta font-medium">{me.tenant.name}</span>
+            <span className="block truncate text-meta font-medium">Menü · {me.tenant.name}</span>
             <span className="block truncate text-caption text-ink-3">
               {me.user.name} · {ROLES[me.user.role]}
             </span>
@@ -90,7 +90,7 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
         <div
           role="menu"
           aria-label="Konto"
-          className={clsx('animate-menu absolute z-40 rounded-lg bg-surface p-1 shadow-pop', header ? 'top-full right-0 mt-1 w-[min(18rem,calc(100vw-2rem))]' : 'inset-x-0 bottom-full mb-1')}
+          className={clsx('animate-menu absolute z-40 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-lg bg-surface p-1 shadow-pop', header ? 'top-full right-0 mt-1 w-[min(18rem,calc(100vw-2rem))]' : 'inset-x-0 bottom-full mb-1')}
         >
           <div className="flex items-center gap-2.5 px-2.5 pt-2 pb-2.5">
             <Avatar name={me.user.name} size="sm" />
@@ -100,11 +100,9 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
             </span>
           </div>
           <div className="my-1 h-px bg-line" />
+          <p className="px-2.5 py-1 text-caption font-medium text-ink-3">Vor Ort</p>
           <Link role="menuitem" to="/elemente" className={item}>
             <LayoutList /> Alle Elemente
-          </Link>
-          <Link role="menuitem" to="/maengel?art=alle" className={item}>
-            <ClipboardList /> Mängel und Aufgaben
           </Link>
           {header && (
             <Link role="menuitem" to="/scan" className={item}>
@@ -115,6 +113,15 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
             <WifiOff /> Offline-Modus
             {outbox.length > 0 && <span className="ml-auto text-meta text-ink-3 tabular-nums">{outbox.length}</span>}
           </Link>
+          <p className="mt-1 border-t border-line px-2.5 pt-2 pb-1 text-caption font-medium text-ink-3">Nach der Prüfung</p>
+          {me.user.role !== 'viewer' && <Link role="menuitem" to="/unterschreiben" className={item}><PenLine /> Unterschreiben</Link>}
+          <Link role="menuitem" to="/maengel?art=alle" className={item}>
+            <ClipboardList /> Mängel und Aufgaben
+          </Link>
+          <Link role="menuitem" to="/pruefungen?tab=done" className={item}><ListChecks /> Prüfprotokolle</Link>
+          <Link role="menuitem" to="/einstellungen/berichte" className={item}><FileText /> Berichte</Link>
+          <div className="my-1 h-px bg-line" />
+          {['owner', 'admin'].includes(me.user.role) && <Link role="menuitem" to="/einstellungen?tab=api" className={item}><Plug /> Claude &amp; ChatGPT verbinden</Link>}
           <Link role="menuitem" to="/einstellungen" className={item}>
             <Settings /> Einstellungen
           </Link>
@@ -320,7 +327,7 @@ function Tab({ to, icon, label, active }: { to: string; icon: ReactNode; label: 
       aria-current={active ? 'page' : undefined}
       className={clsx(
         'relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors [&>svg]:size-[22px] [&>svg]:stroke-[1.75]',
-        active ? 'text-ink' : 'text-ink-3',
+        active ? 'text-ink before:absolute before:inset-x-1/4 before:top-0 before:h-0.5 before:bg-ink' : 'text-ink-3',
       )}
     >
       {icon}
@@ -394,9 +401,9 @@ export function Shell() {
           <button
             onClick={() => openCapture(contextFromPath(loc.pathname))}
             aria-label="Erfassen"
-            className={clsx('grid size-[52px] place-items-center rounded-full text-white transition-[background-color,opacity] active:opacity-85', capture ? 'bg-shu' : 'bg-ink')}
+            className={clsx('flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-meta font-medium text-white transition-[background-color,opacity] active:opacity-85', capture ? 'bg-shu' : 'bg-ink')}
           >
-            {online ? <Mic className="size-[22px]" /> : <Plus className="size-[22px]" />}
+            {online ? <Mic className="size-4" /> : <Plus className="size-4" />} Erfassen
           </button>
         </div>
         <Tab to="/kalender" icon={<CalendarDays />} label="Kalender" active={place === 'kalender'} />

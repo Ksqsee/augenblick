@@ -80,7 +80,7 @@ export function OAuthAuthorize() {
     <Frame
       after={
         <div className="mt-5 flex flex-col gap-2 px-1 text-body text-ink-2">
-          <p>Trennen jederzeit unter Einstellungen → API.</p>
+          <p>Trennen jederzeit unter Einstellungen → KI &amp; API.</p>
           {!loggedIn && (
             <p>
               Lieber ohne Schlüssel?{' '}
@@ -147,7 +147,7 @@ export function OAuthAuthorize() {
             </div>
           </fieldset>
         ) : (
-          <Field label="API-Schlüssel" hint="Erstellen unter Einstellungen → API. Die Verbindung hat dieselben Rechte wie der Schlüssel.">
+          <Field label="API-Schlüssel" hint="Erstellen unter Einstellungen → KI &amp; API. Die Verbindung hat dieselben Rechte wie der Schlüssel.">
             {(id) => <Input id={id} required autoComplete="off" spellCheck={false} placeholder="pk_…" className="font-mono" value={key} onChange={(e) => setKey(e.target.value)} />}
           </Field>
         )}

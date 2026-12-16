@@ -280,10 +280,15 @@ data.get("/properties/:id", async (c) => {
   assertInScope(c, "property", c.req.param("id"));
   const p = await c.env.DB.prepare(
     `SELECT id, name, address, description, contact_name AS contactName, contact_phone AS contactPhone, contact_email AS contactEmail,
-            building_type AS buildingType, pdf_pattern AS pdfPattern, access, created_at AS createdAt
-       FROM properties WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL`,
+            building_type AS buildingType, pdf_pattern AS pdfPattern, access, created_at AS createdAt,
+            (SELECT COUNT(*) FROM inspections si
+               JOIN assets sa ON sa.id = si.asset_id JOIN buildings sb ON sb.id = sa.building_id
+              WHERE sb.property_id = properties.id AND si.tenant_id = properties.tenant_id AND si.inspector_id = ?3
+                AND si.status = 'draft' AND si.ready_at IS NOT NULL AND si.archived_at IS NULL AND si.superseded_at IS NULL
+                AND sa.deleted_at IS NULL AND sb.deleted_at IS NULL AND ${scopeSql(c, "sb.id", "building")}) AS pendingSignatures
+       FROM properties WHERE id = ?1 AND tenant_id = ?2 AND deleted_at IS NULL`,
   )
-    .bind(c.req.param("id"), tid(c))
+    .bind(c.req.param("id"), tid(c), c.get("user").userId)
     .first();
   if (!p) notFound("Objekt");
   const [buildings, plans, walks, officers, defectCount] = await c.env.DB.batch([

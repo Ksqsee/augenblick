@@ -3,9 +3,9 @@
 // ./settings/; Team, Subunternehmer, Berichte, Import und Hilfe sind Unterseiten (/einstellungen/team …) im selben Rahmen.
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMe } from '../api';
-import { PageHeader, useUrlTab } from '../components/ui';
+import { PageHeader, Select, useUrlTab } from '../components/ui';
 import { useOutbox } from '../offline';
 import { AccountTab } from './settings/Account';
 import { ActivityTab } from './settings/Activity';
@@ -41,17 +41,22 @@ const GROUPS: { title: string; items: Item[] }[] = [
     ],
   },
   {
-    title: 'Workspace',
+    title: 'Organisation',
     items: [
       { key: 'team', label: 'Team', to: '/einstellungen/team' },
       { key: 'subunternehmer', label: 'Subunternehmer', to: '/einstellungen/subunternehmer' },
       { key: 'berichte', label: 'Berichte', to: '/einstellungen/berichte' },
       { key: 'company', label: 'Unternehmen', to: '/einstellungen?tab=company', admin: true },
+    ],
+  },
+  {
+    title: 'Prüfungen & Daten',
+    items: [
       { key: 'templates', label: 'Prüfvorlagen', to: '/einstellungen?tab=templates', admin: true },
       { key: 'catalog', label: 'Katalog', to: '/einstellungen?tab=catalog', inspector: true },
       { key: 'tasks', label: 'Aufgaben', to: '/einstellungen?tab=tasks', admin: true },
       { key: 'automation', label: 'Automatik', to: '/einstellungen?tab=automation', admin: true },
-      { key: 'api', label: 'API', to: '/einstellungen?tab=api', admin: true },
+      { key: 'api', label: 'KI & API', to: '/einstellungen?tab=api', admin: true },
       { key: 'import', label: 'Import', to: '/einstellungen/import' },
     ],
   },
@@ -66,15 +71,16 @@ const GROUPS: { title: string; items: Item[] }[] = [
 
 /**
  * Rahmen aller Einstellungsseiten: links (ab lg) die Bereiche als Text auf dem Grund, gruppiert; auf dem Handy
- * dieselben Bereiche als waagerecht scrollende Leiste über dem Inhalt. Die Einträge sind Reiter (role="tab").
+ * eine gruppierte Auswahl über dem Inhalt. Die Einträge sind Reiter (role="tab").
  */
 export function SettingsFrame({ current, children }: { current: Item['key']; children: ReactNode }) {
   const { data: me } = useMe();
   const outbox = useOutbox();
+  const navigate = useNavigate();
   const isAdmin = !!me && ['owner', 'admin'].includes(me.user.role);
   const canImport = me?.user.role !== 'viewer' && me?.user.canCreate !== false;
   const visible = (i: Item) => (!i.admin || isAdmin) && (!i.inspector || (!!me && me.user.role !== 'viewer')) && (i.key !== 'import' || canImport);
-  const link = (i: Item, vertical: boolean) => {
+  const link = (i: Item) => {
     const active = i.key === current;
     return (
       <Link
@@ -84,9 +90,8 @@ export function SettingsFrame({ current, children }: { current: Item['key']; chi
         aria-selected={active}
         className={clsx(
           'flex shrink-0 items-center gap-2 font-medium whitespace-nowrap transition-colors',
-          vertical
-            ? ['h-8 rounded-md px-2 text-body', active ? 'bg-selected text-ink' : 'text-ink-2 hover:bg-sunken/70 hover:text-ink']
-            : ['relative h-11 text-body', active ? 'text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[1.5px] after:bg-ink' : 'text-ink-3 hover:text-ink-2'],
+          'min-h-8 rounded-md px-2 text-body',
+          active ? 'bg-selected text-ink' : 'text-ink-2 hover:bg-sunken/70 hover:text-ink',
         )}
       >
         {i.label}
@@ -96,17 +101,26 @@ export function SettingsFrame({ current, children }: { current: Item['key']; chi
   };
   return (
     <div className="grid grid-cols-1 items-start gap-x-10 lg:grid-cols-[184px_minmax(0,1fr)]">
-      {/* Handy und Tablet: eine Leiste */}
-      <div role="tablist" aria-label="Einstellungen" className="no-scrollbar -mx-4 mb-6 flex gap-5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 lg:hidden">
-        {GROUPS.flatMap((g) => g.items.filter(visible)).map((i) => link(i, false))}
-      </div>
+      <label className="mb-5 grid gap-1 text-meta text-ink-2 lg:hidden">
+        Einstellungen
+        <Select value={current} onChange={e => {
+          const item = GROUPS.flatMap(g => g.items).find(i => i.key === e.target.value && visible(i));
+          if (item) navigate(item.to);
+        }}>
+          {GROUPS.filter(g => g.items.some(visible)).map(g => (
+            <optgroup key={g.title} label={g.title}>
+              {g.items.filter(visible).map(i => <option key={i.key} value={i.key}>{i.label}</option>)}
+            </optgroup>
+          ))}
+        </Select>
+      </label>
       {/* Desktop: Spalte auf dem Grund */}
       <nav aria-label="Einstellungen" className="hidden flex-col gap-5 pt-1 lg:flex">
         <p className="px-2 text-h3 font-semibold tracking-[-0.01em]">Einstellungen</p>
-        {GROUPS.map((g) => (
+        {GROUPS.filter(g => g.items.some(visible)).map((g) => (
           <div key={g.title} role="tablist" aria-orientation="vertical" aria-label={g.title} className="flex flex-col gap-px">
             <p className="mb-1 px-2 text-meta font-medium text-ink-3">{g.title}</p>
-            {g.items.filter(visible).map((i) => link(i, true))}
+            {g.items.filter(visible).map(link)}
           </div>
         ))}
       </nav>

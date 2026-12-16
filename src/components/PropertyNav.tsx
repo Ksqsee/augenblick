@@ -121,7 +121,7 @@ export function PropertyLink({ p, now, active, variant }: { p: PropertyRow; now:
           : 'min-h-14 justify-center gap-1 px-(--row-px) py-3 hover:bg-hover active:bg-hover',
       )}
     >
-      <span className={clsx('truncate text-body', active || variant === 'page' ? 'text-ink' : 'text-ink-2')}>{p.name}</span>
+      <span className={clsx('truncate text-body', variant === 'page' && 'font-medium', active || variant === 'page' ? 'text-ink' : 'text-ink-2')}>{p.name}</span>
       <AmpelLine p={p} now={now} className={variant === 'sidebar' ? 'text-caption' : 'text-meta'} />
     </Link>
   );
@@ -130,7 +130,7 @@ export function PropertyLink({ p, now, active, variant }: { p: PropertyRow; now:
 /** Filter als kleine Text-Reiter (Leiste) bzw. Chips (Seite); Zähler nur, wenn ≠ 0. */
 export function AmpelFilters({ value, onChange, counts, compact }: { value: AmpelFilter; onChange: (f: AmpelFilter) => void; counts: Record<AmpelFilter, number>; compact?: boolean }) {
   return (
-    <div role="group" aria-label="Ampel-Filter" className={clsx('flex', compact ? 'flex-wrap gap-1' : 'no-scrollbar -mx-4 gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0')}>
+    <div role="group" aria-label="Ampel-Filter" className={clsx(compact ? 'flex flex-wrap gap-1' : 'grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap')}>
       {AMPEL_FILTERS.map(({ key, label }) => {
         const active = value === key;
         return (
@@ -141,7 +141,7 @@ export function AmpelFilters({ value, onChange, counts, compact }: { value: Ampe
             onClick={() => onChange(active && key !== 'alle' ? 'alle' : key)}
             className={clsx(
               'inline-flex shrink-0 items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors',
-              compact ? 'h-7 px-2 text-caption' : 'h-9 border px-3 text-meta sm:h-8',
+              compact ? 'h-7 px-2 text-caption' : 'min-h-10 justify-center border px-1 text-meta whitespace-normal sm:min-h-9 sm:px-3',
               active ? (compact ? 'bg-selected text-ink' : 'border-line-strong bg-selected text-ink') : compact ? 'text-ink-3 hover:bg-sunken/70 hover:text-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
             )}
           >

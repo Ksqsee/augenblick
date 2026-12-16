@@ -118,11 +118,12 @@ const check = (ok, m) => {
   // am Desktop öffnet /objekte ein Objekt (die Liste ist die Leiste) – die Ansichten stehen auf der Handy-Startseite
   await p.setViewportSize({ width: 900, height: 900 });
   await p.goto(BASE + '/objekte');
-  await p.getByRole('tab', { name: 'Objekte', selected: true }).waitFor();
+  await p.getByRole('heading', { name: 'Objekte', level: 1 }).waitFor();
   await p.mouse.move(1, 1);
   await p.waitForTimeout(500);
   await p.screenshot({ path: OUT + 'd-objekte.png', fullPage: true });
-  await p.getByRole('tab', { name: 'Alle Elemente' }).click();
+  await p.getByRole('button', { name: 'Menü und Einstellungen' }).click();
+  await p.getByRole('menuitem', { name: 'Alle Elemente' }).click();
   await p.waitForURL((u) => u.pathname === '/elemente');
   await p.getByRole('tab', { name: 'Alle Elemente', selected: true }).waitFor();
   check((await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'Elemente gehören zu Objekte');

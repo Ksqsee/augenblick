@@ -298,6 +298,7 @@ export interface PropertyDetail {
   /** offene Mängel des Objekts (auch ohne Element) – wie die Ampel in GET /properties */
   openDefects?: number;
   criticalDefects?: number;
+  pendingSignatures?: number;
   assets: Asset[];
 }
 

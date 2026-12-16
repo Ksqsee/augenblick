@@ -372,13 +372,18 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await mp.waitForURL((u) => /^\/objekte\/[a-z0-9]+$/.test(u.pathname));
   check((await bar.getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'im Objekt: Objekte aktiv');
   // Konto-Menü: Einstellungen und Seiten ohne Ort
-  await mp.getByRole('button', { name: 'Konto und Einstellungen' }).click();
+  await mp.getByRole('button', { name: 'Menü und Einstellungen' }).click();
   const mmenu = mp.getByRole('menu', { name: 'Konto' });
-  for (const n of ['Einstellungen', 'Mängel und Aufgaben', 'Alle Elemente', 'Code scannen', 'Offline-Modus']) check(await mmenu.getByRole('menuitem', { name: n }).isVisible(), `Handy-Konto-Menü: ${n}`);
+  for (const n of ['Einstellungen', 'Mängel und Aufgaben', 'Alle Elemente', 'Code scannen', 'Offline-Modus', 'Unterschreiben', 'Prüfprotokolle', 'Berichte', 'Claude & ChatGPT verbinden']) check(await mmenu.getByRole('menuitem', { name: n }).isVisible(), `Handy-Konto-Menü: ${n}`);
   await mp.waitForTimeout(300);
   await mp.screenshot({ path: OUT + 'm-konto.png' });
   await mmenu.getByRole('menuitem', { name: 'Einstellungen' }).click();
   await mp.waitForURL((u) => u.pathname === '/einstellungen');
+
+  const settings = mp.getByRole('combobox', { name: 'Einstellungen', exact: true });
+  await settings.selectOption('api');
+  await mp.waitForURL(u => u.searchParams.get('tab') === 'api');
+  check(await settings.inputValue() === 'api', 'KI-Verbindung über mobile Bereichsauswahl');
 
   step('Kalender am Handy: Liste, Überfällig oben');
   const mCalCalls = await countCalls(mp, '/kalender', () => mp.getByRole('list', { name: 'Überfällig' }).waitFor());
