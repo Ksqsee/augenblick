@@ -1,3 +1,4 @@
+import { StationPlan, TourMap } from '../components/TourMap';
 import { getCategory } from '../categories';
 import { useQuery } from '@tanstack/react-query';
 import { Check, CloudDownload, CloudOff, Footprints, Loader2, RefreshCw, Trash2 } from 'lucide-react';
@@ -57,7 +58,7 @@ export function OfflinePage() {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, confirmEl] = useConfirm();
-  const [params] = useSearchParams();
+  const [params,setParams] = useSearchParams();
   const roundFinished = params.get('rundgang') === 'fertig';
   // Plan v8: Türen eines Objekts ohne Netz nacheinander ansagen (aus dem Reiter Begehung, Rückweg nach „Bereit“)
   const objekt = /^[A-Za-z0-9_-]{1,40}$/.test(params.get('objekt') ?? '') ? params.get('objekt') : null;
@@ -74,6 +75,25 @@ export function OfflinePage() {
     }
   };
 
+  const tour = params.get('tour');
+  if (tour && /^[A-Za-z0-9_-]{1,40}$/.test(tour) && bundles) {
+    const b = bundles.find(x=>x.building.id===tour);
+    const days = tourDays(params);
+    const done = roundDone(tour);
+    const doorsOnly = params.get('tueren')==='1';
+    const walk = b ? tourWalk(b,params).map((a,i)=>({...a,station:i+1})).filter(a=>!done.includes(a.id)&&!outbox.some(x=>x.assetId===a.id)): [];
+    return <div className="mx-auto flex max-w-3xl flex-col gap-3">
+      <PageHeader title={b?.building.name ?? 'Digitale Tour'} eyebrow={b?.building.propertyName} backTo={{to:'/offline',label:'Offline-Modus'}}/>
+      {online && <Button variant="secondary" loading={busy===tour} onClick={()=>refresh(tour)}>{b?'Tour aktualisieren':'Tour mit Grundrissen laden'}</Button>}
+      {!b ? <p>Das Gebäude vor dem Rundgang einmal online laden.</p> : <>
+        <p className="text-meta">Stand {fmtDateTime(b.preparedAt)} · fällig innerhalb von {days} Tagen</p>
+        <label className="flex min-h-11 items-center gap-2 text-body"><input type="checkbox" className="size-5 accent-ink" checked={doorsOnly}
+          onChange={e=>{ const next=new URLSearchParams(params); next.delete('element'); if(e.target.checked)next.set('tueren','1');else next.delete('tueren'); setParams(next,{replace:true}); }}/>Nur Türen</label>
+        {b.plans?.some(p=>!p.image && walk.some(a=>a.floorPlanId===p.id)) && <p className="text-meta text-ink-3" role="status">Ein Planbild fehlt. Die Stationsliste bleibt verfügbar.</p>}
+        {walk.length ? <TourMap bundle={b} walk={walk} days={days}/> : <p>Keine offenen Stationen im geladenen Zeitraum.</p>}
+      </>}
+    </div>
+  }
   const n = outbox.length;
   return (
     <>
@@ -139,7 +159,8 @@ export function OfflinePage() {
                           <ButtonLink to={`/offline/pruefen/${walk[0]!.id}?rundgang=${b.building.id}`} size="sm" variant="secondary" icon={<Footprints />}>
                             Rundgang starten
                           </ButtonLink>
-                          <span className="text-meta text-ink-3">{walk.length} fällig, nach Etage und Standort</span>
+                          <ButtonLink to={'/offline?tour='+b.building.id} size="sm" variant="secondary">Tour mit Plan</ButtonLink>
+                          <span className="text-meta text-ink-3">{walk.length} fällig, nach Etage und Anlagefolge</span>
                         </div>
                       ) : null;
                     })()}
@@ -262,7 +283,7 @@ function PropertyAnnounce({ propertyId, bundles, online, autoFocus }: { property
     return (
       <Notice tone={online ? 'info' : 'warn'} icon={<CloudOff />} title="Dieses Objekt ist nicht auf dem Gerät">
         <span className="flex flex-col items-start gap-3">
-          {online ? 'Lade seine Gebäude jetzt, dann kannst du die Türen ohne Netz nacheinander ansagen.' : 'Ohne Netz lässt es sich nicht mehr laden – unten stehen die Gebäude, die auf dem Gerät sind.'}
+          {online ? 'Lade seine Gebäude jetzt, dann kannst du die Türen ohne Netz von Hand erfassen.' : 'Ohne Netz lässt es sich nicht mehr laden – unten stehen die Gebäude, die auf dem Gerät sind.'}
           {online && (
             <Button
               size="sm"
@@ -294,7 +315,7 @@ function PropertyAnnounce({ propertyId, bundles, online, autoFocus }: { property
         <p className="min-w-0 flex-1 truncate text-body text-ink">{name}</p>
         {online && back}
       </div>
-      <AnnounceCard propertyId={propertyId} title="Begehung · Tür ansagen" autoFocus={autoFocus} />
+      <AnnounceCard propertyId={propertyId} title={online ? "Begehung · Tür ansagen" : "Begehung · Tür eingeben"} autoFocus={autoFocus} />
     </Surface>
   );
 }
@@ -650,6 +671,15 @@ function markRoundDone(buildingId: string, assetId: string) {
   }
 }
 
+function tourWalk(bundle: Bundle, params: URLSearchParams) {
+  return walkOrder(bundle, Date.now(), tourDays(params)).filter(a=>params.get('tueren')!=='1'||a.category==='fire_door');
+}
+
+function tourDays(params: URLSearchParams) {
+  const n = Number(params.get('tage'));
+  return Number.isInteger(n) && n >= 1 && n <= 365 ? n : 14;
+}
+
 export function OfflineRun() {
   const { assetId = '' } = useParams();
   const navigate = useNavigate();
@@ -697,7 +727,7 @@ export function OfflineRun() {
         }
       : undefined;
   // Offline-Rundgang: fällige Elemente des Gebäudes in Laufreihenfolge, lokal Erledigtes (Warteschlange) fällt heraus
-  const walk = round === bundle.building.id ? walkOrder(bundle) : null;
+  const walk = round === bundle.building.id ? tourWalk(bundle, params) : null;
   const nextIn = (done: string[]) => {
     if (!walk) return null;
     const at = walk.findIndex((a) => a.id === asset.id);
@@ -711,7 +741,9 @@ export function OfflineRun() {
     const more = next ? '&ansage=weiter' : '';
     return navigator.onLine ? `/objekte/${pid}?tab=begehung${more}` : `/offline?objekt=${pid}${more}`;
   };
-  const roundUrl = (id: string) => `/offline/pruefen/${id}?rundgang=${bundle.building.id}`;
+  // Nur bei Einstieg über den Plan dorthin zurückkehren, auch nach Stationswechsel.
+  const tourSuffix = params.has('tage') ? '&tage=' + tourDays(params) + (params.get('tueren') === '1' ? '&tueren=1' : '') : '';
+  const roundUrl = (id: string) => `/offline/pruefen/${id}?rundgang=${bundle.building.id}${tourSuffix}`;
   const position = walk ? walk.filter((a) => state.done.includes(a.id) && a.id !== asset.id).length + 1 : 0;
   return (
     <PhotoCtx.Provider value={{ upload: storePhoto, src: (k) => (k.startsWith('local:') ? localPhotoSrc(k) : `/api/files/${k}`) }}>
@@ -746,6 +778,8 @@ export function OfflineRun() {
         submitLabel={walk ? (next ? 'Abschließen, weiter' : 'Abschließen, fertig') : undefined}
         banner={
           walk ? (
+            <>
+            <StationPlan bundle={bundle} asset={asset} walk={walk}/>
             <div className="flex min-h-10 items-center gap-3" aria-label="Offline-Rundgang">
               <p className="min-w-0 flex-1 truncate text-meta text-ink-2">
                 Rundgang {bundle.building.name} · <span className="tabular-nums">{Math.min(position, walk.length)} von {walk.length}</span>
@@ -757,13 +791,14 @@ export function OfflineRun() {
                 </Button>
               )}
             </div>
+            </>
           ) : undefined
         }
         subject={{ ...asset, buildingName: bundle.building.name, propertyName: bundle.building.propertyName }}
         scheduleLabel={sched.label}
         checkpoints={checkpoints}
         inspectorName={me?.user.name ?? ''}
-        back={announced ? announceBack(false) : '/offline'}
+        back={announced ? announceBack(false) : walk && tourSuffix ? `/offline?tour=${bundle.building.id}${tourSuffix}&element=${asset.id}` : '/offline'}
         knownDefects={bundle.openDefects?.filter((x) => x.assetId === asset.id)}
         initial={
           (state.draft && { ...state.draft, kinds: state.draft.kinds ?? [(state.draft as { kind?: string }).kind ?? 'periodic'] }) ?? {

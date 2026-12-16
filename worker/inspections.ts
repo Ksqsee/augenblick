@@ -1154,7 +1154,16 @@ inspections.get('/offline/buildings/:id', async (c) => {
     .all();
   // Katalog-Typen für „Tür ansagen“ ohne Netz (Plan v7 W) – ab Prüfer
   const products = RANK[c.get('user').role] >= RANK.inspector ? (await readCatalog(c)).products : [];
-  return c.json({ building: b, assets: assets.results.map(mapAsset), categories: await listCategories(c), openDefects: openDefects.results, products, preparedAt: now() });
+  // Gleiche Grenze wie MCP tour: eigene, zur Unterschrift bereite Prüfungen nicht erneut starten.
+  const ready = await c.env.DB.prepare(
+    `SELECT DISTINCT i.asset_id FROM inspections i JOIN assets a ON a.id=i.asset_id
+     WHERE a.building_id=? AND i.tenant_id=? AND i.inspector_id=? AND i.status='draft'
+       AND i.ready_at IS NOT NULL AND i.archived_at IS NULL AND i.superseded_at IS NULL`,
+  ).bind(b.id, tid(c), c.get('user').userId).all<{asset_id:string}>();
+  const plans = await c.env.DB.prepare(
+    'SELECT id, name, width, height, file_key AS fileKey FROM floor_plans WHERE building_id = ? AND tenant_id = ? AND deleted_at IS NULL ORDER BY level, name',
+  ).bind(b.id, tid(c)).all();
+  return c.json({ building: b, readyIds: ready.results.map(x=>x.asset_id), plans: plans.results, assets: assets.results.map(mapAsset), categories: await listCategories(c), openDefects: openDefects.results, products, preparedAt: now() });
 });
 
 // ---------- Anhänge an Elementen ----------

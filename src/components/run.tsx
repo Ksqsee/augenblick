@@ -1,6 +1,6 @@
 import { getCategory } from '../categories';
 import clsx from 'clsx';
-import { Camera, Check, CheckCheck, ChevronRight, Loader2, Mic, Plus, Trash2, X } from 'lucide-react';
+import { Camera, Check, CheckCheck, ChevronRight, Loader2, Mic, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type Category, type Checkpoint, type CustomKind, INSPECTION_KINDS, SEVERITIES, type Severity } from '../../shared/catalog';
 import { type Answer, computeResult, finalResult, isComplete, type ResultOverride } from '../../shared/logic';
@@ -344,6 +344,7 @@ export function InspectionForm({
 
   // ---------- Abweichung einsprechen / Weitere Angaben ----------
   // aus der Ansage: das Feld ist gleich offen – man sagt nur noch, was nicht stimmt
+  const [quick, setQuick] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(() => !!announce || !!initialVoice);
   const [voiceText, setVoiceText] = useState(initialVoice ?? '');
   const [allBusy, setAllBusy] = useState(false);
@@ -618,18 +619,50 @@ export function InspectionForm({
                   </div>
                 ))}
               <BigChoice
-                icon={<Mic />}
-                label="Abweichung einsprechen"
-                sub="Mangel nennen – landet beim passenden Punkt"
-                expanded={voiceOpen}
-                onClick={() => setVoiceOpen((v) => !v)}
+                icon={offline ? <Pencil /> : <Mic />}
+                label={offline ? 'Mängel schalten' : 'Abweichung einsprechen'}
+                sub={offline ? 'Nur Abweichungen antippen' : 'Mangel nennen – landet beim passenden Punkt'}
+                expanded={offline ? quick : voiceOpen}
+                onClick={() => offline ? setQuick((v) => !v) : setVoiceOpen((v) => !v)}
               />
             </div>
           </Section>
         )}
 
+        {offline && quick && !d.notInspectable && (
+          <Section aria-label="Mängelschalter">
+            <p className="mb-2 text-meta text-ink-3">Ausgeschaltete Punkte bleiben offen, bis du sie bestätigst. Details kannst du in der Checkliste ergänzen.</p>
+            {checkpoints.map((cp, i) => {
+              const cond = conditionOf(cp, subject.category);
+              const active = d.answers[cp.id] === 'defect';
+              if (!active && (d.answers[cp.id] === 'na' || (cond && checkpointApplies(cond, attrs) === 'no'))) return null;
+              return (
+                <button type="button" key={cp.id} role="switch" aria-checked={active}
+                  className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-line py-2 text-left text-body"
+                  onClick={async () => {
+                    if (!active) return setAnswer(cp, 'defect');
+                    const entries = d.defects.filter(x => x.checkpointId === cp.id);
+                    if (entries.some(x => x.note || x.photoKey || x.title !== cp.label || x.measure || x.severity !== 'medium') &&
+                      !window.confirm('Mangel mit Details entfernen und Prüfpunkt wieder öffnen?')) return;
+                    const answers = { ...d.answers };
+                    delete answers[cp.id];
+                    update({ answers, defects: d.defects.filter(x => x.checkpointId !== cp.id) });
+                  }}>
+                  <span>{i + 1}. {cp.label}</span>
+                  <span className="ml-auto text-meta">{active ? 'Mangel' : d.answers[cp.id] === 'ok' ? 'i. O.' : 'Offen'}</span>
+                  <span aria-hidden className={clsx('flex h-6 w-11 shrink-0 rounded-full p-1', active ? 'justify-end bg-shu' : 'bg-ink-3')}>
+                    <span className="size-4 rounded-full bg-white" />
+                  </span>
+                </button>
+              );
+            })}
+            <Button variant="ghost" size="sm" onClick={() => setVoiceOpen(v => !v)}>Befund tippen</Button>
+          </Section>
+        )}
+
         {!d.notInspectable && (voiceOpen || !!voiceText.trim()) && (
           <VoicePanel
+            manual={offline}
             checkpoints={checkpoints}
             text={voiceText}
             onText={setVoiceText}

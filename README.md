@@ -1,5 +1,7 @@
 # Prüfkompass
 
+[Anleitung zur Türwartung mit MCP, digitaler Tour und Laufkarte](docs/tuerwartung.md)
+
 Web-App für wiederkehrende Brandschutzprüfungen: Objekte → Gebäude → Elemente
 (Türen mit Brand-/Rauchschutz, Feststellanlagen, Fenster, Drehtürantriebe, Brandschutzklappen, Feuerlöscher, Rauchwarnmelder und eigene Elementarten),
 Prüfung vor Ort mit Unterschrift, Mängel- und Aufgabenverfolgung, Berichte, QR-Etiketten und API.
@@ -77,8 +79,7 @@ API: [`docs/api.md`](docs/api.md)
   den geladenen Gebäuden und dem gemerkten Katalog: neue Türen entstehen auf dem Gerät und gehen mit der Warteschlange an
   den Server (erst `POST /assets`, dann die Prüfung als Entwurf „bereit zur Unterschrift“). Gemessen (`e2e/33`): neue Tür
   mit Abweichung 2 Eingaben + 3 Tipps, Folgetür ohne Abweichung 1 Eingabe + 3 Tipps – online wie offline
-- **Rohdiktat** (Migration 0027, `inspections.raw_notes`): was bei „Abweichung einsprechen“ (oder offline über das
-  Tastatur-Diktat) gesagt wurde, bleibt zusätzlich roh an der Prüfung – mit der groben Einordnung des Regel-Parsers und
+- **Rohdiktat** (Migration 0027, `inspections.raw_notes`): was bei „Abweichung einsprechen“ gesagt oder bei „Befund tippen“ eingegeben wurde, bleibt zusätzlich roh an der Prüfung – mit der groben Einordnung des Regel-Parsers und
   sofortiger Warnung bei kritischen Wörtern. In der Prüfung („Diktat“) und unter „Unterschreiben“ steht „Diktat noch nicht
   ausgewertet“. Claude liest es über `list(what: "raw_notes")` (`briefing` nennt die Zahl), trägt Fehlendes mit `inspect`
   nach und markiert es mit `evaluated: true`; in der App lässt es sich auch von Hand als ausgewertet markieren
@@ -228,11 +229,11 @@ API: [`docs/api.md`](docs/api.md)
 - **Offline-Modus** (PWA): Gebäude vorab laden, ohne Netz prüfen, automatische Synchronisation; vom Server abgelehnte
   Übertragungen bleiben dort unter **„Übertragungen prüfen“** (Grund, Person, Element; *Erneut versuchen* – auch an einem
   anderen Element derselben Art – oder *Löschen*), mit Benachrichtigung an die prüfende Person und Admins.
-  **Sprache ohne Netz**: „Befund einsprechen“ (auch in der Offline-Prüfung) und „Erfassen“ zeigen immer ein Textfeld für
-  das Diktat der Handy-Tastatur und werten ohne Netz (oder bei Netzfehler) lokal mit `shared/smart.ts` aus. Erfasstes
+  **Manuelle Prüfung ohne Netz** mit Mängelschaltern, Checkliste und optionalem Text. Die Zuordnung von
+  getippten Befunden erfolgt lokal mit `shared/smart.ts`. Die App speichert kein Audio. Erfasstes
   (Mängel, Aufgaben, Elemente) liegt in einer eigenen Warteschlange (`src/offline.ts`, IndexedDB) und geht bei Verbindung an
   die bestehenden Endpunkte; als ähnlich gemeldete Mängel (409) bleiben auf der Offline-Seite zur Entscheidung.
-  **Rundgang offline**: je geladenem Gebäude „Rundgang starten“ – fällige Elemente nach Etage, Standort, Code (wie `tour`),
+  **Rundgang offline**: je geladenem Gebäude „Rundgang starten“ – fällige Elemente nach Etage und Anlagefolge (wie `tour`),
   nach dem lokalen Abschluss automatisch weiter. Der Service Worker (`public/sw.js`) legt beim Installieren Startseite,
   Haupt-Skript (mit Regel-Parser), Stile und Schriften ab, damit die App schon nach dem ersten Aufruf ohne Netz startet
 - **Selbstanpassende Prüfintervalle**: nach zwei Prüfungen in Folge mit Mängeln halbiertes Intervall (mind. 1 Monat), nach

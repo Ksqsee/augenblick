@@ -1,0 +1,88 @@
+.tour-view {
+  overflow: auto;
+  max-height: 52vh;
+  background: white;
+  border-radius: 8px;
+}
+.tour-plan {
+  position: relative;
+}
+.tour-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 20px;
+  background: #1a2934;
+  color: white;
+  font: 600 14px system-ui;
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #14293866;
+}
+.tour-pin[aria-pressed='true'],
+.tour-pin[data-current='true'] {
+  z-index: 1;
+  background: #bc4024;
+  outline: 3px solid #ffc680;
+}
+.tour-paper {
+  display: none;
+}
+@media print {
+  body:has(.tour-paper) > :not(.tour-paper) {
+    display: none !important;
+  }
+  body:has(.tour-paper) {
+    overflow: visible !important;
+    height: auto !important;
+    background: white;
+  }
+  .tour-paper {
+    display: block;
+    color: black;
+    font: 10pt/1.5 Arial;
+    overflow-wrap: anywhere;
+  }
+  .tour-paper section + section {
+    break-before: page;
+  }
+  .tour-paper h1 {
+    font-size: 17pt;
+    font-weight: bold;
+  }
+  .tour-paper h2 {
+    font-size: 12pt;
+    font-weight: bold;
+  }
+  .tour-paper p {
+    margin: 2mm 0;
+  }
+  .tour-paper .tour-view {
+    max-height: none;
+    overflow: visible;
+  }
+  .tour-paper .tour-pin {
+    border: 1px solid black;
+    box-shadow: none;
+    background: white;
+    color: black;
+    min-width: 6mm;
+    height: 6mm;
+    font-size: 9pt;
+  }
+  .tour-item {
+    break-inside: avoid;
+    border-top: 1px solid;
+    margin-top: 4mm;
+    padding: 3mm 0;
+  }
+}
+@media print {
+  .tour-line {
+    border-bottom: 1px solid #adb4b9;
+    padding: 2mm 0 4mm;
+    break-inside: avoid;
+  }
+}

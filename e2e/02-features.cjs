@@ -55,7 +55,7 @@ const step = (m) => console.log('·', m);
 
   step('floor plan upload (PDF)');
   const pdfPage = await ctx.newPage();
-  await pdfPage.setContent('<div style="font-family:sans-serif;padding:40px"><h1>Testplan OG</h1><div style="border:8px solid #333;width:600px;height:380px;display:grid;grid-template-columns:1fr 1fr"><div style="border:4px solid #333">Raum 1</div><div style="border:4px solid #333">Raum 2</div></div></div>');
+  await pdfPage.setContent('<div style="font-family:sans-serif;padding:40px"><h1 style="break-after:page">Deckblatt</h1><h1>Testplan OG</h1><div style="border:8px solid #333;width:600px;height:380px;display:grid;grid-template-columns:1fr 1fr"><div style="border:4px solid #333">Raum 1</div><div style="border:4px solid #333">Raum 2</div></div></div>');
   await pdfPage.pdf({ path: OUT + 'plan.pdf', format: 'A4', landscape: true });
   await pdfPage.close();
   await p.goto(BASE + '/objekte');
@@ -63,6 +63,10 @@ const step = (m) => console.log('·', m);
   await p.getByRole('region', { name: 'Grundrisse' }).waitFor(); // Plan v8 Z: Grundrisse in der Übersicht
   await p.getByRole('button', { name: 'Grundriss hochladen' }).click();
   await p.locator('input[type=file]').setInputFiles(OUT + 'plan.pdf');
+  await p.getByLabel('PDF-Seite').selectOption('2');
+  await p.getByRole('button',{name:'90° drehen'}).click();
+  await p.getByLabel('PDF-Seite').waitFor();
+  if (await p.getByLabel('PDF-Seite').inputValue() !== '2') throw Error('PDF-Seite ging beim Drehen verloren');
   await p.getByLabel('Bezeichnung').fill('2. Obergeschoss');
   await p.getByRole('button', { name: 'Hochladen', exact: true }).click();
   await p.waitForURL(/\/grundrisse\//, { timeout: 30000 });

@@ -1,7 +1,7 @@
 // E2E 24-unterschreiben-offline (docs/plan/v4.md 8.4/8.5): Seite „Unterschreiben“ – bereitliegende Prüfungen
 // (per API wie von Claude), aufklappen, zurückstellen, erstes Mal mit Zeichenfläche (merken), abgelehnte Prüfung
 // mit Grund und Link, danach ein Tipp mit gemerkter Unterschrift, Leerzustand, Hinweis auf „Prüfungen“.
-// Offline (Playwright setOffline nach dem Laden eines Gebäudes): Befund einsprechen per Text → Prüfpunkt lokal
+// Offline (Playwright setOffline nach dem Laden eines Gebäudes): Befund von Hand eingeben → Prüfpunkt lokal
 // zugeordnet, Rundgang springt nach dem Abschluss zum nächsten Element, „Erfassen“ legt in die Warteschlange,
 // wieder online → übertragen (per API geprüft), Duplikat (409) bleibt auf der Offline-Seite zur Entscheidung.
 // Handy 390 px ohne horizontalen Überlauf. Nur lokal.
@@ -199,10 +199,35 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await m.getByRole('list', { name: 'Objekte' }).locator('[data-property]').first().waitFor();
   check(!(await m.locator('[data-ampel="signatures"]').count()), 'Objektliste: keine wartenden Unterschriften mehr');
 
-  step('Offline: Gebäude laden, Rundgang, Befund einsprechen per Text');
+  step('Offline: Gebäude laden, Rundgang, Befund von Hand eingeben');
   const prop = (await api(`/properties/${r2.propertyId}`)).json;
   const walk = r2.assets; // Server-Reihenfolge: Etage, Standort, Code
   // Duplikat vorbereiten: offener Mangel am zweiten Element, den „Erfassen“ gleich noch einmal meldet
+  const image = await m.evaluate(()=>{
+    const canvas = document.createElement('canvas');
+    canvas.width=800; canvas.height=500;
+    const g=canvas.getContext('2d');
+    g.fillStyle='#f0f3f5'; g.fillRect(0,0,800,500);
+    g.strokeStyle='#253746'; g.lineWidth=7;
+    g.strokeRect(40,40,720,420);
+    g.beginPath();
+    for(const [x,y,w,h] of [[40,225,120,0],[215,225,265,0],[535,225,225,0],[350,40,0,185],[40,335,120,0],[215,335,265,0],[535,335,225,0],[350,335,0,125]]){
+      g.moveTo(x,y);g.lineTo(x+w,y+h);
+    }
+    g.stroke();
+    g.fillStyle='#455666'; g.font='24px sans-serif';g.textAlign='center';
+    g.fillText('Treppenhaus',195,128);g.fillText('Speisesaal',555,128);
+    g.fillText('Flur',400,288);g.fillText('Wäscherei',195,407);g.fillText('Stationszimmer',555,407);
+    return canvas.toDataURL();
+  });
+  const file = await fetch(BASE+'/api/files', {method:'POST',headers:{cookie,'x-pk':'1','content-type':'image/png'},body:Buffer.from(image.split(',')[1],'base64')});
+  const fileKey = (await file.json()).key;
+  const planId = (await api('/buildings/'+r2.buildingId+'/floor-plans',{body:{name:'Testflur',level:0,width:800,height:500,fileKey}})).json.id;
+  const doors = walk.filter(a=>a.category==='fire_door');
+  const positions = [[.1,.55],[.234,.45],[.635,.45],[.635,.67],[.234,.67]];
+  for (const [i,a] of [walk[0],...doors].entries()) {
+    check((await api('/assets/'+a.id+'/marker',{method:'PUT',body:{floorPlanId:planId,x:positions[i][0],y:positions[i][1]}})).status===200,'Marker setzen');
+  }
   const dupAsset = walk[1];
   check((await api('/defects', { body: { assetId: dupAsset.id, title: 'Dichtung fehlt oben', severity: 'medium', force: true } })).status === 200, 'offener Mangel für Duplikat');
   await m.goto(BASE + '/offline');
@@ -215,6 +240,37 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await mctx.setOffline(true);
   await m.waitForTimeout(300);
   await m.getByText('Kein Netz').first().waitFor();
+  await m.getByRole('link', { name: 'Tour mit Plan' }).click();
+  await m.getByRole('img',{name:'Testflur'}).waitFor();
+  await m.getByRole('button',{name:'Station 2 · '+walk[1].code,exact:true}).click();
+  check((await m.getByRole('link',{name:'Manuell prüfen'}).getAttribute('href')).includes(walk[1].id),'Marker öffnet die richtige Station');
+  check(await overflow(m)<=0,'Plan ohne horizontalen Überlauf');
+  await m.getByLabel('Nur Türen').check();
+  check((await m.getByRole('link',{name:'Manuell prüfen'}).getAttribute('href')).includes('tueren=1'), 'Türfilter bleibt beim Einstieg erhalten');
+  await shot(m,'m-offline-plan');
+  await m.evaluate(()=>{window.print=()=>{
+    const card=document.querySelector('.tour-paper');
+    window.card=card.textContent;
+    window.printCopy=card.cloneNode(true);
+    window.printCopy.querySelectorAll('img').forEach(img=>{const c=document.createElement('canvas');c.width=800;c.height=500;c.getContext('2d').drawImage(card.querySelector('img'),0,0);img.src=c.toDataURL()});
+  }});
+  await m.getByRole('button',{name:'Laufkarte / PDF'}).click();
+  await m.waitForFunction(()=>window.card);
+  const text = await m.evaluate(()=>window.card);
+  check(doors.every(a=>text.includes(a.code)) && !text.includes(walk[0].code), 'Laufkarte enthält nur Türen');
+  await m.evaluate(()=>document.body.appendChild(window.printCopy));
+  await m.pdf({path:OUT+'laufkarte.pdf',format:'A4',margin:{top:'14mm',bottom:'14mm',left:'14mm',right:'14mm'}});
+  await m.evaluate(()=>window.printCopy.remove());
+  await m.getByRole('link',{name:'Manuell prüfen'}).click();
+  await m.getByRole('button',{name:'Mängel schalten'}).click();
+  const firstSwitch = m.getByRole('region',{name:'Mängelschalter'}).getByRole('switch').first();
+  await firstSwitch.click();
+  await shot(m,'m-offline-schalter',firstSwitch);
+  await firstSwitch.click();
+  await m.getByRole('link',{name:'Zurück'}).click();
+  await m.getByLabel('Nur Türen').waitFor();
+  check(await m.getByLabel('Nur Türen').isChecked(),'Zurück zur gefilterten Tour');
+  await m.getByRole('link',{name:'Offline-Modus',exact:true}).first().click();
   await m.getByRole('link', { name: 'Rundgang starten' }).click();
   await m.waitForURL(/\/offline\/pruefen\/.+\?rundgang=/);
   const firstId = m.url().split('/offline/pruefen/')[1].split('?')[0];
@@ -222,14 +278,19 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   const banner = m.getByLabel('Offline-Rundgang');
   await banner.waitFor();
   check(/1 von \d+/.test(await banner.innerText()), `Position im Rundgang (${await banner.innerText()})`);
-  // v5: „Abweichung einsprechen“ öffnet das Feld; Prüfpunkte nach Gruppen eingeklappt
-  await m.getByRole('button', { name: 'Abweichung einsprechen' }).click();
-  const voice = m.getByRole('region', { name: 'Befund einsprechen' });
-  check(await voice.getByText(/Mikrofon der Tastatur nutzen/).isVisible(), 'Hinweis auf das Tastatur-Diktat');
-  await m.locator('[data-group] > button').first().click();
+  await m.getByRole('button', { name: 'Mängel schalten' }).click();
+  const toggle = m.getByRole('region', { name: 'Mängelschalter' }).getByRole('switch').first();
+  await toggle.click();
+  check(await toggle.getAttribute('aria-checked') === 'true', 'Mangel aktiv');
+  await toggle.click();
+  check((await toggle.innerText()).includes('Offen'), 'Ausschalten lässt den Punkt offen');
+  await m.getByRole('button', { name: 'Befund tippen' }).click();
+  const voice = m.getByRole('region', { name: 'Befund tippen' });
+  check(await voice.getByRole('button', { name: 'Befund einsprechen' }).count() === 0, 'Kein Mikrofon');
+  if (!(await m.locator('[data-cp]').count())) await m.locator('[data-group] > button').first().click();
   const groups = m.locator('[data-cp] [role=radiogroup]');
   const cpLabel = await groups.nth(0).getAttribute('aria-label');
-  await voice.getByLabel('Eingesprochener Befund').fill(`${cpLabel} – defekt, mittel`);
+  await voice.getByLabel('Getippter Befund').fill(`${cpLabel} – defekt, mittel`);
   await shot(m, 'm-offline-befund', voice);
   await voice.getByRole('button', { name: 'Übernehmen' }).click();
   await voice.getByText(/1 Mangel eingetragen.*Auf dem Gerät ausgewertet/).waitFor();
@@ -251,7 +312,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await m.getByText('1 Prüfung noch nicht übertragen').waitFor();
   await m.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Erfassen' }).click();
   const sheet = m.getByRole('dialog');
-  await sheet.getByText('Mikrofon der Tastatur nutzen', { exact: false }).waitFor();
+  await sheet.getByText('Befund von Hand eingeben', { exact: false }).waitFor();
   await sheet.getByLabel('Erfasster Text').fill(`Tür ${dupAsset.code} Dichtung fehlt oben. Hausmeister wegen E2E Offline Keller informieren.`);
   await shot(m, 'm-offline-erfassen', sheet);
   await sheet.getByRole('button', { name: 'Auswerten' }).click();

@@ -328,7 +328,7 @@ const enter = async (loc) => {
   await preview.getByText('Tür 380 · Raum 380 · Westag + Getalit SK32 – wird angelegt').waitFor();
   await enter(field);
   await p.waitForURL(/\/offline\/pruefen\/local[^?]+\?ansage=1/);
-  await input(p.getByLabel('Eingesprochener Befund'), 'Türschließer zieht nicht zu');
+  await input(p.getByLabel('Getippter Befund'), 'Türschließer zieht nicht zu');
   await tap(p.getByRole('button', { name: 'Alles andere in Ordnung' }));
   await p.locator('#diktat').getByText('noch nicht ausgewertet').waitFor();
   check((await p.locator('#diktat').innerText()).includes('Offline'), 'Quelle „Offline“ an der Rohnotiz');

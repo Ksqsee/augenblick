@@ -3,38 +3,68 @@
 // Belege: docs/design/objekte-elemente.md
 import clsx from 'clsx';
 import { Crosshair, Minus, MoveDiagonal, Plus, Trash2, Upload, X } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { uniqueLabels, type LabelPoint } from '../plan-labels';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, type Asset, downscale, fileUrl, uploadBlob, useAction, useFloorPlan, useMe } from '../api';
 import { AssetDrawer } from '../components/AssetDrawer';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { AsideSection } from '../components/objects/Aside';
-import { Button, ErrorBox, Field, Input, ListRow, Menu, Modal, PageHeader, PageSkeleton, Select, StatusDot, Surface, toneDot, useConfirm, useToast } from '../components/ui';
+import {
+  Button,
+  ErrorBox,
+  Field,
+  Input,
+  ListRow,
+  Menu,
+  Modal,
+  PageHeader,
+  PageSkeleton,
+  Select,
+  StatusDot,
+  Surface,
+  toneDot,
+  useConfirm,
+  useToast,
+} from '../components/ui';
 import { assetDue, DUE_META, type Tone } from '../format';
 
-/** PDF (erste Seite) oder Bild in ein PNG/JPEG für den Grundriss umwandeln. */
-async function toPlanImage(file: File): Promise<{ blob: Blob; width: number; height: number }> {
+/** PDF-Seite oder Bild in ein PNG/JPEG für den Grundriss umwandeln. */
+async function toPlanImage(file: File, number: number, rotation: number) {
   if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
     const pdfjs = await import('pdfjs-dist');
     const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
     const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
-    const page = await doc.getPage(1);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: Math.min(4, 2400 / Math.max(base.width, base.height)) });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvasContext: ctx, viewport }).promise;
-    const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Umwandlung fehlgeschlagen'))), 'image/png'));
-    return { blob, width: canvas.width, height: canvas.height };
+    try {
+      const page = await doc.getPage(number);
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ rotation: (page.rotate + rotation) % 360, scale: Math.min(4, 3200 / Math.max(base.width, base.height)) });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Umwandlung fehlgeschlagen'))), 'image/png'));
+      const labels: LabelPoint[] = [];
+      const content = await page.getTextContent();
+      for (const item of content.items) {
+        if (!('str' in item)) continue;
+        const [x, y] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
+        labels.push({ code: item.str, x: x! / viewport.width, y: y! / viewport.height });
+      }
+      return { blob, width: canvas.width, height: canvas.height, pages: doc.numPages, labels: uniqueLabels(labels) };
+    } finally {
+      await doc.destroy();
+    }
   }
   const blob = await downscale(file, 3000);
   const bmp = await createImageBitmap(blob);
-  return { blob, width: bmp.width, height: bmp.height };
+  const { width, height } = bmp;
+  bmp.close();
+  return { blob, width, height, pages: 0, labels: [] as LabelPoint[] };
 }
 
 export function FloorPlanUpload({ buildings, onClose }: { buildings: { id: string; name: string }[]; onClose: () => void }) {
@@ -44,17 +74,41 @@ export function FloorPlanUpload({ buildings, onClose }: { buildings: { id: strin
   const [name, setName] = useState('');
   const [level, setLevel] = useState(0);
   const [file, setFile] = useState<File | null>(null);
+  const [page, setPage] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [preview, setPreview] = useState<(Awaited<ReturnType<typeof toPlanImage>> & { url: string }) | null>(null);
+  const [issue, setIssue] = useState('');
+  useEffect(() => {
+    if (!file) return;
+    let cancelled = false;
+    let url = '';
+    setPreview(null);
+    setIssue('');
+    toPlanImage(file, page, rotation)
+      .then((image) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(image.blob);
+        setPreview({ ...image, url });
+      })
+      .catch(() => {
+        if (!cancelled) setIssue('Vorschau nicht möglich. Bitte eine lesbare PDF- oder Bilddatei auswählen.');
+      });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file, page, rotation]);
   const save = useAction(
     async () => {
-      if (!file) throw new Error('Bitte eine Datei wählen');
-      const img = await toPlanImage(file);
+      if (!preview) throw new Error('Bitte Vorschau abwarten');
+      const img = preview;
       if (img.blob.size > 10 * 1024 * 1024) throw new Error('Datei ist nach der Umwandlung größer als 10 MB');
       const fileKey = await uploadBlob(img.blob);
       return api<{ id: string }>(`/buildings/${buildingId}/floor-plans`, { body: { name, level, fileKey, width: img.width, height: img.height } });
     },
     (r) => {
       toast('Grundriss hochgeladen');
-      navigate(`/grundrisse/${r.id}`);
+      navigate(`/grundrisse/${r.id}`, { state: { labels: preview?.labels.slice(0, 3000) } });
     },
   );
   return (
@@ -67,7 +121,7 @@ export function FloorPlanUpload({ buildings, onClose }: { buildings: { id: strin
           <Button variant="secondary" onClick={onClose}>
             Abbrechen
           </Button>
-          <Button form="plan-form" loading={save.isPending}>
+          <Button disabled={!preview} form="plan-form" loading={save.isPending}>
             Hochladen
           </Button>
         </>
@@ -85,18 +139,63 @@ export function FloorPlanUpload({ buildings, onClose }: { buildings: { id: strin
         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center transition-colors hover:bg-hover">
           <Upload className="size-6 text-ink-3" />
           <span className="text-body font-medium">{file ? file.name : 'Bild oder PDF auswählen'}</span>
-          <span className="text-caption text-ink-3">PNG, JPG, WebP oder PDF (erste Seite)</span>
+          <span className="text-caption text-ink-3">PNG, JPG, WebP oder mehrseitiges PDF</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp,application/pdf"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
+              setPreview(null);
+              setPage(1);
+              setRotation(0);
               setFile(f);
               if (f && !name) setName(f.name.replace(/\.[^.]+$/, ''));
             }}
           />
         </label>
+        {issue && (
+          <p role="alert" className="text-meta text-shu">
+            {issue}
+          </p>
+        )}
+        {file && !preview && !issue && <p role="status">Vorschau wird erstellt …</p>}
+        {preview && (
+          <div className="flex flex-col gap-2">
+            {!!preview.pages && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="PDF-Seite"
+                  value={page}
+                  disabled={save.isPending}
+                  onChange={(e) => {
+                    setPreview(null);
+                    setPage(Number(e.target.value));
+                  }}
+                >
+                  {Array.from({ length: preview.pages }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      Seite {i + 1} von {preview.pages}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  type="button"
+                  disabled={save.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setPreview(null);
+                    setRotation((rotation + 90) % 360);
+                  }}
+                >
+                  90° drehen
+                </Button>
+              </div>
+            )}
+            <img alt="Vorschau des Grundrisses" src={preview.url} className="max-h-60 w-full rounded-md bg-white object-contain" />
+          </div>
+        )}
         {buildings.length > 1 && (
           <Field label="Gebäude">
             {(id) => (
@@ -111,7 +210,9 @@ export function FloorPlanUpload({ buildings, onClose }: { buildings: { id: strin
           </Field>
         )}
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-          <Field label="Bezeichnung">{(id) => <Input id={id} required value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Erdgeschoss" />}</Field>
+          <Field label="Bezeichnung">
+            {(id) => <Input id={id} required value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Erdgeschoss" />}
+          </Field>
           <Field label="Ebene" hint="0 = EG">
             {(id) => <Input id={id} type="number" inputMode="numeric" value={level} onChange={(e) => setLevel(Number(e.target.value))} />}
           </Field>
@@ -142,6 +243,7 @@ export function FloorPlanPage() {
   const [placing, setPlacing] = useState<Asset | null>(null);
   const [selected, setSelected] = useState<Asset | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const labels: LabelPoint[] = useLocation().state?.labels ?? [];
   const canEdit = me?.user.role !== 'viewer';
   const isAdmin = !!me && ['owner', 'admin'].includes(me.user.role);
 
@@ -163,6 +265,10 @@ export function FloorPlanPage() {
   const onPlan = plan.assets.filter((a) => a.floorPlanId === plan.id && a.markerX != null);
   const unplaced = plan.assets.filter((a) => !a.floorPlanId);
 
+  const suggestions = labels.flatMap((point) => {
+    const matches = unplaced.filter((a) => a.code.toUpperCase() === point.code);
+    return matches.length === 1 ? [{ ...point, assetId: matches[0]!.id }] : [];
+  });
   const onCanvasClick = (e: React.MouseEvent) => {
     if (!placing || !wrapRef.current) return;
     const r = wrapRef.current.getBoundingClientRect();
@@ -192,7 +298,14 @@ export function FloorPlanPage() {
                   icon: <Trash2 />,
                   danger: true,
                   onClick: async () => {
-                    if (await confirm({ title: `Grundriss „${plan.name}“ löschen?`, text: 'Die Marker darauf werden entfernt, die Elemente bleiben.', confirmLabel: 'Löschen', danger: true }))
+                    if (
+                      await confirm({
+                        title: `Grundriss „${plan.name}“ löschen?`,
+                        text: 'Die Marker darauf werden entfernt, die Elemente bleiben.',
+                        confirmLabel: 'Löschen',
+                        danger: true,
+                      })
+                    )
                       del.mutate(undefined);
                   },
                 },
@@ -201,6 +314,9 @@ export function FloorPlanPage() {
           )
         }
       />
+      {canEdit && suggestions.length > 0 && (
+        <p className="mb-3 text-meta">Gestrichelte Marker sind PDF-Textpositionen. Antippen und Position bestätigen oder das Element von Hand setzen.</p>
+      )}
       {plan.siblings.length > 1 && (
         <nav aria-label="Ebenen" className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {plan.siblings.map((s) => (
@@ -258,13 +374,23 @@ export function FloorPlanPage() {
                 <span className="min-w-0 flex-1">
                   Tippe auf die Position von <b>{placing.code}</b>
                 </span>
-                <button type="button" onClick={() => setPlacing(null)} className="grid size-8 place-items-center rounded-md hover:bg-white/10" aria-label="Platzieren abbrechen">
+                <button
+                  type="button"
+                  onClick={() => setPlacing(null)}
+                  className="grid size-8 place-items-center rounded-md hover:bg-white/10"
+                  aria-label="Platzieren abbrechen"
+                >
                   <X className="size-4" />
                 </button>
               </div>
             )}
             <div className="absolute right-3 bottom-3 z-20 flex flex-col overflow-hidden rounded-lg bg-surface shadow-pop">
-              <button type="button" className="grid size-10 place-items-center hover:bg-hover sm:size-9" aria-label="Vergrößern" onClick={() => setZoom((z) => Math.min(4, z * 1.4))}>
+              <button
+                type="button"
+                className="grid size-10 place-items-center hover:bg-hover sm:size-9"
+                aria-label="Vergrößern"
+                onClick={() => setZoom((z) => Math.min(4, z * 1.4))}
+              >
                 <Plus className="size-4" />
               </button>
               <button
@@ -285,6 +411,29 @@ export function FloorPlanPage() {
                 style={{ width: `${zoom * 100}%`, aspectRatio: `${plan.width} / ${plan.height}` }}
               >
                 <img src={fileUrl(plan.fileKey)} alt={plan.name} className="absolute inset-0 size-full select-none" draggable={false} />
+                {canEdit &&
+                  !placing &&
+                  suggestions.map((p) => (
+                    <button
+                      type="button"
+                      key={p.assetId}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-dashed border-ink bg-white px-2 py-1 text-meta text-ink"
+                      style={{ left: p.x * 100 + '%', top: p.y * 100 + '%' }}
+                      disabled={place.isPending}
+                      onClick={async () => {
+                        if (
+                          await confirm({
+                            title: p.code + ' hier platzieren?',
+                            text: 'Die Position stammt aus dem PDF-Text. Prüfe, ob sie am richtigen Element liegt.',
+                            confirmLabel: 'Position übernehmen',
+                          })
+                        )
+                          place.mutate({ assetId: p.assetId, x: p.x, y: p.y });
+                      }}
+                    >
+                      {p.code} ?
+                    </button>
+                  ))}
                 {onPlan.map((a) => {
                   const tone = markerTone(a);
                   return (
@@ -357,9 +506,14 @@ export function MiniPlan({ plan, x, y }: { plan: { id: string; name: string; wid
     <Link to={`/grundrisse/${plan.id}`} className="group block">
       <div className="relative overflow-hidden rounded-md bg-sunken" style={{ aspectRatio: `${plan.width} / ${plan.height}` }}>
         <img src={fileUrl(plan.fileKey)} alt={plan.name} className="absolute inset-0 size-full mix-blend-multiply" />
-        <span className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ink shadow-pop" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />
+        <span
+          className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ink shadow-pop"
+          style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+        />
       </div>
-      <p className="mt-1.5 text-meta text-ink-2 group-hover:text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{plan.name}</p>
+      <p className="mt-1.5 text-meta text-ink-2 group-hover:text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">
+        {plan.name}
+      </p>
     </Link>
   );
 }

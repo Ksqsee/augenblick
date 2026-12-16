@@ -25,7 +25,7 @@ const serverInfo = (origin: string) => ({
 
 const INSTRUCTIONS = [
   'Prüfkompass hält wiederkehrende Brandschutzprüfungen im Kreislauf: Frist naht → Rundgang → Prüfung vor Ort → Mangel → Aufgabe beim Richtigen → Nachprüfung → Nachweis.',
-  'Starte mit briefing („Was steht heute an?“); vor Ort führt tour Element für Element, und inspect trägt den gesprochenen Befund ein (alles i. O. außer den genannten Mängeln, bekannte Mängel als still/fixed).',
+  'Starte mit briefing („Was steht heute an?“); vor Ort führt tour Element für Element, und inspect trägt den gesprochenen Befund ein (allOk nur nach ausdrücklicher Bestätigung, bekannte Mängel als still/fixed).',
   'Du unterschreibst und schließt nie ab: inspect legt Prüfungen nur zur Unterschrift bereit, die prüfende Person unterschreibt in der App mit einem Tipp.',
   'Unterwegs Erfasstes legt capture an (Duplikate werden gemeldet, nicht doppelt angelegt), Typenschilder und Grundrisse siehst du mit get_photo und trägst sie mit update_asset bzw. setup (erst preview) ein.',
   'Elemente heißen per Code: neue laufend je Objekt (FST-001, FSA-002 …, über alle Arten), ältere z. B. FST-7K2M; „Tür 36“ oder „Nummer 36“ verstehen die Werkzeuge zusammen mit property (Objekt).',
@@ -95,7 +95,7 @@ export const PROMPTS: PromptDef[] = [
     description: 'Vor Ort durch einen Rundgang führen: Element für Element ansagen, Befund per Sprache eintragen, am Ende in der App unterschreiben.',
     arguments: [{ name: 'gebaeude', description: 'Gebäude oder Objekt, z. B. „Haupthaus“', required: true }],
     text: (a) =>
-      `Führe mich durch den Rundgang „${a.gebaeude ?? ''}“. Starte mit tour (action start). Sag mir jeweils kurz das Element, wo es ist, die Prüfpunkte in Stichworten und bekannte offene Mängel. Wenn ich den Befund sage („in Ordnung“, „Schließer zieht nicht, mittel“), trage ihn mit inspect ein: allOk für alles nicht Genannte, Mängel mit Schwere und Maßnahme, bekannte Mängel als still oder fixed. Fehlt etwas, frage gezielt nach. Danach tour (action next). Antworte knapp – ich bin vor Ort und höre zu. Unterschreibe nie; am Ende sag mir, wie viele Prüfungen in der App zur Unterschrift bereitliegen.`,
+      `Führe mich durch den Rundgang „${a.gebaeude ?? ''}“. Starte mit tour (action start). Bei reiner Türwartung in jedem tour-Aufruf doorsOnly auf true setzen. Biete tourUrl für den Plan und die Laufkarte zum Ausdrucken an. Vor dem Funkloch die Tour aktualisieren und ohne Netz manuell prüfen. Erst nach der Synchronisation mit tour fortfahren. Sag mir jeweils kurz das Element, wo es ist, die Prüfpunkte in Stichworten und bekannte offene Mängel. Wenn ich den Befund sage („in Ordnung“, „Schließer zieht nicht, mittel“), trage ihn mit inspect ein: allOk nur nach ausdrücklicher Bestätigung aller übrigen Punkte, Mängel mit Schwere und Maßnahme, bekannte Mängel als still oder fixed. Fehlt etwas, frage gezielt nach. Danach tour (action next). Antworte knapp – ich bin vor Ort und höre zu. Unterschreibe nie; am Ende sag mir, wie viele Prüfungen in der App zur Unterschrift bereitliegen.`,
   },
   {
     name: 'plan_einrichten',
@@ -208,7 +208,7 @@ export function mcpRoutes(dispatch: (req: Request, c: Ctx) => Promise<Response>)
           const p = (m.params ?? {}) as { name?: string; arguments?: Json };
           const tool = TOOLS.find((t) => t.name === p.name);
           if (!tool) return rpcError(id, -32602, `Unbekanntes Werkzeug: ${p.name}. Verfügbar: ${TOOLS.map((t) => t.name).join(', ')}`);
-          return rpcResult(id, await runTool(tool, p.arguments ?? {}, api, raw));
+          return rpcResult(id, await runTool(tool, p.arguments ?? {}, api, raw, origin));
         }
         case 'prompts/list':
           return rpcResult(id, { prompts: PROMPTS.map(({ name, title, description, arguments: args }) => ({ name, title, description, arguments: args ?? [] })) });

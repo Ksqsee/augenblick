@@ -1,7 +1,6 @@
 // „Befund einsprechen“ im Prüfablauf: einmal sprechen, Mängel landen bei den passenden Prüfpunkten.
 // v3: Abschnitt in der Surface, Mikrofon schwarz, während der Aufnahme Zinnober ohne Pulsschein (nur Wellenform).
-// Ohne Netz (oder ohne Spracherkennung im Browser) bleibt das Textfeld: das Mikrofon der Handy-Tastatur
-// diktiert auch offline, ausgewertet wird dann auf dem Gerät (shared/smart.ts).
+// In der Offline-Prüfung nur manuelle Texteingabe.
 import clsx from 'clsx';
 import { Check, Loader2, Mic, Square } from 'lucide-react';
 import { useState } from 'react';
@@ -28,6 +27,7 @@ export async function parseFinding(text: string, checkpoints: { id: string; labe
 }
 
 export function VoicePanel({
+  manual = false,
   checkpoints,
   onApply,
   text: outerText,
@@ -35,6 +35,7 @@ export function VoicePanel({
   autoFocus,
   hint = 'den Rest weiter prüfen',
 }: {
+  manual?: boolean;
   checkpoints: Pick<Checkpoint, 'id' | 'label'>[];
   /** ausgewertete Einträge und der Text, wie er gesprochen bzw. getippt wurde (Rohdiktat) */
   onApply: (items: CaptureItem[], text: string) => void;
@@ -53,8 +54,7 @@ export function VoicePanel({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const online = useOnline();
   const dict = useDictation((t) => setText(t));
-  // Spracherkennung des Browsers braucht Netz – offline nur das Tastatur-Diktat
-  const mic = online && dict.engine === 'browser';
+  const mic = !manual && online && dict.engine === 'browser';
   const rec = dict.state === 'recording';
   const converting = dict.state === 'transcribing';
 
@@ -83,7 +83,7 @@ export function VoicePanel({
   };
 
   return (
-    <Section aria-label="Befund einsprechen">
+    <Section aria-label={manual ? "Befund tippen" : "Befund einsprechen"}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           {mic && (
@@ -107,9 +107,9 @@ export function VoicePanel({
             </div>
           ) : (
             <div className="min-w-0 flex-1">
-              <p className="text-body text-ink">Befund einsprechen</p>
+              <p className="text-body text-ink">{manual ? 'Befund tippen' : 'Befund einsprechen'}</p>
               <p className={clsx('text-meta', dict.error && mic ? 'text-shu' : 'text-ink-3')}>
-                {(mic && dict.error) ||
+                {manual ? 'Mangel kurz beschreiben und übernehmen.' : (mic && dict.error) ||
                   (converting
                     ? 'Wandle Sprache in Text um …'
                     : mic
@@ -123,7 +123,7 @@ export function VoicePanel({
           <Textarea
             dictate={false}
             autoFocus={autoFocus}
-            aria-label="Eingesprochener Befund"
+            aria-label={manual ? 'Getippter Befund' : 'Eingesprochener Befund'}
             placeholder={rec ? 'Sprich jetzt …' : 'z. B. „Schließer zieht nicht ganz zu, mittel“'}
             value={text}
             onChange={(e) => setText(e.target.value)}

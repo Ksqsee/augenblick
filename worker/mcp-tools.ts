@@ -84,6 +84,7 @@ export type Content =
 export type ToolResult = Json | string | { content: Content[] };
 
 interface Ctx {
+  origin?: string;
   api: Api;
   raw: ApiRaw;
   /** je Aufruf zwischengespeichert */
@@ -2566,7 +2567,7 @@ export const TOOLS: Tool[] = [
     name: "tour",
     title: "Rundgang führen",
     description:
-      'Führt durch einen Rundgang vor Ort, Element für Element. Laufreihenfolge: Etagen von unten nach oben (TG/UG, EG, 1. OG … DG), innerhalb der Etage in der Reihenfolge, in der die Elemente angelegt wurden. `action: "start"` mit `building` (Gebäude- oder Objektname): nennt Zugang und Ansprechperson des Objekts und das erste fällige Element mit Standort, den Prüfpunkten als Gruppen-Kurzfassung (Volltext mit `detail: true`), was nach den Stammdaten entfällt, Rückfragen bei fehlenden Stammdaten (`askFirst`) und bekannte offene Mängel. Nach jeder Prüfung (inspect) `action: "next"`; mit `after` (Code) wird ein Element übersprungen. `action: "status"`: x von y erledigt und was noch offen ist. Ein Element gilt als erledigt, sobald seine Prüfung zur Unterschrift bereitliegt oder abgeschlossen ist. Nur lesend.',
+      'Führt durch einen Rundgang vor Ort, Element für Element. Beim Start den Link tourUrl zur digitalen Tour und druckbaren Laufkarte anbieten. Planpositionen mit get_photo(ref: plan) lesen. Für inspect immer den Elementcode nutzen, nie die Stationsnummer. Nur ausdrücklich bestätigte Punkte als i. O. werten. Bei Netzverlust in der vorbereiteten Tour manuell prüfen und vor dem Fortsetzen synchronisieren. Laufreihenfolge: Etagen von unten nach oben (TG/UG, EG, 1. OG … DG), innerhalb der Etage in der Reihenfolge, in der die Elemente angelegt wurden. `action: "start"` mit `building` (Gebäude- oder Objektname): nennt Zugang und Ansprechperson des Objekts und das erste fällige Element mit Standort, den Prüfpunkten als Gruppen-Kurzfassung (Volltext mit `detail: true`), was nach den Stammdaten entfällt, Rückfragen bei fehlenden Stammdaten (`askFirst`) und bekannte offene Mängel. Nach jeder Prüfung (inspect) `action: "next"`; mit `after` (Code) wird ein Element übersprungen. `action: "status"`: x von y erledigt und was noch offen ist. Ein Element gilt als erledigt, sobald seine Prüfung zur Unterschrift bereitliegt oder abgeschlossen ist. Nur lesend.',
     inputSchema: obj(
       {
         action: str("start, next oder status", {
@@ -2575,6 +2576,7 @@ export const TOOLS: Tool[] = [
         building: str(
           "Gebäude (oder Objekt mit nur einem Gebäude), z. B. „Haupthaus“",
         ),
+        doorsOnly: bool("Für reine Türwartung in jedem Aufruf true setzen (nur Kategorie Tür, ohne separate Feststellanlagen oder Antriebe)."),
         after: str(
           "nur next: Element-Code, nach dem es weitergehen soll (zum Überspringen)",
         ),
@@ -2601,17 +2603,19 @@ export const TOOLS: Tool[] = [
           .api({ method: "GET", path: "/inspections?status=ready" })
           .catch(() => []) as Promise<Json[]>,
       ]);
-      const due = list(rounds.find((r) => r.buildingId === b.id)?.assets);
-      const readyHere = (ready as Json[]).filter((i) => i.buildingId === b.id);
+      const include = (e: Json) => a.doorsOnly !== true || e.category === "fire_door";
+      const due = list(rounds.find((r) => r.buildingId === b.id)?.assets).filter(include);
+      const readyHere = (ready as Json[]).filter((i) => i.buildingId === b.id && include(i));
       const readyIds = new Set(readyHere.map((i) => s(i.assetId)));
       const open = due.filter((e) => !readyIds.has(s(e.id)));
       const total = open.length + readyHere.length;
       const progress = `${readyHere.length} von ${total} bereit zur Unterschrift`;
       const where = `${b.name} (${b.propertyName})`;
+      const tourUrl = `${x.origin ?? ""}/offline?tour=${enc(b.id)}&tage=${days}${a.doorsOnly === true ? "&tueren=1" : ""}`;
+      const pending = { building: where, progress, tourUrl };
       if (a.action === "status") {
         return compact({
-          building: where,
-          progress,
+          ...pending,
           remaining: await Promise.all(
             open.map(
               async (e) =>
@@ -2647,11 +2651,14 @@ export const TOOLS: Tool[] = [
               .catch(() => ({}))
           : {};
       const e = queue[0];
+      if (!e && open.length) return {
+        ...pending, done: false, remaining: open.map(row => row.code),
+        text: "Das übersprungene Element bleibt offen. Mit tour ohne after fortsetzen.",
+      };
       if (!e)
         return compact({
-          building: where,
+          ...pending,
           ...onSite,
-          progress,
           done: true,
           text: total
             ? `Rundgang fertig – alles geprüft. ${SIGN_HINT}.`
@@ -2665,11 +2672,14 @@ export const TOOLS: Tool[] = [
       const cps = scheduleCheckpoints(cat, detail);
       const following = queue[1];
       return compact({
-        building: where,
+        ...pending,
         ...onSite,
-        progress,
+        tourUrl: tourUrl + "&element=" + enc(s(e.id)),
         element: compact({
           code: e.code,
+          plan: planRef(detail.floorPlanId),
+          marker: detail.floorPlanId && detail.markerX != null && detail.markerY != null
+            ? { x: detail.markerX, y: detail.markerY } : null,
           art: cat?.label ?? e.category,
           floor: e.floor,
           location: e.location,
@@ -4298,9 +4308,10 @@ export function b64(buf: ArrayBuffer) {
 }
 
 /** Werkzeug ausführen und als MCP-Ergebnis verpacken. */
-export async function runTool(tool: Tool, args: Json, api: Api, raw: ApiRaw) {
+export async function runTool(tool: Tool, args: Json, api: Api, raw: ApiRaw, origin?: string) {
   let cats: Promise<CategoryInfo[]> | null = null;
   const x: Ctx = {
+    origin,
     api,
     raw,
     categories: () =>

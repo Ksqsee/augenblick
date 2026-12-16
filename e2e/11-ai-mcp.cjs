@@ -683,11 +683,16 @@ const call = async (key, name, args = {}) => {
       building: `${round.propertyName} ${round.buildingName}`,
     });
   const first = t.data?.element;
+  const tourUrl = new URL(t.data.tourUrl);
+  check(tourUrl.pathname === '/offline' && tourUrl.searchParams.get('tour') === round.buildingId &&
+    tourUrl.searchParams.get('element') === round.assets.find(a=>a.code===first.code)?.id, 'MCP verlinkt die aktive Station');
   check(
     first?.code && first.checkpoints?.length > 0 && /von/.test(t.data.progress),
     `tour start (${t.text?.slice(0, 200)})`,
   );
   const bName = `${round.propertyName} ${round.buildingName}`;
+  const doors = await call(write, "tour", {action:"status", building:bName, doorsOnly:true});
+  check(doors.data.tourUrl.includes("tueren=1") && (doors.data.remaining ?? []).every(row=>round.assets.some(a=>a.category==="fire_door" && row.startsWith(a.code+" "))), "Türwartung beschränkt die Tour auf Türen");
   t = await call(write, "inspect", {
     asset: first.code,
     allOk: true,
@@ -715,6 +720,8 @@ const call = async (key, name, args = {}) => {
     "Entwurf: bereit, nicht unterschrieben, Mangel am Prüfpunkt 1",
   );
   t = await call(write, "tour", { action: "next", building: bName });
+  const bundle = (await api('/offline/buildings/' + round.buildingId)).json;
+  check(bundle.readyIds.includes(round.assets.find(a=>a.code===first.code).id), 'MCP-Entwurf wird für Offline-Tour als bereit gekennzeichnet');
   const second = t.data?.element;
   check(
     second?.code && second.code !== first.code,

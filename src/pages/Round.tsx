@@ -87,6 +87,7 @@ export function RoundPage() {
         subtitle={total > 0 ? `${total} Elemente in Laufreihenfolge` : undefined}
       />
 
+      <ButtonLink variant="secondary" className="mb-3" to={'/offline?tour='+id+'&tage=30'}>Tour mit Plan und Laufkarte</ButtonLink>
       <Surface>
         {total > 0 && (
           <Section>

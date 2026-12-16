@@ -10,7 +10,17 @@ import type { InspectionDraft } from './components/run';
 
 const store = createStore('pruefkompass', 'offline');
 
+export interface TourPlan {
+  id: string;
+  name: string;
+  fileKey: string;
+  width: number;
+  height: number;
+  image?: Blob;
+}
 export interface Bundle {
+  plans?: TourPlan[];
+  readyIds?: string[];
   building: { id: string; name: string; propertyId: string; propertyName: string };
   assets: Asset[];
   categories: CategoryInfo[];
@@ -77,8 +87,20 @@ export function useOnline() {
 // ---------- Gebäude ----------
 export async function prepareBuilding(buildingId: string): Promise<Bundle> {
   const b = await api<Bundle>(`/offline/buildings/${buildingId}`);
-  // ohne Netz angesagte, noch nicht übertragene Türen bleiben im Paket
   const prev = await get<Bundle>(`bundle:${buildingId}`, store);
+  for (const plan of b.plans ?? []) {
+    // Datei-Keys sind unveränderlich. Bei erneutem Laden nur neue Bilder übertragen.
+    const cached = prev?.plans?.find(p => p.fileKey === plan.fileKey)?.image;
+    if (cached) {
+      plan.image = cached;
+      continue;
+    }
+    try {
+      const res = await fetch('/api/files/' + plan.fileKey);
+      if (res.ok && res.headers.get('content-type')?.startsWith('image/')) plan.image = await res.blob();
+    } catch { /* Auch ohne Bild bleibt die Checkliste nutzbar. */ }
+  }
+  // ohne Netz angesagte, noch nicht übertragene Türen bleiben im Paket
   const local = (prev?.assets ?? []).filter((a) => a.id.startsWith('local:'));
   await set(`bundle:${buildingId}`, { ...b, assets: [...b.assets, ...local] }, store);
   if (b.products) await cacheProducts(b.products);
@@ -422,7 +444,8 @@ export const isNetworkError = (e: unknown) => !(e instanceof ApiError);
 // ---------- Rundgang ohne Netz ----------
 const DAY = 86_400_000;
 /** Fällige Elemente eines geladenen Gebäudes (überfällig, nie geprüft oder in 14 Tagen fällig) in Laufreihenfolge (shared/walk-order.ts). */
-export function walkOrder(bundle: Bundle, now = Date.now()): Asset[] {
+export function walkOrder(bundle: Bundle, now = Date.now(), days = 14): Asset[] {
   // dieselbe Laufreihenfolge wie Rundgang-API und Claude (tour): Etagen von unten nach oben, dann Anlage-Reihenfolge
-  return walkSort(bundle.assets.filter((a) => a.nextDueAt == null || a.nextDueAt < now + 14 * DAY));
+  const ready = new Set(bundle.readyIds);
+  return walkSort(bundle.assets.filter((a) => !ready.has(a.id) && (a.nextDueAt == null || a.nextDueAt < now + days * DAY)));
 }

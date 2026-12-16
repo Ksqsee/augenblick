@@ -39,16 +39,23 @@ export function useDictation(onText: (text: string, final: boolean) => void) {
   const stopRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    let alive = true;
-    dictationEngine().then((e) => alive && setEngine(e));
+    const connection = () => {
+      if (!navigator.onLine) stopRef.current();
+      setEngine(navigator.onLine && SpeechCtor() ? 'browser' : 'none');
+    };
+    connection();
+    window.addEventListener('offline', connection);
+    window.addEventListener('online', connection);
     return () => {
-      alive = false;
+      window.removeEventListener('offline', connection);
+      window.removeEventListener('online', connection);
       stopRef.current();
     };
   }, []);
 
   const start = useCallback(async () => {
     setError('');
+    if (!navigator.onLine) return;
     const Rec = SpeechCtor();
     if (!Rec) {
       setError('Diktat wird von diesem Browser nicht unterstützt');

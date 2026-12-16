@@ -807,7 +807,7 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureContext; on
           />
         ) : (
           <Notice tone="info" icon={<CloudOff />} title="Kein Netz">
-            Mikrofon der Tastatur nutzen. Ausgewertet wird auf dem Gerät, übertragen sobald Netz da ist.
+            Befund von Hand eingeben. Ausgewertet wird auf dem Gerät, übertragen sobald Netz da ist.
           </Notice>
         )}
         <Textarea

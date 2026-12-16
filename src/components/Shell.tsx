@@ -178,6 +178,7 @@ function LegalLinks({ className }: { className?: string }) {
 
 /** Objektliste in der Leiste: Suchfeld, Erfassen/Neues Objekt/Scannen, Filter, Zeilen mit Ampel. */
 function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
+  const online = useOnline();
   const [q, setQ] = useState('');
   const { query, all, rows, counts, filter, setFilter, now } = usePropertyList(q);
   const location = useLocation();
@@ -201,7 +202,7 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
             onClick={() => openCapture(contextFromPath(location.pathname))}
             className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-ink text-body font-medium text-white transition-opacity hover:bg-ink/85 active:opacity-85"
           >
-            <Mic className="size-4" /> Erfassen
+            {online ? <Mic className="size-4" /> : <Plus className="size-4" />} Erfassen
           </button>
           {canCreateProperty(me) && (
             <button
@@ -391,7 +392,7 @@ export function Shell() {
             aria-label="Erfassen"
             className={clsx('grid size-[52px] place-items-center rounded-full text-white transition-[background-color,opacity] active:opacity-85', capture ? 'bg-shu' : 'bg-ink')}
           >
-            <Mic className="size-[22px]" />
+            {online ? <Mic className="size-[22px]" /> : <Plus className="size-[22px]" />}
           </button>
         </div>
         <Tab to="/kalender" icon={<CalendarDays />} label="Kalender" active={place === 'kalender'} />
