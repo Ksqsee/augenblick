@@ -267,6 +267,7 @@ export function InspectionForm({
   submit,
   discard,
   offline,
+  guided = false,
   banner,
   knownDefects = [],
   submitLabel,
@@ -300,12 +301,13 @@ export function InspectionForm({
   submit: (d: InspectionDraft) => Promise<void>;
   discard: () => Promise<void>;
   offline?: boolean;
+  guided?: boolean;
   /** offene Mängel des Elements aus früheren Prüfungen */
   knownDefects?: KnownDefect[];
 }) {
   const def = getCategory(subject.category);
   const [d, setD] = useState<InspectionDraft>(initial);
-  const saveState = useAutosave(d, persist);
+  const saveState = useAutosave(d, persist, guided ? 0 : undefined);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { data: me } = useMe();
@@ -344,7 +346,7 @@ export function InspectionForm({
 
   // ---------- Abweichung einsprechen / Weitere Angaben ----------
   // aus der Ansage: das Feld ist gleich offen – man sagt nur noch, was nicht stimmt
-  const [quick, setQuick] = useState(false);
+  const [quick, setQuick] = useState(guided);
   const [voiceOpen, setVoiceOpen] = useState(() => !!announce || !!initialVoice);
   const [voiceText, setVoiceText] = useState(initialVoice ?? '');
   const [allBusy, setAllBusy] = useState(false);
@@ -487,6 +489,7 @@ export function InspectionForm({
       action: { label: 'Rückgängig', onClick: () => setD(base) },
       duration: 5000,
     });
+    if (guided && r.unknown.length) window.setTimeout(() => reveal(document.querySelector('[data-question]')), 60);
     if (!r.unknown.length && !announce) window.setTimeout(() => jumpTo('unterschrift'), 60);
   };
 
@@ -519,12 +522,18 @@ export function InspectionForm({
 
   const showFirstOpen = () => {
     if (!firstOpen) return;
+    if (guided) setQuick(false);
     const k = groupOf.get(firstOpen.id);
     if (k) setManual((m) => ({ ...m, [k]: true }));
     window.setTimeout(() => reveal(listRef.current?.querySelector(`[data-cp="${firstOpen.id}"]`)), 30);
   };
 
+  const pendingKnown = guided && !d.notInspectable && knownDefects.find(k => knownDecision(d, k.id) === 'open');
   const steps: RunStep[] = [
+    ...(pendingKnown ? [{
+      key: 'known', label: 'Bekannte Mängel geprüft', todo: 'Bekannte Mängel prüfen', done: false,
+      go: () => reveal(document.querySelector('[data-known="' + CSS.escape(pendingKnown.id) + '"]')),
+    }] : []),
     {
       key: 'kind',
       label: 'Art der Prüfung',
@@ -543,7 +552,7 @@ export function InspectionForm({
             todo: `Noch ${open} ${open === 1 ? 'Prüfpunkt' : 'Prüfpunkte'} offen`,
             value: `${answered}/${ids.length}`,
             done: complete,
-            go: showFirstOpen,
+            go: guided && askAttrs && questions.length ? () => reveal(document.querySelector('[data-question]')) : showFirstOpen,
           },
           { key: 'titles', label: 'Mängel benannt', todo: 'Mangel ohne Bezeichnung', done: !untitled, go: () => jumpTo('weitere-maengel') },
           { key: 'reason', label: 'Gesamtbewertung', todo: 'Begründung zur Gesamtbewertung fehlt', done: !needsReason, go: () => jumpTo('gesamtbewertung') },
@@ -570,6 +579,10 @@ export function InspectionForm({
       total={ids.length}
       result={result}
       extraResult={defectCount ? defectsLabel(defectCount) : undefined}
+      pointAction={guided && !(askAttrs && questions.length) ? {
+        label: open === ids.length ? 'Alle i. O.' : 'Rest i. O.',
+        run: allOk, busy: allBusy,
+      } : undefined}
       steps={steps}
       error={error}
       submitting={submitting}
@@ -578,7 +591,7 @@ export function InspectionForm({
     >
       {(offline || banner) && (
         <div className="flex flex-col gap-3">
-          {offline && (
+          {offline && !guided && (
             <Notice tone="info" title="Offline-Prüfung">
               Wird auf diesem Gerät gespeichert und übertragen, sobald du wieder Netz hast.
             </Notice>
@@ -588,10 +601,22 @@ export function InspectionForm({
       )}
 
       <Surface>
+        {guided && !d.notInspectable && knownDefects.length > 0 && (
+          <Section title="Bekannte Mängel prüfen">
+            <div className="flex flex-col gap-5">
+              {knownDefects.map(k => <KnownDefectCard key={k.id} k={k} decision={knownDecision(d, k.id)} onDecide={x => decide(k, x)} />)}
+            </div>
+          </Section>
+        )}
         {!d.notInspectable && ids.length > 0 && (
           <Section aria-label="Ergebnis">
             <div className="grid gap-3 sm:grid-cols-2">
-              {open > 0 ? (
+              {guided ? (
+                <div className="flex items-center justify-between gap-2 sm:col-span-2">
+                  <strong className="text-body">{quick ? 'Mängel antippen' : 'Prüfpunkte einzeln bewerten'}</strong>
+                  <Button variant="secondary" size="sm" onClick={() => setQuick(v => !v)}>{quick ? 'Details & Fotos' : 'Zu den Schaltern'}</Button>
+                </div>
+              ) : open > 0 ? (
                 <BigChoice primary icon={<CheckCheck />} label={okLabel} sub={voiceText.trim() ? 'Befund übernehmen, Rest i. O.' : open === ids.length ? `alle ${ids.length} Prüfpunkte` : `${open} offene ${open === 1 ? 'Punkt' : 'Punkte'}`} busy={allBusy} onClick={allOk} />
               ) : (
                 <div className="flex min-h-16 items-center gap-3 rounded-md border border-line px-4" role="status">
@@ -618,20 +643,20 @@ export function InspectionForm({
                     </div>
                   </div>
                 ))}
-              <BigChoice
+              {!guided && <BigChoice
                 icon={offline ? <Pencil /> : <Mic />}
                 label={offline ? 'Mängel schalten' : 'Abweichung einsprechen'}
                 sub={offline ? 'Nur Abweichungen antippen' : 'Mangel nennen – landet beim passenden Punkt'}
                 expanded={offline ? quick : voiceOpen}
                 onClick={() => offline ? setQuick((v) => !v) : setVoiceOpen((v) => !v)}
-              />
+              />}
             </div>
           </Section>
         )}
 
         {offline && quick && !d.notInspectable && (
           <Section aria-label="Mängelschalter">
-            <p className="mb-2 text-meta text-ink-3">Ausgeschaltete Punkte bleiben offen, bis du sie bestätigst. Details kannst du in der Checkliste ergänzen.</p>
+            <p className="mb-2 text-meta text-ink-3">Prüfe jeden Punkt. Bestätige unten nur dann mit „i. O.“, wenn alle offenen Punkte in Ordnung sind.</p>
             {checkpoints.map((cp, i) => {
               const cond = conditionOf(cp, subject.category);
               const active = d.answers[cp.id] === 'defect';
@@ -648,7 +673,9 @@ export function InspectionForm({
                     delete answers[cp.id];
                     update({ answers, defects: d.defects.filter(x => x.checkpointId !== cp.id) });
                   }}>
-                  <span>{i + 1}. {cp.label}</span>
+                  <span>{i + 1}. {cp.label}
+                    {known.byCheckpoint.get(cp.id)?.map(k => <span key={k.id} className="block text-meta text-shu">Bekannt · {k.title}</span>)}
+                  </span>
                   <span className="ml-auto text-meta">{active ? 'Mangel' : d.answers[cp.id] === 'ok' ? 'i. O.' : 'Offen'}</span>
                   <span aria-hidden className={clsx('flex h-6 w-11 shrink-0 rounded-full p-1', active ? 'justify-end bg-shu' : 'bg-ink-3')}>
                     <span className="size-4 rounded-full bg-white" />
@@ -688,7 +715,7 @@ export function InspectionForm({
           }
         />
 
-        {!d.notInspectable && (
+        {!d.notInspectable && !(guided && quick) && (
           <Section
             title="Prüfpunkte"
             flush
@@ -731,7 +758,7 @@ export function InspectionForm({
                           >
                             {(here.length > 0 || defect) && (
                               <div className="flex flex-col gap-3">
-                                {here.map((k) => (
+                                {!guided && here.map((k) => (
                                   <KnownDefectCard key={k.id} k={k} decision={knownDecision(d, k.id)} onDecide={(x) => decide(k, x)} />
                                 ))}
                                 {defect && (
@@ -752,7 +779,7 @@ export function InspectionForm({
           </Section>
         )}
 
-        {!d.notInspectable && known.loose.length > 0 && (
+        {!guided && !d.notInspectable && known.loose.length > 0 && (
           <Section id="bekannte-maengel" title="Bekannte Mängel" action={<span className="text-meta text-ink-3">ohne passenden Prüfpunkt</span>} className="scroll-mt-24">
             <div className="flex flex-col gap-5">
               {known.loose.map((k) => (

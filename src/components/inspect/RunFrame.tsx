@@ -46,6 +46,7 @@ export function RunFrame({
   total,
   result,
   extraResult,
+  pointAction,
   steps,
   error,
   submitting,
@@ -63,6 +64,7 @@ export function RunFrame({
   total: number;
   result: Result;
   extraResult?: string;
+  pointAction?: { label: string; run: () => void; busy: boolean };
   steps: RunStep[];
   error?: string;
   submitting: boolean;
@@ -71,6 +73,7 @@ export function RunFrame({
   children: ReactNode;
 }) {
   const missing = steps.find((s) => !s.done);
+  const confirmPoints = missing?.key === 'points' && pointAction;
   const pct = total ? Math.round((done / total) * 100) : 100;
   const meta = RESULT_META[result];
   return (
@@ -109,12 +112,12 @@ export function RunFrame({
                   {!missing && <Check className="size-4 shrink-0" strokeWidth={2.25} />}
                   <span className="truncate">{missing ? missing.todo : 'Alles erledigt'}</span>
                 </span>
-                <StatusText tone={meta.tone} className="mt-0.5 max-w-full">
+                {confirmPoints || missing?.key === 'known' ? <span className="text-meta text-ink-2">{extraResult ?? 'Noch nicht bestätigt'}</span> : <StatusText tone={meta.tone} className="mt-0.5 max-w-full">
                   <span className="truncate">
                     {meta.label}
                     {extraResult && ` · ${extraResult}`}
                   </span>
-                </StatusText>
+                </StatusText>}
               </>
             );
             // Statuszeile: tippbar, solange etwas fehlt (springt dorthin)
@@ -128,7 +131,11 @@ export function RunFrame({
               </div>
             );
           })()}
-          {missing ? (
+          {confirmPoints ? (
+            <Button size="lg" loading={confirmPoints.busy} onClick={confirmPoints.run} className="min-w-[8.5rem]">
+              {confirmPoints.label}
+            </Button>
+          ) : missing ? (
             <Button size="lg" variant="secondary" onClick={missing.go} icon={<ArrowDown />} className="min-w-[8.5rem]">
               Weiter
             </Button>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { Minus, Plus, Printer } from 'lucide-react';
+import { ArrowRight, ChevronDown, Minus, Plus, Printer, MapPin, ListOrdered } from 'lucide-react';
 import { summarizeSchedules } from '../../shared/logic';
 import { checkpointApplies, conditionOf } from '../../shared/applies';
 import type { Asset } from '../api';
@@ -145,7 +145,7 @@ function Card({ bundle, walk }: { bundle: Bundle; walk: Station[] }) {
   );
 }
 
-export function TourMap({ bundle, walk, days }: { bundle: Bundle; walk: Station[]; days: number }) {
+export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; walk: Station[]; days: number; completed: number }) {
   const [params] = useSearchParams();
   const [id, pick] = useState(params.get('element') ?? '');
   const [zoom, setZoom] = useState(1);
@@ -167,67 +167,132 @@ export function TourMap({ bundle, walk, days }: { bundle: Bundle; walk: Station[
     }, 100);
     return () => clearTimeout(t);
   }, [printing]);
+  const index = walk.indexOf(a);
+  const next = walk.length > 1 ? walk[(index + 1) % walk.length] : null;
+  const total = completed + walk.length;
+  const number = a.station ?? index + 1;
+  const destination = '/offline/pruefen/' + a.id + '?rundgang=' + bundle.building.id + '&tage=' + days + (params.get('tueren') === '1' ? '&tueren=1' : '');
+  const [listOpen, setListOpen] = useState(false);
   return (
-    <Surface>
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">
-            Station {a.station ?? walk.indexOf(a) + 1} · {walk.length} offen
-          </h2>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={<Printer />}
-            disabled={printing}
-            onClick={() => {
-              setPrintIssue(false);
-              setPrinting(true);
-            }}
-          >
-            Laufkarte / PDF
-          </Button>
-        </div>
-        {printIssue && <p role="alert">Planbild konnte nicht gedruckt werden. Bitte Tour aktualisieren.</p>}
-        {plan ? (
-          <>
-            <div className="flex items-center gap-2">
-              <span className="mr-auto text-meta">{plan.name}</span>
-              <Button size="sm" variant="secondary" aria-label="Verkleinern" disabled={zoom === 1} onClick={() => setZoom(zoom - 1)}>
-                <Minus />
-              </Button>
-              <Button size="sm" variant="secondary" aria-label="Vergrößern" disabled={zoom >= 5} onClick={() => setZoom(zoom + 1)}>
-                <Plus />
-              </Button>
+    <>
+      <Surface>
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <div className="flex items-center justify-between text-meta text-ink-2">
+            <span className="font-medium">
+              Station {number} von {total}
+            </span>
+            <span>{walk.length} offen</span>
+          </div>
+          <div className="flex h-1.5 gap-1" aria-hidden>
+            {total <= 50 ? (
+              Array.from({ length: total }, (_, i) => (
+                <span
+                  key={i}
+                  style={{ background: i + 1 === number ? '#bd442a' : walk.some((x) => x.station === i + 1) ? 'var(--color-line)' : '#263930' }}
+                  className="flex-1 rounded-full"
+                />
+              ))
+            ) : (
+              <progress className="w-full" value={completed} max={total} />
+            )}
+          </div>
+          <div aria-live="polite">
+            <h2 className="text-[26px] leading-tight font-semibold tracking-tight break-words">{a.location || a.code}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-meta text-ink-2">
+              {a.location && <strong className="text-ink">{a.code}</strong>}
+              {[a.floor, plan?.name].filter(Boolean).join(' · ')}
             </div>
-            <Diagram plan={plan} walk={walk} selected={a} pick={(x) => pick(x.id)} zoom={zoom} />
-          </>
-        ) : (
-          <p className="text-meta text-ink-3">Für diese Station ist keine Planposition verfügbar. Über die Liste weitergehen.</p>
-        )}
-        <p className="text-h3 font-semibold">
-          {a.code} · {locationText(a)}
-        </p>
-        <ButtonLink
-          to={'/offline/pruefen/' + a.id + '?rundgang=' + bundle.building.id + '&tage=' + days + (params.get('tueren') === '1' ? '&tueren=1' : '')}
-        >
-          Manuell prüfen
-        </ButtonLink>
-        <p className="text-meta text-ink-3">Die Kreise zeigen die Reihenfolge. Zum Diktieren in Claude oder GPT den Elementcode nennen.</p>
-        <div className="max-h-72 overflow-y-auto">
-          {walk.map((e, i) => (
+          </div>
+          {plan ? (
+            <div className="relative overflow-hidden rounded-xl border border-line">
+              <Diagram plan={plan} walk={walk} selected={a} pick={(x) => pick(x.id)} zoom={zoom} />
+              <div className="flex items-center justify-between gap-1 border-t border-line px-2 py-1">
+                <span className="flex items-center gap-1 text-meta text-ink-2">
+                  <MapPin className="size-4 text-shu" />
+                  Station {number}
+                </span>
+                <div className="flex gap-1">
+                  <Button size="md" variant="ghost" aria-label="Verkleinern" disabled={zoom === 1} onClick={() => setZoom(zoom - 1)}>
+                    <Minus />
+                  </Button>
+                  <Button size="md" variant="ghost" aria-label="Vergrößern" disabled={zoom >= 5} onClick={() => setZoom(zoom + 1)}>
+                    <Plus />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="rounded-lg bg-sunken p-3 text-meta text-ink-2">
+              {a.floorPlanId
+                ? 'Planbild nicht verfügbar. Bei Verbindung die Tour aktualisieren.'
+                : 'Keine Markierung im Plan. Orientiere dich am Elementcode.'}
+            </p>
+          )}
+          {a.openDefects > 0 && (
+            <p className="text-meta text-shu">
+              {a.openDefects === 1 ? '1 bekannter Mangel' : a.openDefects + ' bekannte Mängel'} · bei der Prüfung abgleichen
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              key={e.id}
-              aria-pressed={e.id === a.id}
-              className="block min-h-11 w-full rounded-md px-3 py-2 text-left text-body aria-pressed:bg-ink aria-pressed:text-white"
-              onClick={() => pick(e.id)}
+              className="flex min-h-11 items-center gap-2 text-meta font-medium"
+              aria-expanded={listOpen}
+              onClick={() => setListOpen((v) => !v)}
             >
-              {e.station ?? i + 1}. {e.code} · {locationText(e)}
+              <ListOrdered className="size-4" />
+              Station wählen
+              <ChevronDown className="size-4" />
             </button>
-          ))}
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Printer />}
+              disabled={printing}
+              onClick={() => {
+                setPrintIssue(false);
+                setPrinting(true);
+              }}
+            >
+              Laufkarte / PDF
+            </Button>
+          </div>
+          {printIssue && <p role="alert">Druck fehlgeschlagen. Tour aktualisieren und erneut versuchen.</p>}
+          {listOpen && (
+            <div className="border-t border-line">
+              {walk.map((e) => (
+                <button
+                  type="button"
+                  key={e.id}
+                  aria-pressed={e.id === a.id}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-body aria-pressed:bg-sunken"
+                  onClick={() => {
+                    pick(e.id);
+                    setListOpen(false);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  <span className="text-meta text-ink-3">{e.station}</span>
+                  <span>
+                    {e.code} · {locationText(e)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      </Surface>
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto grid max-w-3xl gap-2 px-4 py-3 sm:px-6">
+          <ButtonLink size="lg" to={destination} className="w-full" aria-label={'Prüfen · ' + a.code}>
+            {a.code} prüfen <ArrowRight />
+          </ButtonLink>
+          <p className="truncate text-center text-meta text-ink-2">
+            {next ? 'Danach · ' + [next.code, next.location].filter(Boolean).join(' · ') : 'Letzte offene Station'}
+          </p>
+        </div>
+      </footer>
       {printing && <Card bundle={bundle} walk={walk} />}
-    </Surface>
+    </>
   );
 }

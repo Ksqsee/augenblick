@@ -346,6 +346,10 @@ export function Shell() {
     if (opened && tenantId) rememberProperty(tenantId, opened);
   }, [opened, tenantId]);
   if (!me) return null;
+  // A tour has its own navigation and fixed action bar, just like the inspection.
+  if (loc.pathname === '/offline' && /^[A-Za-z0-9_-]{1,40}$/.test(new URLSearchParams(loc.search).get('tour') ?? '')) {
+    return <main className="min-h-dvh bg-canvas"><Outlet /></main>;
+  }
   const place = placeOf(loc.pathname);
   return (
     <div className="min-h-dvh lg:pl-[272px]">

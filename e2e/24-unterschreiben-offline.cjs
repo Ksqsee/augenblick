@@ -243,10 +243,10 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await m.getByRole('link', { name: 'Tour mit Plan' }).click();
   await m.getByRole('img',{name:'Testflur'}).waitFor();
   await m.getByRole('button',{name:'Station 2 · '+walk[1].code,exact:true}).click();
-  check((await m.getByRole('link',{name:'Manuell prüfen'}).getAttribute('href')).includes(walk[1].id),'Marker öffnet die richtige Station');
+  check((await m.getByRole('link',{name:/^Prüfen · /}).getAttribute('href')).includes(walk[1].id),'Marker öffnet die richtige Station');
   check(await overflow(m)<=0,'Plan ohne horizontalen Überlauf');
   await m.getByLabel('Nur Türen').check();
-  check((await m.getByRole('link',{name:'Manuell prüfen'}).getAttribute('href')).includes('tueren=1'), 'Türfilter bleibt beim Einstieg erhalten');
+  check((await m.getByRole('link',{name:/^Prüfen · /}).getAttribute('href')).includes('tueren=1'), 'Türfilter bleibt beim Einstieg erhalten');
   await shot(m,'m-offline-plan');
   await m.evaluate(()=>{window.print=()=>{
     const card=document.querySelector('.tour-paper');
@@ -261,11 +261,18 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await m.evaluate(()=>document.body.appendChild(window.printCopy));
   await m.pdf({path:OUT+'laufkarte.pdf',format:'A4',margin:{top:'14mm',bottom:'14mm',left:'14mm',right:'14mm'}});
   await m.evaluate(()=>window.printCopy.remove());
-  await m.getByRole('link',{name:'Manuell prüfen'}).click();
-  await m.getByRole('button',{name:'Mängel schalten'}).click();
+  await m.getByRole('link',{name:/^Prüfen · /}).click();
+  await m.getByText('Bekannte Mängel prüfen',{exact:true}).first().waitFor();
+  check(!await m.getByRole('button',{name:'Alle i. O.'}).count(),'Bekannte Mängel vor Sammelbestätigung klären');
+  await m.getByRole('link',{name:'Zurück'}).click();
+  await m.getByRole('button',{name:'Station wählen'}).click();
+  await m.getByRole('button',{name:new RegExp('^2 .*'+doors[1].code)}).click();
+  await m.getByRole('link',{name:'Prüfen · '+doors[1].code}).click();
+  await m.getByRole('button',{name:'Alle i. O.'}).waitFor();
   const firstSwitch = m.getByRole('region',{name:'Mängelschalter'}).getByRole('switch').first();
   await firstSwitch.click();
   await shot(m,'m-offline-schalter',firstSwitch);
+  check(await m.getByRole('button',{name:'Rest i. O.'}).isVisible(),'Mangel bleibt bei Restbestätigung erhalten');
   await firstSwitch.click();
   await m.getByRole('link',{name:'Zurück'}).click();
   await m.getByLabel('Nur Türen').waitFor();
