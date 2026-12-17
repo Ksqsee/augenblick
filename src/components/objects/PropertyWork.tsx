@@ -115,6 +115,7 @@ function OpenList({
   onTask: (id: string) => void;
   onResolve: (id: string) => void;
 }) {
+  const [params, setParams] = useSearchParams();
   const [showDone, setShowDone] = useState(false);
   const toast = useToast();
   const start = useStartInspection();
@@ -162,6 +163,16 @@ function OpenList({
       starting={start.isPending && start.variables === t.assetId}
     />
   );
+  if (params.get('kritisch')==='1') {
+    const critical = (defects.data ?? []).filter(mine).filter(d=>d.severity==='critical');
+    return <Surface data-detail-surface>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <h2 className="font-semibold">Kritische Mängel</h2>
+        <Button size="sm" variant="secondary" onClick={()=>setParams({tab:'maengel'})}>Alle Mängel und Aufgaben</Button>
+      </div>
+      {critical.length ? <WorkGroup label="Offen" count={critical.length}>{critical.map(defectRow)}</WorkGroup> : <Empty title="Keine kritischen Mängel offen" />}
+    </Surface>;
+  }
   return (
     <Surface data-detail-surface onKeyDown={listKeys()} aria-label="Offene Mängel und Aufgaben des Objekts">
       {toggle.dialog}

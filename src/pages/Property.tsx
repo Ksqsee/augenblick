@@ -14,11 +14,11 @@ import { BuildingForm, PropertyForm } from '../components/forms';
 import { ElementsTab } from '../components/objects/ElementsTab';
 import { Overview } from '../components/objects/Overview';
 import { PropertyWork } from '../components/objects/PropertyWork';
-import { countDue } from '../components/objects/status';
+import { useIsDesktop } from '../components/PropertyNav';
 import { WalkTab } from '../components/objects/WalkTab';
 import { SharePropertyButton } from '../components/ShareProperty';
-import { Breadcrumbs, Button, ButtonLink, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, StatusText, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
-import { defectsLabel } from '../format';
+import { Breadcrumbs, Button, ButtonLink, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
+
 import { prepareBuilding, useOnline } from '../offline';
 import { Maintain } from './Work';
 import { FloorPlanUpload } from './FloorPlan';
@@ -36,6 +36,7 @@ const LEGACY: Record<string, { tab: PropertyTab; hash?: string; set?: Record<str
 };
 
 export function PropertyPage() {
+  const desktop = useIsDesktop();
   const { id = '' } = useParams();
   const { data: p, isLoading, error, refetch } = useProperty(id);
   const { data: me } = useMe();
@@ -46,7 +47,7 @@ export function PropertyPage() {
   const [tab] = useUrlTab<PropertyTab>('tab', 'uebersicht', PROPERTY_TABS);
   const [edit, setEdit] = useState(false);
   const [building, setBuilding] = useState(false);
-  const [upload, setUpload] = useState(false);
+  const [upload, setUpload] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const online = useOnline();
   const isAdmin = !!me && ['owner', 'admin'].includes(me.user.role);
@@ -94,7 +95,7 @@ export function PropertyPage() {
   if (isLoading) return <PageSkeleton />;
   if (error || !p) return <ErrorBox error={error ?? new Error('Objekt nicht gefunden')} onRetry={() => refetch()} />;
 
-  if (!raw && !window.location.hash) return <Maintain key={p.id} p={p}/>;
+  if (!desktop && !raw && !window.location.hash) return <Maintain key={p.id} p={p}/>;
   const single = p.buildings.length === 1 ? p.buildings[0]! : null;
   const offline = async (bid: string) => {
     setPreparing(true);
@@ -107,7 +108,7 @@ export function PropertyPage() {
       setPreparing(false);
     }
   };
-  const due = countDue(p.assets);
+
   // wie die Ampel der Objektliste: alle offenen Mängel des Objekts, auch ohne Element (ältere Antwort: Summe der Elemente)
   const openDefects = p.openDefects ?? p.assets.reduce((s, a) => s + a.openDefects, 0);
   const critical = p.criticalDefects != null ? p.criticalDefects > 0 : p.assets.some((a) => a.openDefects > 0 && a.lastResult === 'critical');
@@ -119,7 +120,7 @@ export function PropertyPage() {
     if (menu.length) menu.push('separator');
     menu.push({ label: 'Objekt bearbeiten', icon: <Pencil />, onClick: () => setEdit(true) });
     menu.push({ label: 'Gebäude hinzufügen', icon: <Building2 />, onClick: () => setBuilding(true) });
-    if (p.buildings.length) menu.push({ label: 'Grundriss hochladen', icon: <Upload />, onClick: () => setUpload(true) });
+    if (p.buildings.length) menu.push({ label: 'Grundriss hochladen', icon: <Upload />, onClick: () => setUpload(p.buildings[0]!.id) });
     menu.push('separator', {
       label: 'Objekt löschen',
       icon: <Trash2 />,
@@ -131,34 +132,15 @@ export function PropertyPage() {
     });
   }
 
-  // Kopfzeile: ein Satz zur Lage – das Dringendste mit Punkt, der Rest als grauer Text
-  const metaParts = [due.overdue > 0 && `${due.overdue} überfällig`, due.soon > 0 && `${due.soon} bald fällig`, openDefects > 0 && `${defectsLabel(openDefects)} offen`].filter(Boolean) as string[];
-  const meta = p.assets.length ? (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-      {metaParts.length ? (
-        <>
-          <StatusText tone={due.overdue ? 'bad' : due.soon ? 'warn' : 'brand'}>{metaParts[0]}</StatusText>
-          {metaParts.slice(1).map((t) => (
-            <span key={t}>· {t}</span>
-          ))}
-        </>
-      ) : (
-        <StatusText tone={due.never ? 'info' : 'ok'}>{due.never ? `${due.never} nie geprüft` : 'Alles aktuell'}</StatusText>
-      )}
-      <span>· {p.assets.length === 1 ? '1 Element' : `${p.assets.length} Elemente`}</span>
-    </span>
-  ) : undefined;
-
   return (
     <>
       {confirmEl}
       <PageHeader
         // am Desktop ist die linke Leiste die Objektliste (mit Überschrift „Objekte“) – der Pfad nur am Handy, als Rückweg
         back={<Breadcrumbs items={[{ label: 'Objekte', to: '/objekte' }, { label: p.name }]} className="mb-3 mr-24 lg:hidden" />}
-        className="relative max-sm:mb-3 max-sm:gap-2 [&_h1]:whitespace-normal [&_h1]:break-words"
+        className="object-heading relative max-sm:mb-3 max-sm:gap-2 [&_h1]:whitespace-normal [&_h1]:break-words"
         title={p.name}
-        subtitle={[p.address.split('\n').join(', '), BUILDING_TYPES[p.buildingType]].filter(Boolean).join(' · ')}
-        meta={meta}
+        subtitle={p.address.split('\n').join(', ') || BUILDING_TYPES[p.buildingType]}
         actions={
           <>
             <div className="flex items-center gap-1 max-sm:absolute max-sm:-top-2 max-sm:right-0">
@@ -185,11 +167,11 @@ export function PropertyPage() {
       />
       {edit && <PropertyForm initial={p} onClose={() => setEdit(false)} />}
       {building && <BuildingForm propertyId={p.id} onClose={() => setBuilding(false)} />}
-      {upload && <FloorPlanUpload buildings={p.buildings} onClose={() => setUpload(false)} />}
+      {upload && <FloorPlanUpload buildings={p.buildings} initialBuilding={upload} onClose={() => setUpload(null)} />}
 
       <div className="flex min-w-0 flex-col gap-4">
         <Tabs
-          className="max-sm:justify-between max-sm:gap-2 max-sm:[&_button]:text-meta max-sm:[&_button]:gap-1"
+          className="object-tabs max-sm:justify-between max-sm:gap-2 max-sm:[&_button]:text-meta max-sm:[&_button]:gap-1"
           value={tab}
           onChange={(v) => {
             // Reiterwechsel räumt die Angaben des alten Reiters aus der URL
@@ -199,12 +181,12 @@ export function PropertyPage() {
           }}
           tabs={[
             { value: 'uebersicht', label: 'Übersicht' },
-            { value: 'elemente', label: 'Elemente', count: p.assets.length },
+            { value: 'elemente', label: 'Elemente' },
             { value: 'begehung', label: 'Begehung' },
             { value: 'maengel', label: 'Mängel', count: openDefects || undefined, tone: critical ? 'bad' : undefined },
           ]}
         />
-        {tab === 'uebersicht' && <Overview p={p} isAdmin={isAdmin} canInspect={canInspect} onEdit={() => setEdit(true)} onUpload={() => setUpload(true)} />}
+        {tab === 'uebersicht' && <Overview p={p} isAdmin={isAdmin} canInspect={canInspect} onEdit={() => setEdit(true)} onUpload={id => setUpload(id ?? null)} />}
         {tab === 'elemente' && <ElementsTab p={p} isAdmin={isAdmin} canCreate={canCreate} />}
         {tab === 'begehung' && <WalkTab p={p} canInspect={canInspect} />}
         {tab === 'maengel' && <PropertyWork p={p} canEdit={canInspect} canOffer={canInspect} />}

@@ -195,8 +195,8 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
   const current = location.pathname.match(/^\/objekte\/([^/]+)/)?.[1];
   return (
     <>
-      <div className="mt-4 flex flex-col gap-2">
-        <div className="relative">
+      <div className="rail-tools mt-4 flex flex-col gap-2">
+        {(all.length > 1 || q) && <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3" />
           <input
             type="search"
@@ -206,7 +206,7 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
             placeholder="Objekt suchen …"
             className="h-8 w-full rounded-md border border-line bg-surface pr-2 pl-8 text-body text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus:border-ink [&::-webkit-search-cancel-button]:hidden"
           />
-        </div>
+        </div>}
         <div className="flex gap-1">
           <button
             onClick={() => openCapture(contextFromPath(location.pathname))}
@@ -233,13 +233,14 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
 
       <div className="mt-5 flex items-center justify-between px-2">
         <p className="text-meta font-medium text-ink-3">
-          Objekte {all.length > 0 && <span className="font-normal tabular-nums">{all.length}</span>}
+          Objekte
         </p>
       </div>
       {all.length > 1 && (
-        <div className="mt-1.5 px-1">
+        <details className="desk-filters" open={filter!=="alle"}>
+          <summary>{filter==="alle"?"Filter":"Filter aktiv"}</summary>
           <AmpelFilters compact value={filter} onChange={setFilter} counts={counts} />
-        </div>
+        </details>
       )}
       <nav aria-label="Liegenschaften" className="scroll-thin -mx-3 mt-1.5 min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         {query.isLoading ? (
@@ -282,9 +283,9 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
   const location = useLocation();
   const place = placeOf(location.pathname);
   return (
-    <div className="flex h-full flex-col px-3 pt-3 pb-3">
+    <div className="desk-rail flex h-full flex-col px-3 pt-3 pb-3">
       <div className="flex h-10 items-center justify-between pr-0.5 pl-2">
-        <Logo />
+        <Link to="/objekte" aria-label="Startseite"><Logo /></Link>
         <div className="flex items-center">
           <button
             onClick={onSearch}
@@ -298,15 +299,16 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
         </div>
       </div>
 
-      <PropertySidebarList me={me} onNew={onNew} />
-
-      <div className="mt-2 border-t border-line pt-2">
         <nav aria-label="Orte" className="flex flex-col gap-px">
           <NavItem to="/objekte" label="Zur Objektauswahl" icon={<Building2/>} active={false}/>
           <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={false}/>
           <NavItem to="/kalender" label="Kalender" icon={<CalendarDays />} active={place === 'kalender'} />
           <NavItem to="/einstellungen" label="Einstellungen" icon={<Settings />} active={place === 'einstellungen'} />
         </nav>
+      <PropertySidebarList me={me} onNew={onNew} />
+
+      <div className="mt-2 border-t border-line pt-2">
+
         <div className="mt-2">
           <AccountMenu me={me} variant="sidebar" />
         </div>
@@ -367,13 +369,13 @@ export function Shell() {
   }
   const params = new URLSearchParams(loc.search);
   const library = loc.pathname === '/berichte';
-  const simple = library || (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key)));
+  const simple = library || ((!desktop || !opened) && (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key))));
   if (simple) return <div className="work-shell">
     {search && <SearchPalette onClose={()=>setSearch(false)}/>}
     {capture && <CaptureSheet initial={capture} onClose={closeCapture}/>}
     <div className="work-bar"><header className="work-head">
       <Link to="/objekte" aria-label="Startseite"><Logo/></Link>
-      <AccountMenu variant="header" me={me}/>
+      <div className="flex items-center gap-3">{desktop && <Bell/>}<AccountMenu variant="header" me={me}/></div>
     </header>
     <nav aria-label="Hauptnavigation" className="work-nav">
       <Link to="/objekte" aria-current={!library?'page':undefined}>Objekte</Link>

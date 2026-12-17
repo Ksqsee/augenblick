@@ -3,14 +3,14 @@ import { ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ampelTier } from '../../shared/ampel';
-import { summarizeSchedules } from '../../shared/logic';
-import { api, type PropertyDetail, type PropertyRow, type ReportRow, useAction, useMe, useProperties } from '../api';
+import { useMaintenance } from '../components/objects/useMaintenance';
+import { api, type PropertyDetail, type PropertyRow, type ReportRow, useMe, useProperties } from '../api';
 import { openCapture } from '../components/CaptureSheet';
 import { DoorTour } from '../components/objects/PropertyStart';
 import { PropertyReportButton } from '../components/PropertyReportButton';
 import { ErrorBox, SkeletonList } from '../components/ui';
 import { categoryLabel, fmtDateTime } from '../format';
-import { useOnline, useOutbox } from '../offline';
+import { useOnline } from '../offline';
 
 function SearchBox({ value, change, label }: { value: string; change: (v: string) => void; label: string }) {
   return (
@@ -61,27 +61,15 @@ export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; c
 
 export function Maintain({ p }: { p: PropertyDetail }) {
   const [q, setQ] = useState('');
-  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const online = useOnline();
   const { data: me } = useMe();
-  const queued = useOutbox();
+
   const canWork = me?.user.role !== 'viewer';
   const base = '/objekte/' + p.id;
-  const start = useAction(
-    async (id: string) => {
-      const a = p.assets.find((a) => a.id === id)!;
-      const schedule = summarizeSchedules(a.schedules ?? {}).nextKey ?? 'main';
-      return api<{ id: string }>('/assets/' + id + '/inspections', { method: 'POST', body: { schedule } });
-    },
-    (r) => navigate('/pruefung/' + r.id + '?von=wartung'),
-  );
-  const finished = p.assets.find((a) => a.id === params.get('fertig') && a.lastInspectionId);
+  const { start, finished, pending, showReport, online, queued } = useMaintenance(p);
   const hits = p.assets.filter((a) =>
     [a.code, a.number, a.location, a.floor, a.buildingName, categoryLabel(a.category)].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const pending = queued.some((o) => o.buildingId && p.buildings.some((b) => b.id === o.buildingId));
-  const showReport = !!finished || params.has('bericht');
   const report = online && !pending && (
     <PropertyReportButton
       propertyId={p.id}
@@ -97,7 +85,7 @@ export function Maintain({ p }: { p: PropertyDetail }) {
         {!showReport && !!p.assets.length && report}
       </div>
       {!!p.criticalDefects && (
-        <Link className="work-btn work-alert" to={base + '?tab=maengel'}>
+        <Link className="work-btn work-alert" to={base + '?tab=maengel&kritisch=1'}>
           Kritische Mängel prüfen <ChevronRight />
         </Link>
       )}
@@ -272,6 +260,11 @@ export function ReportLibrary() {
             </ul>
           </section>
         ))
+      )}
+      {filter && names.has(filter) && (
+        <Link className="work-back" to={'/objekte/' + filter}>
+          Zurück zu {names.get(filter)}
+        </Link>
       )}
       <Link className="work-back" to="/einstellungen/berichte">
         Weitere Berichtsfunktionen <ChevronRight />

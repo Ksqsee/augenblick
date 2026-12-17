@@ -137,8 +137,9 @@ export function OfflinePage() {
             {queued.length ? <p>{queued.length} noch in der Warteschlange. {queued.some(x=>x.error) ? 'Bitte die Übertragung prüfen.' : 'Bei Verbindung werden die Prüfungen übertragen.'}</p> :
               <p>{completed ? 'Kontrolliere die Übertragungen und die gespeicherten Prüfungen.' : 'Im gewählten Zeitraum ist hier nichts mehr zu prüfen.'}</p>}
             {doorsOnly && !completed && <Button onClick={()=>changeMode(false)}>Alle Elemente anzeigen</Button>}
-            <ButtonLink variant={doorsOnly && !completed?'secondary':'primary'} to="/offline">Übertragungen prüfen</ButtonLink>
-            {online && <ButtonLink variant="ghost" to={'/objekte/'+bundle.building.propertyId+'?tab=begehung'}>Zur Begehung</ButtonLink>}
+            {(!online || !completed || queued.length>0) && <ButtonLink variant={doorsOnly && !completed?'secondary':'primary'} to="/offline">Übertragungen prüfen</ButtonLink>}
+            {online && completed>0 && !queued.length && <ButtonLink to={'/objekte/'+bundle.building.propertyId+'?bericht=1'}>Zum Objektbericht</ButtonLink>}
+            {online && <ButtonLink variant="ghost" to={'/objekte/'+bundle.building.propertyId}>Zum Objekt</ButtonLink>}
           </div></Surface>}
       </>}
     </div>;

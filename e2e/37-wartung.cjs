@@ -46,6 +46,16 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
     await p.evaluate(() => (document.documentElement.style.fontSize = ''));
     await p.setViewportSize({ width: 1280, height: 900 });
     await shot('desktop');
+    await p.locator('.desk-notice.danger').click();
+    await role('heading', 'Kritische Mängel').waitFor();
+    await shot('kritisch');
+    await role('tab', 'Übersicht').click();
+    const queue = p.getByRole('list', { name: 'Wartungsliste' });
+    const code = await queue.locator('strong').first().innerText();
+    await role('searchbox', 'Element suchen').fill(code);
+    assert.equal(await queue.locator('li').count(), 1);
+    await role('searchbox', 'Element suchen').clear();
+    await p.goto(base + '/objekte/' + id);
     await p.setViewportSize({ width: 390, height: 844 });
     await wait.click();
     await p.getByRole('switch').first().waitFor();
@@ -74,6 +84,9 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
     await role('button', 'Abschließen').click();
     await p.waitForURL((u) => u.pathname === '/objekte/' + id && u.searchParams.has('fertig'));
     await shot('fertig');
+    await p.setViewportSize({ width: 1280, height: 900 });
+    await shot('abschluss');
+    await p.setViewportSize({ width: 390, height: 844 });
     assert.equal(await role('button', 'Rückgängig').count(), 0);
     assert(
       await role('button', 'Bericht erstellen').evaluate((e) => e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().bottom <= innerHeight),

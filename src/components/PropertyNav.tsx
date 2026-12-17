@@ -89,12 +89,13 @@ const TONE: Record<'bad' | 'warn' | 'muted', string> = { bad: 'text-shu', warn: 
 const DOT: Record<'bad' | 'warn' | 'muted', string> = { bad: 'bg-shu', warn: 'bg-warn', muted: 'bg-ink-4' };
 
 /** Die kleinen Angaben einer Zeile: Ort, dann Fälligkeit (mit Punkt) · Mängel · Unterschriften. */
-export function AmpelLine({ p, now, className }: { p: PropertyRow; now: number; className?: string }) {
-  const notes = ampelNotes(p, now);
+export function AmpelLine({ p, now, className, compact }: { p: PropertyRow; now: number; className?: string; compact?:boolean }) {
+  const allNotes = ampelNotes(p, now);
+  const notes = compact ? allNotes.filter(n=>n.kind==='signatures'|| n.kind==='defects'|| (n.kind==='due' && !p.openDefects && !p.pendingSignatures)) : allNotes;
   const place = placeOf(p.address);
   return (
     <span className={clsx('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5', className)}>
-      {place && <span className="truncate text-ink-3">{place}</span>}
+      {place && (!notes.length || !compact) && <span className="truncate text-ink-3">{place}</span>}
       {notes.map((n) => (
         <span key={n.kind} data-ampel={n.kind} className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums', TONE[n.tone])}>
           {n.kind === 'due' && <span aria-hidden className={clsx('size-1.5 rounded-full', DOT[n.tone])} />}
@@ -122,7 +123,7 @@ export function PropertyLink({ p, now, active, variant }: { p: PropertyRow; now:
       )}
     >
       <span className={clsx('truncate text-body', variant === 'page' && 'font-medium', active || variant === 'page' ? 'text-ink' : 'text-ink-2')}>{p.name}</span>
-      <AmpelLine p={p} now={now} className={variant === 'sidebar' ? 'text-caption' : 'text-meta'} />
+      <AmpelLine p={p} now={now} compact={variant==='sidebar'} className={variant === 'sidebar' ? 'text-caption' : 'text-meta'} />
     </Link>
   );
 }

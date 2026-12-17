@@ -67,10 +67,10 @@ async function toPlanImage(file: File, number: number, rotation: number) {
   return { blob, width, height, pages: 0, labels: [] as LabelPoint[] };
 }
 
-export function FloorPlanUpload({ buildings, onClose }: { buildings: { id: string; name: string }[]; onClose: () => void }) {
+export function FloorPlanUpload({ buildings, initialBuilding, onClose }: { initialBuilding?: string; buildings: { id: string; name: string }[]; onClose: () => void }) {
   const toast = useToast();
   const navigate = useNavigate();
-  const [buildingId, setBuildingId] = useState(buildings[0]?.id ?? '');
+  const [buildingId, setBuildingId] = useState(initialBuilding ?? buildings[0]?.id ?? '');
   const [name, setName] = useState('');
   const [level, setLevel] = useState(0);
   const [file, setFile] = useState<File | null>(null);

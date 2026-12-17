@@ -132,7 +132,7 @@ const record = {};
   check(!calls.some((c) => /walk|reports|tasks|defects|offer|inspections/.test(c)), `voller Aufruf: keine Daten anderer Reiter (${calls.join(', ')})`);
   d.off('request', onReq);
 
-  await d.getByRole('link',{name:'Objektdetails und Pläne'}).click();
+
   await d.getByRole('tab',{name:'Übersicht'}).waitFor();
   step('Übersicht (1360 px): Stammdaten, Prüfstatus, Grundriss hochladen, Datei ablegen');
   check((await d.getByRole('tab', { selected: true }).innerText()).startsWith('Übersicht'), 'Standard-Reiter Übersicht');
@@ -140,8 +140,8 @@ const record = {};
   const facts = d.getByRole('region', { name: 'Stammdaten' });
   check(/Lindenallee 4/.test(await facts.innerText()) && /Frau Brandt/.test(await facts.innerText()) && /Schlüssel an der Pforte/.test(await facts.innerText()), 'Stammdaten: Adresse, Ansprechperson, Zugang');
   const status = d.getByRole('region', { name: 'Prüfstatus' });
-  check((await status.locator('[data-number=assets]').innerText()) === '3', 'Prüfstatus: 3 Elemente');
-  check(await d.getByRole('list', { name: /^Prüfstatus: 3 Elemente/ }).isVisible(), 'Prüfstatus als Zahlenliste mit Beschriftung');
+  check(await status.getByRole('button',{name:/^Warten ·/}).count()===3, 'Alle drei Türen direkt wartbar');
+  check(await status.getByRole('list',{name:'Wartungsliste'}).isVisible(), 'Wartungsliste mit Prüfstatus');
   // Grundriss: Bild erzeugen und in der Übersicht hochladen
   const pg = await dctx.newPage();
   await pg.setViewportSize({ width: 800, height: 560 });
@@ -156,11 +156,13 @@ const record = {};
   await d.goto(BASE + `/objekte/${prop.id}?tab=uebersicht`);
   await d.getByRole('region', { name: 'Grundrisse' }).getByRole('link', { name: /Erdgeschoss/ }).waitFor();
   check(await d.getByRole('region', { name: 'Grundrisse' }).locator('img[alt="Erdgeschoss"]').isVisible(), 'Grundriss in der Übersicht');
+  await d.evaluate(()=>window.scrollTo(0,0)); await d.waitForTimeout(300);await d.screenshot({path:OUT+'desktop-objekt.png'});
   // Datei: Objektbericht erzeugen → im Archiv des Objekts
   const files = d.getByRole('region', { name: 'Dateien' });
   const [dl] = await Promise.all([d.waitForEvent('download', { timeout: 60000 }), files.getByRole('button', { name: 'Objektbericht' }).click()]);
   check(/^Objektbericht_/.test(dl.suggestedFilename()), `Objektbericht heruntergeladen (${dl.suggestedFilename()})`);
-  await d.getByText('Im Berichtsarchiv gespeichert').waitFor();
+  await d.waitForURL(u=>u.pathname==='/berichte' && u.searchParams.get('objekt')===prop.id);
+  await d.getByRole('link',{name:'Zurück zu '+P}).click();
   await files.getByRole('button', { name: 'Abgelegte Dateien' }).click();
   await files.getByRole('link', { name: /Objektbericht Pflegeheim Lindenhof.*herunterladen/ }).waitFor();
   check(true, 'Datei in der Übersicht');
@@ -262,7 +264,7 @@ const record = {};
   await shot(m, 'm-objekt-begehung');
 
   await d.goto(BASE + '/objekte/'+prop.id);
-  const pendingLink = d.getByRole('link',{name:'Prüfungen unterschreiben'});
+  const pendingLink = d.getByRole('link',{name:/Prüfungen unterschreiben/});
   await pendingLink.waitFor();
   check(await pendingLink.getAttribute('href') === '/unterschreiben?objekt='+prop.id, 'Direkt zur Unterschrift für dieses Objekt');
   step('Unterschreiben aus dem Objekt – nur dieses Objekt');

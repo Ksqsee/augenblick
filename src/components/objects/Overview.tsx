@@ -1,29 +1,49 @@
-// Reiter „Übersicht“ des Objekts (Plan v8 Z): Stammdaten, Prüfstatus in Zahlen, Grundrisse, Dateien,
-// Brandschutzbeauftragte/r – eine Fläche mit Abschnitten. Alles kommt aus GET /properties/:id (kein weiterer Aufruf beim
-// Öffnen); das Berichtsarchiv des Objekts wird erst geladen, wenn man es aufklappt.
 import { ChevronDown, Download, Mail, Phone, Upload, User } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { BUILDING_TYPES } from '../../../shared/walkthrough';
-import { api, type Asset, type FireOfficer, fileUrl, type PropertyDetail, useAction, useReports } from '../../api';
+import { api, type FireOfficer, fileUrl, type PropertyDetail, useAction, useReports } from '../../api';
 import { fmtDate, fmtDateTime } from '../../format';
 import { MappeButton } from '../Mappe';
 import { PropertyReportButton } from '../PropertyReportButton';
 import { Button, ErrorBox, Field, Input, Modal, Section, SkeletonList, StatusDot, Surface, Textarea, useConfirm, useToast } from '../ui';
-import { PropertyStart } from './PropertyStart';
-import { countDue, DuePhrase } from './status';
+import { DoorTour } from './PropertyStart';
+import { MaintenanceQueue } from './MaintenanceQueue';
+import { useMaintenance } from './useMaintenance';
+import './overview.css';
 
-
-export function Overview({ p, isAdmin, canInspect, onEdit, onUpload }: { p: PropertyDetail; isAdmin: boolean; canInspect: boolean; onEdit: () => void; onUpload: () => void }) {
+export function Overview({
+  p,
+  isAdmin,
+  canInspect,
+  onEdit,
+  onUpload,
+}: {
+  p: PropertyDetail;
+  isAdmin: boolean;
+  canInspect: boolean;
+  onEdit: () => void;
+  onUpload: (buildingId?: string) => void;
+}) {
+  const work = useMaintenance(p);
   return (
-    <Surface data-detail-surface>
-      {canInspect && p.assets.length > 0 && p.buildings.length > 0 && <PropertyStart key={p.id} p={p} />}
-      <Numbers p={p} />
-      <PlansSection p={p} canUpload={isAdmin} onUpload={onUpload} />
-      <Facts p={p} isAdmin={isAdmin} onEdit={onEdit} />
-      <Files p={p} canInspect={canInspect} />
-      <FireOfficers propertyId={p.id} officers={p.fireOfficers ?? []} canEdit={isAdmin} />
-    </Surface>
+    <div className="object-board" role="region" aria-label="Nächster Schritt" data-detail-surface>
+      <div className="board-main">
+        <MaintenanceQueue key={p.id} p={p} work={work} canInspect={canInspect} />
+        <Surface bleed={false}>
+          <Facts p={p} isAdmin={isAdmin} onEdit={onEdit} />
+          <FireOfficers propertyId={p.id} officers={p.fireOfficers ?? []} canEdit={isAdmin} />
+        </Surface>
+      </div>
+      <div className="board-side">
+        <Surface bleed={false}>
+          <PlansSection key={p.id} p={p} canUpload={isAdmin} canInspect={canInspect} onUpload={onUpload} />
+        </Surface>
+        <Surface bleed={false}>
+          <Files p={p} canInspect={canInspect} work={work} />
+        </Surface>
+      </div>
+    </div>
   );
 }
 
@@ -44,13 +64,19 @@ function Facts({ p, isAdmin, onEdit }: { p: PropertyDetail; isAdmin: boolean; on
           </span>
         )}
         {p.contactPhone && (
-          <a href={`tel:${p.contactPhone}`} className="inline-flex items-center gap-2 hover:underline hover:decoration-line-strong hover:underline-offset-4">
+          <a
+            href={`tel:${p.contactPhone}`}
+            className="inline-flex items-center gap-2 hover:underline hover:decoration-line-strong hover:underline-offset-4"
+          >
             <Phone className="size-3.5 shrink-0 text-ink-3" />
             {p.contactPhone}
           </a>
         )}
         {p.contactEmail && (
-          <a href={`mailto:${p.contactEmail}`} className="inline-flex min-w-0 items-center gap-2 hover:underline hover:decoration-line-strong hover:underline-offset-4">
+          <a
+            href={`mailto:${p.contactEmail}`}
+            className="inline-flex min-w-0 items-center gap-2 hover:underline hover:decoration-line-strong hover:underline-offset-4"
+          >
             <Mail className="size-3.5 shrink-0 text-ink-3" />
             <span className="truncate">{p.contactEmail}</span>
           </a>
@@ -60,7 +86,13 @@ function Facts({ p, isAdmin, onEdit }: { p: PropertyDetail; isAdmin: boolean; on
       <span className="text-ink-3">Keine hinterlegt</span>
     ),
   ]);
-  if (p.access) rows.push(['Zugang', <span className="whitespace-pre-line" data-access>{p.access}</span>]);
+  if (p.access)
+    rows.push([
+      'Zugang',
+      <span className="whitespace-pre-line" data-access>
+        {p.access}
+      </span>,
+    ]);
   if (p.description) rows.push(['Hinweise', <span className="whitespace-pre-line">{p.description}</span>]);
   return (
     <Section
@@ -86,104 +118,94 @@ function Facts({ p, isAdmin, onEdit }: { p: PropertyDetail; isAdmin: boolean; on
   );
 }
 
-/** Prüfstatus in vier Zahlen: Elemente, aktuell, fällig, Mängel offen – und das dringendste Element. */
-function Numbers({ p }: { p: PropertyDetail }) {
-  const due = countDue(p.assets);
-  const openDefects = p.openDefects ?? p.assets.reduce((s, a) => s + a.openDefects, 0);
-  const fällig = due.overdue + due.soon;
-  const next = p.assets.reduce<Asset | null>((m, a) => (a.nextDueAt != null && a.lastResult !== 'not_inspectable' && (!m || a.nextDueAt < (m.nextDueAt ?? Infinity)) ? a : m), null);
-  const cells: { key: string; label: string; n: number; to: string; sub?: ReactNode; bad?: boolean }[] = [
-    { key: 'assets', label: 'Elemente', n: p.assets.length, to: `/objekte/${p.id}?tab=elemente`, sub: due.never ? `${due.never} nie geprüft` : undefined },
-    { key: 'ok', label: 'Aktuell', n: due.ok, to: `/objekte/${p.id}?tab=elemente&stand=aktuell` },
-    {
-      key: 'due',
-      label: 'Fällig',
-      n: fällig,
-      to: `/objekte/${p.id}?tab=elemente&stand=faellig`,
-      sub: due.overdue ? <span className="text-shu">{due.overdue} überfällig</span> : due.soon ? 'in den nächsten 30 Tagen' : undefined,
-      bad: due.overdue > 0,
-    },
-    { key: 'defects', label: 'Mängel offen', n: openDefects, to: `/objekte/${p.id}?tab=maengel` },
-  ];
-  const label = `Prüfstatus: ${p.assets.length} Elemente, ${due.ok} aktuell, ${fällig} fällig${due.overdue ? ` (${due.overdue} überfällig)` : ''}, ${openDefects} Mängel offen`;
+function PlansSection({
+  p,
+  canUpload,
+  canInspect,
+  onUpload,
+}: {
+  p: PropertyDetail;
+  canUpload: boolean;
+  canInspect: boolean;
+  onUpload: (buildingId?: string) => void;
+}) {
+  const [picked, setPicked] = useState('');
+  const [failed, setFailed] = useState(new Set<string>());
+  const hasDoors = (id: string) => p.assets.some((a) => a.buildingId === id && a.category === 'fire_door');
+  const building = p.buildings.find((b) => b.id === picked) ?? p.buildings.find((b) => hasDoors(b.id)) ?? p.buildings[0];
+  const plans = p.floorPlans.filter((f) => f.buildingId === building?.id);
+  const upload = canUpload && building && (
+    <button className="upload-plan" aria-label="Grundriss hochladen" onClick={() => onUpload(building.id)}>
+      <Upload />
+      {plans.length ? 'Hochladen' : 'Grundriss hochladen'}
+    </button>
+  );
   return (
-    <Section title="Prüfstatus" aria-label="Prüfstatus">
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-4" aria-label={label}>
-        {cells.map((c) => (
-          <li key={c.key} className="bg-surface">
-            <Link to={c.to} className="group flex h-full flex-col gap-0.5 px-3 py-3 transition-colors hover:bg-hover sm:px-4">
-              <span className="text-meta text-ink-3">{c.label}</span>
-              <span className={c.bad ? 'text-h2 font-semibold text-shu tabular-nums' : 'text-h2 font-semibold text-ink tabular-nums'} data-number={c.key}>
-                {c.n}
-              </span>
-              {c.sub && <span className="text-meta text-ink-3">{c.sub}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {next && (
-        <Link to={`/elemente/${next.id}`} className="group mt-4 flex min-w-0 flex-wrap items-baseline gap-x-2 text-body">
-          <span className="text-meta text-ink-3">Am dringendsten</span>
-          <span className="min-w-0 truncate text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">
-            <span className="font-medium">{next.code}</span>
-            {next.location && <span className="text-ink-3"> · {next.location}</span>}
-          </span>
-          <DuePhrase asset={next} className="text-meta" />
-        </Link>
+    <Section id="grundrisse" title="Grundrisse" aria-label="Grundrisse" action={plans.length > 0 && upload}>
+      {p.buildings.length > 1 && (
+        <select className="plan-building" aria-label="Gebäude für Plan und Tour" value={building?.id} onChange={(e) => setPicked(e.target.value)}>
+          {p.buildings.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {plans.length ? (
+        <ul className="plan-gallery">
+          {plans.map((f, i) => (
+            <li key={f.id}>
+              <Link to={'/grundrisse/' + f.id}>
+                {i === 0 && !failed.has(f.id) && (
+                  <div>
+                    <img src={fileUrl(f.fileKey)} alt={f.name} onError={() => setFailed((prev) => new Set(prev).add(f.id))} />
+                  </div>
+                )}
+                <span>
+                  {f.name}
+                  <small>{f.markers ? f.markers + ' markiert' : 'Öffnen'} ›</small>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="plan-empty">{upload || (building ? 'Kein Grundriss hinterlegt' : 'Lege zuerst ein Gebäude an.')}</div>
+      )}
+      {canInspect && building && hasDoors(building.id) && (
+        <div className="plan-route">
+          <DoorTour p={p} compact buildingId={building.id} />
+        </div>
       )}
     </Section>
   );
 }
 
-function PlansSection({ p, canUpload, onUpload }: { p: PropertyDetail; canUpload: boolean; onUpload: () => void }) {
-  const upload = canUpload && p.buildings.length > 0 && (
-    <Button size="sm" variant="ghost" icon={<Upload />} onClick={onUpload}>
-      Grundriss hochladen
-    </Button>
-  );
-  if (!p.floorPlans.length)
-    return (
-      <Section id="grundrisse" title="Grundrisse" aria-label="Grundrisse" action={upload}>
-        <p className="text-body text-ink-2">{p.buildings.length ? 'Noch keine Pläne. Lade sie als Bild oder PDF hoch und markiere darauf, wo die Elemente sind.' : 'Lege zuerst ein Gebäude an.'}</p>
-      </Section>
-    );
-  const placed = (bid: string) => p.assets.filter((a) => a.buildingId === bid && a.floorPlanId).length;
-  return (
-    <Section id="grundrisse" title="Grundrisse" aria-label="Grundrisse" count={p.floorPlans.length} action={upload}>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-5 pt-1 sm:grid-cols-3 lg:grid-cols-4">
-        {p.floorPlans.map((f) => {
-          const b = p.buildings.find((x) => x.id === f.buildingId);
-          const total = p.assets.filter((a) => a.buildingId === f.buildingId).length;
-          return (
-            <li key={f.id} className="min-w-0">
-              <Link to={`/grundrisse/${f.id}`} className="group block">
-                <div className="relative overflow-hidden rounded-md bg-sunken" style={{ aspectRatio: '4 / 3' }}>
-                  <img src={fileUrl(f.fileKey)} alt={f.name} className="absolute inset-0 size-full object-contain p-2 mix-blend-multiply" loading="lazy" />
-                </div>
-                <span className="mt-2 block truncate text-body text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{f.name}</span>
-                <span className="block truncate text-meta text-ink-3" title={`${placed(f.buildingId)} von ${total} Elementen des Gebäudes auf einem Plan`}>
-                  {[p.buildings.length > 1 ? b?.name : null, `${f.markers} Marker`].filter(Boolean).join(' · ')}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
-  );
-}
-
 /** Dateien des Objekts: Objektbericht, Sammelmappe; abgelegte Berichte erst beim Aufklappen laden. */
-function Files({ p, canInspect }: { p: PropertyDetail; canInspect: boolean }) {
+function Files({ p, canInspect, work }: { p: PropertyDetail; canInspect: boolean; work: ReturnType<typeof useMaintenance> }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   return (
-    <Section title="Dateien" aria-label="Dateien">
+    <Section title="Berichte" aria-label="Dateien">
       <div className="flex flex-wrap gap-2">
-        <PropertyReportButton propertyId={p.id} variant="secondary" />
+        {work.pending ? (
+          <Link to="/offline">Übertragung prüfen</Link>
+        ) : (
+          work.online &&
+          !work.showReport && <PropertyReportButton propertyId={p.id} variant="secondary" onArchived={() => navigate('/berichte?objekt=' + p.id)} />
+        )}
+        <Link className="board-link" to={'/berichte?objekt=' + p.id}>
+          Alle Berichte
+        </Link>
         {canInspect && <MappeButton propertyId={p.id} variant="ghost" />}
       </div>
       <div className="mt-3 border-t border-line">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-2 text-left text-meta font-medium text-ink-2 hover:text-ink">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-11 w-full items-center gap-2 text-left text-meta font-medium text-ink-2 hover:text-ink"
+        >
           <ChevronDown className={open ? 'size-4 rotate-180 transition-transform' : 'size-4 transition-transform'} />
           Abgelegte Dateien
         </button>
@@ -249,9 +271,18 @@ function FireOfficers({ propertyId, officers, canEdit }: { propertyId: string; o
             {current.name}
           </span>
           <span className="mt-0.5 block text-meta text-ink-3">
-            {[current.company, current.qualification, `seit ${fmtDate(current.appointedFrom)}`, current.appointedTo && `bis ${fmtDate(current.appointedTo)}`].filter(Boolean).join(' · ')}
+            {[
+              current.company,
+              current.qualification,
+              `seit ${fmtDate(current.appointedFrom)}`,
+              current.appointedTo && `bis ${fmtDate(current.appointedTo)}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
-          {(current.phone || current.email) && <span className="block truncate text-meta text-ink-2">{[current.phone, current.email].filter(Boolean).join(' · ')}</span>}
+          {(current.phone || current.email) && (
+            <span className="block truncate text-meta text-ink-2">{[current.phone, current.email].filter(Boolean).join(' · ')}</span>
+          )}
         </button>
       ) : (
         <p className="text-body text-ink-2">Niemand bestellt.</p>
@@ -262,7 +293,12 @@ function FireOfficers({ propertyId, officers, canEdit }: { propertyId: string; o
           <ul className="mt-2 space-y-1.5">
             {history.map((o) => (
               <li key={o.id}>
-                <button type="button" className="text-left text-ink-2 hover:underline disabled:no-underline" disabled={!canEdit} onClick={() => setEdit(o)}>
+                <button
+                  type="button"
+                  className="text-left text-ink-2 hover:underline disabled:no-underline"
+                  disabled={!canEdit}
+                  onClick={() => setEdit(o)}
+                >
                   {o.name}
                   {o.company && ` (${o.company})`} · {fmtDate(o.appointedFrom)} – {o.appointedTo ? fmtDate(o.appointedTo) : 'offen'}
                 </button>
@@ -292,15 +328,30 @@ function FireOfficerForm({ propertyId, initial, onClose }: { propertyId: string;
     notes: initial.notes ?? '',
   });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
-  const body = () => ({ name: f.name, company: f.company, phone: f.phone, email: f.email, qualification: f.qualification, appointedFrom: dateOut(f.from), appointedTo: dateOut(f.to), notes: f.notes });
+  const body = () => ({
+    name: f.name,
+    company: f.company,
+    phone: f.phone,
+    email: f.email,
+    qualification: f.qualification,
+    appointedFrom: dateOut(f.from),
+    appointedTo: dateOut(f.to),
+    notes: f.notes,
+  });
   const save = useAction(
-    () => (initial.id ? api(`/fire-officers/${initial.id}`, { method: 'PATCH', body: body() }) : api(`/properties/${propertyId}/fire-officers`, { body: body() })),
+    () =>
+      initial.id
+        ? api(`/fire-officers/${initial.id}`, { method: 'PATCH', body: body() })
+        : api(`/properties/${propertyId}/fire-officers`, { body: body() }),
     () => {
       toast('Gespeichert');
       onClose();
     },
   );
-  const del = useAction(() => api(`/fire-officers/${initial.id}`, { method: 'DELETE' }), () => onClose());
+  const del = useAction(
+    () => api(`/fire-officers/${initial.id}`, { method: 'DELETE' }),
+    () => onClose(),
+  );
   return (
     <Modal
       title={initial.id ? 'Brandschutzbeauftragte/n bearbeiten' : 'Brandschutzbeauftragte/n bestellen'}
@@ -351,7 +402,9 @@ function FireOfficerForm({ propertyId, initial, onClose }: { propertyId: string;
           {(id) => <Input id={id} type="email" value={f.email} onChange={set('email')} />}
         </Field>
         <Field label="Qualifikation" optional className="sm:col-span-2">
-          {(id) => <Input id={id} value={f.qualification} onChange={set('qualification')} placeholder="z. B. Brandschutzbeauftragte/r nach DGUV 205-003" />}
+          {(id) => (
+            <Input id={id} value={f.qualification} onChange={set('qualification')} placeholder="z. B. Brandschutzbeauftragte/r nach DGUV 205-003" />
+          )}
         </Field>
         <Field label="Bestellt ab">{(id) => <Input id={id} type="date" required value={f.from} onChange={set('from')} />}</Field>
         <Field label="Bestellt bis" optional hint="Leer = unbefristet">
@@ -364,5 +417,3 @@ function FireOfficerForm({ propertyId, initial, onClose }: { propertyId: string;
     </Modal>
   );
 }
-
-

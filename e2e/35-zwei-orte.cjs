@@ -94,7 +94,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     check((await has('defects')) === x.openDefects > 0, `${x.name}: Mängel-Angabe nur mit offenen Mängeln (${x.openDefects})`);
     if (x.openDefects) check(text.includes(`${x.openDefects} ${x.openDefects === 1 ? 'Mangel' : 'Mängel'}`), `${x.name}: Zahl der Mängel (${text})`);
     if (x.criticalDefects) check(text.includes(`${x.criticalDefects} kritisch`) && (await row.locator('[data-ampel="defects"].text-shu').count()) === 1, `${x.name}: kritische Mängel in Zinnober`);
-    if (x.overdue) check(/überfällig seit/.test(text) && (await row.locator('[data-ampel="due"].text-shu').count()) === 1, `${x.name}: „überfällig seit“ in Zinnober (${text})`);
+    if (x.openDefects || x.pendingSignatures) check(!await has("due"),"Keine doppelte Statuszeile");
+    else if (x.overdue) check(/überfällig seit/.test(text) && (await row.locator('[data-ampel="due"].text-shu').count()) === 1, `${x.name}: „überfällig seit“ in Zinnober (${text})`);
     else if (x.nextDue) check(/fällig \d\d\.\d\d\./.test(text), `${x.name}: nächste Fälligkeit (${text})`);
     check((await has('signatures')) === x.pendingSignatures > 0, `${x.name}: Unterschriften nur, wenn welche warten`);
     check((await row.locator('[data-ampel]').count()) <= 3, `${x.name}: höchstens drei Angaben`);
@@ -120,6 +121,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   check((await sigRow.locator('[data-ampel="signatures"]').innerText()).includes('2 zu unterschreiben'), '„2 zu unterschreiben“');
 
   step('Filter in der Leiste: Alle · Fällig · Mit Mängeln · Unterschrift offen');
+  await p.getByRole('complementary').getByText('Filter',{exact:true}).click();
   const filters = p.getByRole('complementary').getByRole('group', { name: 'Ampel-Filter' });
   const now = Date.now();
   const expected = {

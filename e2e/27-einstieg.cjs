@@ -201,7 +201,7 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   await d.getByRole('dialog').getByRole('button', { name: '1 Element anlegen' }).click();
   await d.getByRole('dialog').getByText('1 Element angelegt').waitFor();
   await d.getByRole('dialog').getByRole('button', { name: 'Ansehen' }).click();
-  await d.getByRole('link', {name:'Objektdetails und Pläne'}).click();
+
   await d.getByRole('link', { name: 'Begehung starten' }).waitFor();
   const kai = (await api(d, '/assets')).json;
   check(kai.length === 1 && kai[0].location === 'Raum 306' && kai[0].manufacturer === 'Westag', '„Tür Raum 306 von Westag“ angelegt');
