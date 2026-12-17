@@ -39,9 +39,9 @@ const variants: Record<Variant, string> = {
 type Size = 'xs' | 'sm' | 'md' | 'lg';
 const sizes: Record<Size, string> = {
   xs: 'h-7 rounded-md px-2 text-caption gap-1 [&_svg]:size-3.5',
-  sm: 'h-9 rounded-md px-3 text-meta gap-1.5 sm:h-8 [&_svg]:size-4',
-  md: 'h-11 rounded-md px-4 text-body gap-2 sm:h-9 sm:px-3.5 [&_svg]:size-4',
-  lg: 'h-12 rounded-md px-5 text-title gap-2 sm:h-11 [&_svg]:size-[18px]',
+  sm: 'h-9 rounded-md px-3 text-meta gap-1.5 sm:h-9 [&_svg]:size-4',
+  md: 'h-11 rounded-md px-4 text-body gap-2 sm:h-11 sm:px-3.5 [&_svg]:size-4',
+  lg: 'h-12 rounded-md px-5 text-title gap-2 sm:h-12 [&_svg]:size-[18px]',
 };
 const buttonBase =
   'inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 select-none active:opacity-85 disabled:pointer-events-none disabled:opacity-50';
@@ -316,7 +316,7 @@ export function Surface({
   return (
     <Tag
       className={clsx(
-        'min-w-0 bg-surface [--row-px:1rem] sm:[--row-px:1.5rem]',
+        'pk-surface min-w-0 bg-surface [--row-px:1rem] sm:[--row-px:1.5rem]',
         bleed ? 'max-sm:-mx-4 max-sm:border-y max-sm:border-line sm:rounded-xl sm:shadow-card' : 'rounded-xl shadow-card',
         className,
       )}
@@ -1436,7 +1436,7 @@ export function Menu({
   }, [open]);
   const itemCls = (danger?: boolean) =>
     clsx(
-      'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body transition-colors disabled:opacity-40 sm:h-8 [&_svg]:size-4',
+      'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body transition-colors disabled:opacity-40 sm:h-9 [&_svg]:size-4',
       danger ? 'text-shu hover:bg-shu-soft' : 'text-ink hover:bg-hover [&_svg]:text-ink-3',
     );
   return (

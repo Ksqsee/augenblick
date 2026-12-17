@@ -211,7 +211,7 @@ export function ReportLibrary() {
   }
   const names = new Map(properties.data?.map((p) => [p.id, p.name]));
   return (
-    <div className="work">
+    <div className="work library">
       <div className="work-title">
         <h1>Berichte</h1>
 
@@ -236,15 +236,25 @@ export function ReportLibrary() {
       ) : reports.isLoading || properties.isLoading ? (
         <SkeletonList rows={3} />
       ) : !groups.size ? (
-        <p>Noch keine Berichte.</p>
+        <div className="empty-archive">
+          <h2>Noch keine Berichte</h2>
+          <Link className="work-btn black" to={filter ? '/objekte/' + filter : '/objekte'}>
+            {filter ? 'Zum Objekt' : 'Objekt wählen'}
+          </Link>
+        </div>
       ) : (
         [...groups].map(([id, rows]) => (
-          <section key={id} className="work-stack">
+          <section key={id} className="report-group">
             {!filter && <h2>{id ? names.has(id) ? <Link to={'/objekte/' + id}>{names.get(id)}</Link> : 'Ehemaliges Objekt' : 'Objektübergreifend'}</h2>}
             <ul className="work-list">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <a className="work-choice" href={'/api/reports/' + r.id + '/file'} download={r.fileName}>
+                  <a
+                    className="work-choice"
+                    aria-label={`Herunterladen · ${r.title} · ${fmtDateTime(r.createdAt)}`}
+                    href={'/api/reports/' + r.id + '/file'}
+                    download={r.fileName}
+                  >
                     <FileText aria-hidden />
                     <span>
                       <strong>{r.kind === 'property' && names.has(id) ? 'Objektbericht' : r.title}</strong>
@@ -252,7 +262,10 @@ export function ReportLibrary() {
                         {fmtDateTime(r.createdAt)} · {r.contentType === 'application/zip' ? 'ZIP' : 'PDF'}
                       </span>
                     </span>
-                    <Download aria-label="Herunterladen" />
+                    <span className="download">
+                      <Download aria-hidden />
+                      <span>Herunterladen</span>
+                    </span>
                   </a>
                 </li>
               ))}

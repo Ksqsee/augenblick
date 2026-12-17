@@ -387,7 +387,7 @@ export function FloorPlanPage() {
             <div className="absolute right-3 bottom-3 z-20 flex flex-col overflow-hidden rounded-lg bg-surface shadow-pop">
               <button
                 type="button"
-                className="grid size-10 place-items-center hover:bg-hover sm:size-9"
+                className="grid size-12 place-items-center hover:bg-hover"
                 aria-label="Vergrößern"
                 onClick={() => setZoom((z) => Math.min(4, z * 1.4))}
               >
@@ -395,7 +395,7 @@ export function FloorPlanPage() {
               </button>
               <button
                 type="button"
-                className="grid size-10 place-items-center border-t border-line hover:bg-hover disabled:text-ink-4 sm:size-9"
+                className="grid size-12 place-items-center border-t border-line hover:bg-hover disabled:text-ink-4"
                 aria-label="Verkleinern"
                 disabled={zoom <= 1}
                 onClick={() => setZoom((z) => Math.max(1, z / 1.4))}
@@ -448,10 +448,10 @@ export function FloorPlanPage() {
                       className={clsx('group absolute -translate-x-1/2 -translate-y-1/2 p-1.5', placing && 'pointer-events-none opacity-50')}
                       style={{ left: `${a.markerX! * 100}%`, top: `${a.markerY! * 100}%` }}
                     >
-                      <span className={clsx('grid size-6 place-items-center rounded-full border-2 border-white shadow-pop', toneDot[tone])}>
+                      <span className={clsx('grid size-8 place-items-center rounded-full border-2 border-white shadow-pop', toneDot[tone])}>
                         <span className="size-1.5 rounded-full bg-white" />
                       </span>
-                      <span className="pointer-events-none absolute top-full left-1/2 -mt-0.5 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 font-mono text-[10px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 sm:opacity-80">
+                      <span className="pointer-events-none absolute top-full left-1/2 -mt-0.5 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 font-mono text-[12px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 sm:opacity-80">
                         {a.code}
                       </span>
                     </button>

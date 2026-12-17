@@ -104,7 +104,7 @@ export function OfflinePage() {
       if(only) next.set('tueren','1'); else next.delete('tueren');
       setParams(next,{replace:true});
     };
-    return <div className="tour-shell mx-auto max-w-3xl px-4 pb-32 sm:px-6">
+    return <div className="tour-shell mx-auto px-4 pb-32 sm:px-6">
       <header className="flex min-h-15 items-center gap-3 border-b border-line">
         <Link aria-label={fromObject ? "Zurück zum Objekt" : "Offline-Modus"} to={fromObject ? "/objekte/"+bundle.building.propertyId : "/offline"} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-sunken"><ArrowLeft className="size-5"/></Link>
         <div className="min-w-0 flex-1">
@@ -119,7 +119,7 @@ export function OfflinePage() {
         {!loading && online && <Button onClick={()=>refresh(guided)}>Erneut laden</Button>}
         {!loading && <ButtonLink variant="secondary" to="/offline">Gespeicherte Gebäude</ButtonLink>}
       </div> : <>
-        <div className="flex min-h-14 items-center justify-between gap-2">
+        <div className="tour-options flex min-h-14 items-center justify-between gap-2">
           <label className="flex min-h-11 items-center gap-2 text-meta font-medium"><input type="checkbox" className="size-5 accent-ink" checked={doorsOnly}
             onChange={e=>changeMode(e.target.checked)}/>Nur Türen</label>
           <details className="relative">

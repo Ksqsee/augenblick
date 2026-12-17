@@ -79,13 +79,13 @@ export function RunFrame({
   const pct = total ? Math.round((done / total) * 100) : 100;
   const meta = RESULT_META[result];
   return (
-    <div className="min-h-dvh bg-canvas pb-48" data-guided={guided || undefined}>
+    <div className="inspection min-h-dvh bg-canvas pb-48" data-guided={guided || undefined}>
       <header className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2 sm:gap-3 sm:px-4">
           <Link to={back} className="grid size-10 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-hover hover:text-ink" aria-label="Zurück">
             <ArrowLeft className="size-5" />
           </Link>
-          {icon && <span className="max-sm:hidden">{icon}</span>}
+          {!guided && icon && <span className="max-sm:hidden">{icon}</span>}
           <div className="min-w-0 flex-1">
             <p className="truncate text-body font-medium text-ink">{title}</p>
             <p className="truncate text-caption text-ink-3">{subtitle}</p>
@@ -98,7 +98,7 @@ export function RunFrame({
         <ProgressLine value={pct} />
       </header>
 
-      <div className="animate-in mx-auto flex max-w-3xl flex-col gap-6 px-4 pt-4 sm:pt-6">{children}</div>
+      <div className="inspection-body animate-in mx-auto flex max-w-3xl flex-col gap-6 px-4 pt-4 sm:pt-6">{children}</div>
 
       <div data-toast-avoid="" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         {error && (

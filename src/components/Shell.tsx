@@ -384,7 +384,7 @@ export function Shell() {
   </div>;
   const place = placeOf(loc.pathname);
   return (
-    <div className="min-h-dvh lg:pl-[272px]">
+    <div className="management min-h-dvh lg:pl-[272px]">
       {/* Die Leiste lädt die Objektliste – am Handy gar nicht erst einhängen */}
       {desktop && (
         <aside className={clsx('no-print fixed inset-y-0 left-0 z-20 hidden bg-canvas lg:block', SIDEBAR)}>

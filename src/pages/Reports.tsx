@@ -63,7 +63,7 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader title="Berichte" subtitle="Nachweise für Betreiber, Behörden und Versicherer" />
-      <Surface>
+      <Surface className="report-tools">
         <ReportBuilder />
 
         <Section title="Standardberichte" action={<span className="text-meta text-ink-3">Landen automatisch im Archiv</span>} flush>

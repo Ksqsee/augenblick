@@ -591,7 +591,7 @@ export function InspectionForm({
       onSubmit={onSubmit}
       submitLabel={announce ? (announce.label ?? 'Bereit · nächste Tür') : (submitLabel ?? (offline ? 'Abschließen (offline)' : 'Abschließen'))}
     >
-      {(offline || banner) && (
+      {((offline && !guided) || banner) && (
         <div className="flex flex-col gap-3">
           {offline && !guided && (
             <Notice tone="info" title="Offline-Prüfung">
@@ -664,7 +664,7 @@ export function InspectionForm({
               const active = d.answers[cp.id] === 'defect';
               if (!active && (d.answers[cp.id] === 'na' || (cond && checkpointApplies(cond, attrs) === 'no'))) return null;
               return (
-                <button type="button" key={cp.id} role="switch" aria-checked={active}
+                <button type="button" key={cp.id} role="switch" data-answer={d.answers[cp.id]} aria-checked={active}
                   className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-line py-2 text-left text-body"
                   onClick={async () => {
                     if (!active) return setAnswer(cp, 'defect');

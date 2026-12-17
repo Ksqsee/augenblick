@@ -128,13 +128,15 @@ function Card({ bundle, walk }: { bundle: Bundle; walk: Station[] }) {
                 .map((d) => (
                   <p key={d.id}>Offener Mangel · {d.title}</p>
                 ))}
-              {schedule?.checkpoints.map((c, j) =>
-                checkpointApplies(conditionOf(c, a.category), a.attributes) === 'no' ? null : (
-                  <span key={c.id}>
-                    [　] {j + 1}. {c.label}　
-                  </span>
-                ),
-              )}
+              <div className="tour-checks">
+                {schedule?.checkpoints.map((c, j) =>
+                  checkpointApplies(conditionOf(c, a.category), a.attributes) === 'no' ? null : (
+                    <span key={c.id}>
+                      {j + 1}. {c.label}
+                    </span>
+                  ),
+                )}
+              </div>
               <p>Notiz ______________________________________________　[　] Rest geprüft und i. O.</p>
             </div>
           );
@@ -171,12 +173,20 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
   const next = walk.length > 1 ? walk[(index + 1) % walk.length] : null;
   const total = completed + walk.length;
   const number = a.station ?? index + 1;
-  const destination = '/offline/pruefen/' + a.id + '?rundgang=' + bundle.building.id + '&tage=' + days + (params.get('tueren') === '1' ? '&tueren=1' : '') + (params.get('von') === 'objekt' ? '&von=objekt' : '');
+  const destination =
+    '/offline/pruefen/' +
+    a.id +
+    '?rundgang=' +
+    bundle.building.id +
+    '&tage=' +
+    days +
+    (params.get('tueren') === '1' ? '&tueren=1' : '') +
+    (params.get('von') === 'objekt' ? '&von=objekt' : '');
   const [listOpen, setListOpen] = useState(false);
   return (
     <>
-      <Surface>
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
+      <Surface bleed={false}>
+        <div className="tour-stage" data-plan={plan ? 'yes' : 'no'}>
           <div className="flex items-center justify-between text-meta text-ink-2">
             <span className="font-medium">
               Station {number} von {total}
@@ -188,7 +198,7 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
               Array.from({ length: total }, (_, i) => (
                 <span
                   key={i}
-                  style={{ background: i + 1 === number ? '#bd442a' : walk.some((x) => x.station === i + 1) ? 'var(--color-line)' : '#263930' }}
+                  style={{ background: i + 1 === number ? '#1260cd' : walk.some((x) => x.station === i + 1) ? 'var(--color-line)' : '#263930' }}
                   className="flex-1 rounded-full"
                 />
               ))
@@ -204,11 +214,11 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
             </div>
           </div>
           {plan ? (
-            <div className="relative overflow-hidden rounded-xl border border-line">
+            <div className="tour-diagram relative overflow-hidden rounded-xl border border-line">
               <Diagram plan={plan} walk={walk} selected={a} pick={(x) => pick(x.id)} zoom={zoom} />
               <div className="flex items-center justify-between gap-1 border-t border-line px-2 py-1">
                 <span className="flex items-center gap-1 text-meta text-ink-2">
-                  <MapPin className="size-4 text-shu" />
+                  <MapPin className="size-4 text-info" />
                   Station {number}
                 </span>
                 <div className="flex gap-1">
@@ -233,7 +243,7 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
               {a.openDefects === 1 ? '1 bekannter Mangel' : a.openDefects + ' bekannte Mängel'} · bei der Prüfung abgleichen
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="tour-actions flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               className="flex min-h-11 items-center gap-2 text-meta font-medium"
@@ -259,7 +269,7 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
           </div>
           {printIssue && <p role="alert">Druck fehlgeschlagen. Tour aktualisieren und erneut versuchen.</p>}
           {listOpen && (
-            <div className="border-t border-line">
+            <div className="tour-list border-t border-line">
               {walk.map((e) => (
                 <button
                   type="button"
@@ -280,18 +290,18 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
               ))}
             </div>
           )}
+          <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+            <div className="mx-auto grid max-w-3xl gap-2 px-4 py-3 sm:px-6">
+              <ButtonLink size="lg" to={destination} className="w-full" aria-label={'Prüfen · ' + a.code}>
+                {a.code} prüfen <ArrowRight />
+              </ButtonLink>
+              <p className="truncate text-center text-meta text-ink-2">
+                {next ? 'Danach · ' + [next.code, next.location].filter(Boolean).join(' · ') : 'Letzte offene Station'}
+              </p>
+            </div>
+          </footer>
         </div>
       </Surface>
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-3xl gap-2 px-4 py-3 sm:px-6">
-          <ButtonLink size="lg" to={destination} className="w-full" aria-label={'Prüfen · ' + a.code}>
-            {a.code} prüfen <ArrowRight />
-          </ButtonLink>
-          <p className="truncate text-center text-meta text-ink-2">
-            {next ? 'Danach · ' + [next.code, next.location].filter(Boolean).join(' · ') : 'Letzte offene Station'}
-          </p>
-        </div>
-      </footer>
       {printing && <Card bundle={bundle} walk={walk} />}
     </>
   );

@@ -248,6 +248,10 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await m.getByLabel('Nur Türen').check();
   check((await m.getByRole('link',{name:/^Prüfen · /}).getAttribute('href')).includes('tueren=1'), 'Türfilter bleibt beim Einstieg erhalten');
   await shot(m,'m-offline-plan');
+  await m.setViewportSize({width:1360,height:900});
+  await shot(m,'desktop-plan');
+  check(await overflow(m)<=0,'Plan am Desktop ohne Überlauf');
+  await m.setViewportSize({width:390,height:844});
   await m.evaluate(()=>{window.print=()=>{
     const card=document.querySelector('.tour-paper');
     window.card=card.textContent;

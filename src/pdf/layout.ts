@@ -4,9 +4,9 @@ import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, rgb, StandardFo
 export const A4 = { w: 595.28, h: 841.89 };
 const M = { top: 64, bottom: 54, left: 46, right: 46 };
 export const MARGIN = M;
-export const INK = rgb(0.11, 0.1, 0.09);
-export const MUTED = rgb(0.45, 0.43, 0.4);
-export const LINE = rgb(0.86, 0.84, 0.8);
+export const INK = rgb(0.08, 0.11, 0.16);
+export const MUTED = rgb(0.29, 0.34, 0.41);
+export const LINE = rgb(0.81, 0.85, 0.91);
 export const RED = rgb(0.78, 0.12, 0.12);
 export const GREEN = rgb(0.08, 0.5, 0.24);
 // Ocker wie --color-warn (#8a6a1f); kein Orange mehr
@@ -111,6 +111,7 @@ export class Doc {
         lineY = top - 22;
       }
     }
+    this.page.drawRectangle({ x: M.left, y: lineY, width: 42, height: 2, color: rgb(0.08, 0.37, 0.78) });
     this.page.drawLine({ start: { x: M.left, y: lineY }, end: { x: edge, y: lineY }, thickness: 0.6, color: LINE });
   }
 
@@ -262,6 +263,7 @@ export class Doc {
     const colWidths = cols.map((c) => (c.w / total) * this.width);
     const drawHead = () => {
       this.ensure(18);
+      this.page.drawRectangle({ x: M.left, y: this.y - 15, width: this.width, height: 15, color: rgb(0.93, 0.96, 1) });
       let x = M.left;
       cols.forEach((c, i) => {
         const t = this.clean(c.label);

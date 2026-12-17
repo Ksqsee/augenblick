@@ -6,32 +6,25 @@ import { api, queryClient } from '../api';
 import { Logo } from '../components/Logo';
 import { Button, ErrorBox, Field, Input, Spinner, Surface } from '../components/ui';
 
-/**
- * Anmelden, Registrieren, Einladung, Passwort: Beton-Grund, eine weiße Fläche mit dem Formular (links im Raster,
- * nicht zentriert), daneben Leere und ein ruhiger Satz. Auf dem Handy randlos.
- */
 function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas px-4 pt-5 pb-6 sm:px-10 sm:pt-8 lg:px-[8vw]">
-      <Link to="/login" className="self-start" aria-label="Prüfkompass">
+    <div className="auth-page flex min-h-dvh flex-col bg-canvas px-4 pt-5 pb-6 sm:px-10 sm:pt-8 lg:px-[8vw]">
+      <Link to="/login" className="self-center" aria-label="Prüfkompass">
         <Logo />
       </Link>
       <div className="flex flex-1 flex-col justify-center py-8 lg:py-16">
-        <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:justify-between">
-          <main className="animate-in w-full sm:max-w-[400px]">
-            <Surface className="px-5 py-7 sm:px-8 sm:py-9">
+        <div className="flex justify-center">
+          <main className="animate-in w-full sm:max-w-[440px]">
+            <Surface bleed={false} className="px-5 py-7 sm:px-8 sm:py-9">
               <h1 className="text-h1 font-semibold tracking-[-0.02em]">{title}</h1>
               {subtitle && <p className="mt-1.5 text-body text-ink-2">{subtitle}</p>}
               <div className="mt-7">{children}</div>
             </Surface>
             {footer && <div className="mt-5 px-1 text-body text-ink-2">{footer}</div>}
           </main>
-          <p className="hidden max-w-[22rem] border-l border-line-strong pl-5 text-h2 font-medium tracking-[-0.01em] text-ink lg:block" aria-hidden>
-            Jede Tür, jede Klappe, jeder Löscher. <span className="text-ink-3">Geprüft, belegt, nachvollziehbar.</span>
-          </p>
         </div>
       </div>
-      <p className="px-1 text-caption text-ink-3">
+      <p className="px-1 text-center text-meta text-ink-3">
         <Link to="/rechtliches/privacy" className="hover:text-ink">
           Datenschutz
         </Link>

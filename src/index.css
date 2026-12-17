@@ -1,88 +1,79 @@
 @import 'tailwindcss';
 
-/*
- * Prüfkompass – Design-Tokens v3 (Spezifikation: docs/design.md, Herleitung: docs/plan/v3.md)
- * Beton, eine weiße Fläche, Tinte als Akzent, eine Signalfarbe (Zinnober „shu“).
- * Alle Namen aus v2 (canvas, surface, ink-*, ok/warn/bad/info/brand …) bleiben gültig.
- */
+/* Prüfkompass · gemeinsame Farben, Schriftgrößen und Flächen */
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, monospace;
 
-  /* Flächen: Beton (canvas) und die eine weiße Fläche (surface) */
-  --color-canvas: #f2f2f0;
+  --color-canvas: #f7f8fb;
   --color-surface: #ffffff;
-  --color-sunken: #ebebe8;
-  --color-hover: #f6f6f4;
-  --color-selected: #e9e9e6;
-  --color-line: #e4e4e1;
-  --color-line-strong: #cfcfcb;
+  --color-sunken: #edf1f7;
+  --color-hover: #f4f7fc;
+  --color-selected: #e4efff;
+  --color-line: #dbe2ec;
+  --color-line-strong: #bbc7d7;
 
-  /* Text – Sumi-Tinte. ink-3 etwas dunkler als im Plan (#858581), damit 13-px-Text AA erreicht. */
-  --color-ink: #111110;
-  --color-ink-2: #4a4a47;
-  --color-ink-3: #6e6e6a;
-  --color-ink-4: #b4b4af;
+  --color-ink: #151c29;
+  --color-ink-2: #344156;
+  --color-ink-3: #505d71;
+  --color-ink-4: #647086;
 
-  /* Marke = Tinte (Altname bleibt gültig, kein Orange mehr) */
-  --color-brand: #111110;
+  --color-brand: #151c29;
   --color-brand-strong: #000000;
-  --color-brand-soft: #ebebe8;
+  --color-brand-soft: #edf1f7;
 
   /* Signalfarbe Zinnober: nur überfällig, kritisch, laufende Aufnahme */
-  --color-shu: #c8321c;
+  --color-shu: #b42721;
   --color-shu-soft: #fbeeeb;
   --color-shu-line: #efc8c0;
 
   /* Status – nur als Punkt- und Textfarbe; Flächen bleiben neutral (Ausnahme: shu) */
-  --color-ok: #3f6b4f;
+  --color-ok: #206448;
   --color-ok-soft: #edf2ee;
   --color-ok-line: #cfdcd3;
-  --color-warn: #8a6a1f;
+  --color-warn: #785809;
   --color-warn-soft: #f4f1e8;
   --color-warn-line: #e2dcc6;
-  --color-bad: #c8321c;
+  --color-bad: #b42721;
   --color-bad-soft: #fbeeeb;
   --color-bad-line: #efc8c0;
-  --color-info: #4a5a78;
-  --color-info-soft: #eef0f4;
-  --color-info-line: #d5d9e2;
-  --color-muted-soft: #ebebe8;
+  --color-info: #1853a0;
+  --color-info-soft: #edf4ff;
+  --color-info-line: #c4d9f7;
+  --color-muted-soft: #edf1f7;
 
   /* Schweregrad (Mängel) */
-  --color-sev-low: #6e6e6a;
-  --color-sev-medium: #8a6a1f;
-  --color-sev-high: #c8321c;
+  --color-sev-low: #505d71;
+  --color-sev-medium: #785809;
+  --color-sev-high: #b42721;
   --color-sev-critical: #a3260f;
 
   /* Typografie: Größe / Zeilenhöhe */
-  --text-caption: 0.75rem;
+  --text-caption: .8125rem;
   --text-caption--line-height: 1rem;
-  --text-meta: 0.8125rem;
-  --text-meta--line-height: 1.125rem;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.25rem;
-  --text-title: 0.9375rem;
+  --text-meta: .9rem;
+  --text-meta--line-height: 1.3rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.45rem;
+  --text-title: 1.0625rem;
   --text-title--line-height: 1.375rem;
-  --text-h3: 1.0625rem;
+  --text-h3: 1.2rem;
   --text-h3--line-height: 1.5rem;
-  --text-h2: 1.25rem;
+  --text-h2: 1.45rem;
   --text-h2--line-height: 1.625rem;
-  --text-h1: 1.75rem;
+  --text-h1: 2rem;
   --text-h1--line-height: 2.125rem;
   --text-display: 2.125rem;
   --text-display--line-height: 2.5rem;
 
-  /* Radien: Kanten statt Rundungen */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --radius-3xl: 14px;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 21px;
+  --radius-3xl: 24px;
 
-  /* Schatten: Flächen liegen flach (nur Haarlinie), nur Schwebendes wirft einen weichen Schatten */
-  --shadow-card: 0 0 0 1px var(--color-line);
+  --shadow-card: 0 0 0 1px var(--color-line), 0 4px 18px #253c6508;
   --shadow-lift: 0 0 0 1px var(--color-line-strong);
   --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
   --shadow-inset: inset 0 0 0 1px var(--color-line);
@@ -108,7 +99,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 3px solid #1662ce;
   outline-offset: 2px;
 }
 /* Textfelder zeigen den Fokus über den Rahmen: 2 px Tinte, kein farbiger Ring */
@@ -435,3 +426,77 @@ body {
 .work-shell #property-form ::placeholder { color:#576476 }
 .work-shell [role=dialog]:has(#property-form)>div:last-child { flex-wrap:wrap }
 .work-shell [role=dialog]:has(#property-form)>div:last-child button { min-width:min(100%,8.6rem) }
+
+/* Die gemeinsame Kopfzeile und der helle Verlauf bleiben auch im Verwaltungsbereich erhalten. */
+@media screen {
+  .management,.inspection,main:has(>.tour-shell) { background:linear-gradient(#edf3fc,#f7f8fb 26rem) }
+  .management>aside,.management>header { background:#fff; box-shadow:0 0 0 1px var(--color-line) }
+  .management>aside [aria-current=page] { background:#e8f1ff; color:#153e77; border-radius:.8rem }
+  .management :is(header,aside) a[aria-label=Startseite] img { width:2rem; height:2rem }
+  .management :is(header,aside) a[aria-label=Startseite] span { font-size:1.15rem; letter-spacing:-.03em }
+  .management h1,.inspection h2,.report-tools h2 { letter-spacing:-.025em }
+  .management [role=tab][aria-selected=true] { color:#174f9d }
+  .inspection>header { background:white; box-shadow:0 2px 8px #132f5007 }
+  .inspection>header a { background:var(--color-sunken); border-radius:50%; width:2.75rem; height:2.75rem }
+  .inspection [role=progressbar] { height:.25rem; background:#e3eaf5 }
+  .inspection [role=progressbar]>div { background:linear-gradient(90deg,#0b62d3,#139ead) }
+  .inspection [data-toast-avoid] { box-shadow:0 -4px 24px #21386009 }
+  .inspection [data-toast-avoid] button.inline-flex { border-radius:.9rem; min-height:3.2rem }
+  .inspection .max-w-3xl { max-width:56rem }
+  .inspection-body>.pk-surface { border-radius:1.3rem; box-shadow:var(--shadow-card); margin-inline:0 }
+  .inspection-body>.pk-surface>section:first-child { border-radius:1.3rem 1.3rem 0 0 }
+  [data-guided] header p.truncate { white-space:normal; overflow-wrap:anywhere }
+  [data-guided] header .text-body { font-size:1.24rem; font-weight:650; letter-spacing:-.025em }
+  [data-guided] [aria-label="Ergebnis"] strong { font-size:1.35rem; letter-spacing:-.03em }
+  [data-guided] [aria-label="Mängelschalter"]>p { color:#394e6e }
+  [data-guided] [role=switch] { padding-inline:.65rem; border:0; gap:.9rem }
+  [data-guided] [role=switch]+[role=switch] { border-top:1px solid var(--color-line) }
+  [data-guided] [role=switch]:hover { background:#f3f7fc }
+  [data-guided] [role=switch][aria-checked=true] { color:#9b201e; background:#fff0ee }
+  [data-guided] [role=switch][data-answer=ok]>span:nth-child(2) { color:var(--color-ok); font-weight:600 }
+  [data-guided] [role=switch]>span:last-child { height:1.8rem; width:3.2rem; padding:.2rem; background:#68778d }
+  [data-guided] [role=switch][aria-checked=true]>span:last-child { background:#b42721 }
+  [data-guided] [role=switch]>span:last-child>span { width:1.4rem; height:1.4rem; box-shadow:0 1px 3px #14253c33 }
+  @media(max-width:40rem) {
+    .inspection-body { padding-inline:.7rem; gap:1rem }
+    [data-guided] [role=switch] { padding:.85rem 0; gap:.25rem .65rem }
+    [data-guided] [aria-label="Ergebnis"] .flex { flex-wrap:wrap }
+    [data-guided] [aria-label="Ergebnis"] strong { font-size:1.15rem }
+    [data-guided] [aria-label="Ergebnis"] button.inline-flex { font-size:1rem; padding-inline:.6rem }
+    [data-guided] header .text-body { font-size:1.1rem }
+  }
+}
+
+/* Die Berichte eines Objekts teilen sich eine Fläche. */
+.library .report-group,.empty-archive { background:white; border:1px solid var(--color-line); border-radius:1.25rem; box-shadow:0 4px 18px #253c6508 }
+.report-group h2 { padding:1.35rem 1.5rem; border-bottom:1px solid var(--color-line) }
+.report-group h2 a { text-decoration:none }
+.report-group .work-list { gap:0 }
+.report-group li+li { border-top:1px solid var(--color-line) }
+.report-group .work-choice { border:0; box-shadow:none; border-radius:1.2rem; gap:1rem }
+.report-group .work-choice>svg { width:3.15rem; height:3.6rem; padding:.78rem; color:#1554aa; background:#eaf3ff; border-radius:.85rem }
+.report-group .work-choice>span.download { flex:none; display:flex; gap:.6rem; align-items:center; background:#f1f5fb; color:#174987; border-radius:.85rem; padding:.85rem 1.15rem; font-size:1rem; font-weight:570 }
+.download svg { width:1.25rem; height:1.25rem }
+.report-group .work-choice:hover { background:#f5f9ff }
+.report-group .work-choice:hover .download { background:#174987; color:white }
+.empty-archive { display:grid; justify-items:center; gap:1.5rem; padding:3rem 1.25rem; text-align:center; background:white }
+.report-tools h2 { font-size:1.12rem; font-weight:630; color:var(--color-ink) }
+@container (max-width:40rem) {
+  .download span,.report-group .work-choice>svg { display:none }
+  .report-group .work-choice { gap:.4rem }
+  .report-group .work-choice>span.download { padding:.85rem }
+  .report-group h2 { padding:1.15rem; font-size:1.22rem }
+  .report-group .work-choice strong { font-size:1.15rem }
+}
+
+.auth-page { background:linear-gradient(180deg,#edf3fc,#f7f8fb 80%); position:relative; isolation:isolate }
+.auth-page::before { content:''; position:absolute; inset:0; background:url('./plan.svg') right center / auto 88% no-repeat; opacity:.085; mask-image:linear-gradient(95deg,transparent 30%,black); z-index:-1 }
+.auth-page>a span { font-size:1.45rem; letter-spacing:-.04em }
+.auth-page>a img { width:2.6rem; height:2.6rem }
+.auth-page main input:not([type=checkbox]),.auth-page button[type=submit] { min-height:3.15rem; border-radius:.86rem }
+.auth-page main { max-width:28rem }
+.auth-page .text-meta { font-size:1rem }
+@media (max-height:34rem) {
+  .inspection>header { position:static }
+  .tour-stage footer { position:static; box-shadow:none }
+}
