@@ -101,6 +101,9 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
           </div>
           <div className="my-1 h-px bg-line" />
           <p className="px-2.5 py-1 text-caption font-medium text-ink-3">Vor Ort</p>
+          <Link role="menuitem" to="/kalender" className={item}><CalendarDays/> Kalender</Link>
+          {me.user.role !== 'viewer' && <button role="menuitem" className={item} onClick={()=>{setOpen(false);openCapture(contextFromPath(loc.pathname))}}><Plus/>Erfassen</button>}
+          <Link role="menuitem" to="/objekte?verwaltung=1" className={item}><Building2/>Objekte verwalten</Link>
           <Link role="menuitem" to="/elemente" className={item}>
             <LayoutList /> Alle Elemente
           </Link>
@@ -119,7 +122,7 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
             <ClipboardList /> Mängel und Aufgaben
           </Link>
           <Link role="menuitem" to="/pruefungen?tab=done" className={item}><ListChecks /> Prüfprotokolle</Link>
-          <Link role="menuitem" to="/einstellungen/berichte" className={item}><FileText /> Berichte</Link>
+          <Link role="menuitem" to="/berichte" className={item}><FileText /> Berichte</Link>
           <div className="my-1 h-px bg-line" />
           {['owner', 'admin'].includes(me.user.role) && <Link role="menuitem" to="/einstellungen?tab=api" className={item}><Plug /> Claude &amp; ChatGPT verbinden</Link>}
           <Link role="menuitem" to="/einstellungen" className={item}>
@@ -299,6 +302,8 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
 
       <div className="mt-2 border-t border-line pt-2">
         <nav aria-label="Orte" className="flex flex-col gap-px">
+          <NavItem to="/objekte" label="Zur Objektauswahl" icon={<Building2/>} active={false}/>
+          <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={false}/>
           <NavItem to="/kalender" label="Kalender" icon={<CalendarDays />} active={place === 'kalender'} />
           <NavItem to="/einstellungen" label="Einstellungen" icon={<Settings />} active={place === 'einstellungen'} />
         </nav>
@@ -350,6 +355,9 @@ export function Shell() {
   const opened = loc.pathname.match(/^\/objekte\/([a-z0-9]{1,40})$/)?.[1];
   const tenantId = me?.tenant.id;
   useEffect(() => {
+    if (!loc.hash && /^\/(objekte|berichte)(\/|$)/.test(loc.pathname)) window.scrollTo(0,0);
+  }, [loc.pathname,loc.hash]);
+  useEffect(() => {
     if (opened && tenantId) rememberProperty(tenantId, opened);
   }, [opened, tenantId]);
   if (!me) return null;
@@ -357,6 +365,23 @@ export function Shell() {
   if (loc.pathname === '/offline' && /^[A-Za-z0-9_-]{1,40}$/.test(new URLSearchParams(loc.search).get('tour') ?? '')) {
     return <main className="min-h-dvh bg-canvas"><Outlet /></main>;
   }
+  const params = new URLSearchParams(loc.search);
+  const library = loc.pathname === '/berichte';
+  const simple = library || (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key)));
+  if (simple) return <div className="work-shell">
+    {search && <SearchPalette onClose={()=>setSearch(false)}/>}
+    {capture && <CaptureSheet initial={capture} onClose={closeCapture}/>}
+    <header className="work-head">
+      <Link to="/objekte" aria-label="Startseite"><Logo/></Link>
+      <AccountMenu variant="header" me={me}/>
+    </header>
+    <nav aria-label="Hauptnavigation" className="work-nav">
+      <Link to="/objekte" aria-current={!library?'page':undefined}><Building2/>Objekte</Link>
+      <Link to="/berichte" aria-current={library?'page':undefined}><FileText/>Berichte</Link>
+    </nav>
+    {!online && <Link className="work-back" to="/offline"><WifiOff/>Offline · Gespeicherte Gebäude</Link>}
+    <main key={loc.pathname}><Outlet/></main>
+  </div>;
   const place = placeOf(loc.pathname);
   return (
     <div className="min-h-dvh lg:pl-[272px]">

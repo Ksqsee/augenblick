@@ -70,9 +70,11 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await p.getByLabel('E-Mail').fill('demo@example.com');
   await p.getByLabel('Passwort').fill(PW);
   await p.getByRole('button', { name: 'Anmelden' }).click();
-  await p.waitForURL((u) => /^\/objekte\/[a-z0-9]+$/.test(u.pathname));
+  await p.getByRole('heading',{name:'Objekt wählen'}).waitFor();
+  await p.getByRole('button',{name:'Menü und Einstellungen'}).click();
+  await p.getByRole('menuitem',{name:'Objekte verwalten'}).click();
 
-  step('Desktop: nach der Anmeldung das dringendste Objekt, links die Objektliste mit Ampel');
+  step('Verwaltung: dringendstes Objekt, links die Objektliste mit Ampel');
   const props = (await api('/properties')).json;
   check(props.length >= 4, `Demodaten mit mehreren Objekten (${props.length})`);
   for (const k of ['nextDue', 'overdue', 'openDefects', 'criticalDefects', 'pendingSignatures']) check(props.every((x) => k in x), `GET /properties liefert ${k}`);
@@ -82,7 +84,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   check(ids.length === props.length, `alle Objekte in der Leiste (${ids.length}/${props.length})`);
   check(ids.every((x, i) => i === 0 || ids[i - 1][1] <= x[1]), `dringendstes zuerst (Stufen ${ids.map((x) => x[1]).join(',')})`);
   const first = ids[0][0];
-  check(p.url().endsWith(`/objekte/${first}`), `ohne Wahl öffnet das dringendste Objekt (${p.url()})`);
+  check(new URL(p.url()).pathname.endsWith(`/objekte/${first}`), `ohne Wahl öffnet das dringendste Objekt (${p.url()})`);
   check((await side.locator(`[data-property="${first}"]`).getAttribute('aria-current')) === 'page', 'gewähltes Objekt hervorgehoben');
   // Ampel je Zeile: nur, was ungleich null ist
   for (const x of props) {
@@ -97,8 +99,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     check((await has('signatures')) === x.pendingSignatures > 0, `${x.name}: Unterschriften nur, wenn welche warten`);
     check((await row.locator('[data-ampel]').count()) <= 3, `${x.name}: höchstens drei Angaben`);
   }
-  check((await p.getByRole('navigation', { name: 'Orte' }).getByRole('link').allInnerTexts()).map((t) => t.trim()).join(',') === 'Kalender,Einstellungen', 'unten in der Leiste: Kalender, Einstellungen');
-  for (const old of ['Heute', 'Prüfen', 'Offen', 'Berichte']) check((await p.getByRole('complementary').getByRole('link', { name: old, exact: true }).count()) === 0, `kein Ort „${old}“`);
+  check((await p.getByRole('navigation', { name: 'Orte' }).getByRole('link').allInnerTexts()).map((t) => t.trim()).join(',') === 'Zur Objektauswahl,Berichte,Kalender,Einstellungen', 'unten in der Leiste: Kalender, Einstellungen');
+  for (const old of ['Heute', 'Prüfen', 'Offen']) check((await p.getByRole('complementary').getByRole('link', { name: old, exact: true }).count()) === 0, `kein Ort „${old}“`);
 
   step('Unterschrift offen: zwei bereitgelegte Prüfungen erscheinen als Ampel und Filter');
   const target = props.find((x) => x.id !== first && x.assets > 0) ?? props[1];
@@ -143,7 +145,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   step('Zuletzt geöffnetes Objekt merkt sich der Browser');
   await side.locator(`[data-property="${target.id}"]`).click();
   await p.waitForURL((u) => u.pathname === `/objekte/${target.id}`);
-  await p.goto(BASE + '/objekte');
+  await p.goto(BASE + '/objekte?verwaltung=1');
   await p.waitForURL((u) => u.pathname === `/objekte/${target.id}`);
   check(true, 'zuletzt geöffnet');
   await p.mouse.move(1, 1);
@@ -157,7 +159,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   const t0 = tasks[0];
   const withDefects = props2.filter((x) => x.openDefects > 0);
   const cases = [
-    ['/', `/objekte/${target.id}`, {}],
+    ['/', '/objekte', {}],
     ['/pruefen', `/objekte/${target.id}`, { tab: 'begehung' }],
     ['/pruefen?ansage=weiter', `/objekte/${target.id}`, { tab: 'begehung', ansage: 'weiter' }],
     ['/pruefen?tab=done&pruefart=main', '/pruefungen', { tab: 'done', pruefart: 'main' }, 'Prüfungen'],
@@ -170,8 +172,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     ['/maengel?tab=resolved', '/maengel', { art: 'maengel', tab: 'resolved' }, 'Mängel und Aufgaben'],
     [`/aufgaben?id=${t0.id}`, '/maengel', { art: 'aufgaben', aufgabe: t0.id }, 'Mängel und Aufgaben'],
     ['/aufgaben?ansicht=stats', '/maengel', { art: 'aufgaben' }, 'Mängel und Aufgaben'],
-    ['/berichte', '/einstellungen/berichte', {}, 'Berichte'],
-    ['/berichte?jahr=2026', '/einstellungen/berichte', { jahr: '2026' }, 'Berichte'],
+    ['/berichte', '/berichte', {}, 'Berichte'],
+    ['/berichte?jahr=2026', '/berichte', { jahr: '2026' }, 'Berichte'],
     ['/team', '/einstellungen/team', {}, 'Team'],
     ['/subunternehmer', '/einstellungen/subunternehmer', {}],
     ['/import', '/einstellungen/import', {}],
@@ -179,7 +181,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     ['/elemente?status=overdue', '/elemente', { status: 'overdue' }],
     ['/unterschreiben', '/unterschreiben', {}],
     ['/kalender', '/kalender', {}, 'Kalender'],
-    ['/gibt-es-nicht', `/objekte/${target.id}`, {}],
+    ['/gibt-es-nicht', '/objekte', {}],
   ];
   for (const [from, path, query, h1] of cases) {
     await p.goto(BASE + from);
@@ -350,24 +352,24 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   check(listCalls.length <= MAX_CALLS.objekteHandy, `Objektliste Handy: ${listCalls.length} API-Aufrufe (höchstens ${MAX_CALLS.objekteHandy}): ${listCalls.join(' ')}`);
   console.log(`  API-Aufrufe Objektliste Handy: ${listCalls.length} (${listCalls.map((c) => c.split('?')[0].replace('/api', '')).join(', ')})`);
   check(listCalls.filter((c) => c.startsWith('/api/properties')).length === 1, 'eine Abfrage für alle Objekte samt Ampel');
-  await mp.getByRole('heading', { name: 'Objekte', level: 1 }).waitFor();
+  await mp.getByRole('heading', { name: 'Objekt wählen', level: 1 }).waitFor();
   const mrows = mp.getByRole('list', { name: 'Objekte' }).locator('[data-property]');
   check((await mrows.count()) === props2.length, 'alle Objekte als Zeilen');
   const mtiers = await mrows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-tier'))));
   check(mtiers.every((x, i) => i === 0 || mtiers[i - 1] <= x), 'Handy: dringendstes zuerst');
   const bar = mp.getByRole('navigation', { name: 'Hauptnavigation' });
   const barLinks = (await bar.getByRole('link').allInnerTexts()).map((t) => t.trim());
-  check(JSON.stringify(barLinks) === JSON.stringify(['Objekte', 'Kalender']), `Handy-Leiste (${barLinks.join(', ')})`);
-  const barBox = await bar.boundingBox();
-  const micBox = await bar.getByRole('button', { name: 'Erfassen' }).boundingBox();
-  check(Math.abs(micBox.x + micBox.width / 2 - (barBox.x + barBox.width / 2)) < 2, 'Erfassen in der Mitte');
+  check(JSON.stringify(barLinks) === JSON.stringify(['Objekte', 'Berichte']), `Handy-Leiste (${barLinks.join(', ')})`);
+  check((await bar.getByRole('button').count())===0,'Nur die zwei Hauptbereiche in der Navigation');
   check((await bar.getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'Objekte aktiv');
   await mp.waitForTimeout(400);
   await mp.screenshot({ path: OUT + 'm-objekte.png', fullPage: true });
-  // Filter am Handy (gleiche Regel), Tipp öffnet das Objekt
+  await mp.goto(BASE+'/objekte?verwaltung=1');
+  // Filter in der Verwaltung
   await mp.getByRole('group', { name: 'Ampel-Filter' }).getByRole('button', { name: /^Mit Mängeln/ }).click();
   check((await mrows.count()) === expected['Mit Mängeln'], 'Handy: Filter Mit Mängeln');
   await mp.getByRole('group', { name: 'Ampel-Filter' }).getByRole('button', { name: /^Alle/ }).click();
+  await mp.goto(BASE+'/objekte');
   await mrows.first().click();
   await mp.waitForURL((u) => /^\/objekte\/[a-z0-9]+$/.test(u.pathname));
   check((await bar.getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'im Objekt: Objekte aktiv');
@@ -419,7 +421,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await ep.getByRole('heading', { name: 'Wie heißt dein erstes Objekt?' }).waitFor();
   check(urlIs(ep, '/objekte'), `leer: bleibt auf /objekte (${ep.url()})`);
   check((await ep.getByRole('main').getByRole('textbox').count()) === 1, 'genau ein Feld');
-  check(await ep.getByRole('complementary').getByText('Noch keine Objekte.').isVisible(), 'Leiste: noch keine Objekte');
+  check(!await ep.getByRole('complementary').count(), 'Keine Seitenleiste beim Einstieg');
   await ep.goto(BASE + '/pruefen');
   await ep.waitForURL((u) => u.pathname === '/objekte');
   await ep.getByRole('heading', { name: 'Wie heißt dein erstes Objekt?' }).waitFor();

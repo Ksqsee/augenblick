@@ -5,7 +5,7 @@ import type { PropertyDetail } from '../../api';
 import { useOnline } from '../../offline';
 import { ButtonLink, Section, Select } from '../ui';
 
-export function DoorTour({ p, primary = false }: { p: PropertyDetail; primary?: boolean }) {
+export function DoorTour({ p, primary = false, compact = false }: { p: PropertyDetail; primary?: boolean; compact?: boolean }) {
   const [picked, setPicked] = useState('');
   const ids = new Set(p.assets.filter((a) => a.category === 'fire_door').map((a) => a.buildingId));
   const buildings = p.buildings.filter((b) => ids.has(b.id));
@@ -30,7 +30,7 @@ export function DoorTour({ p, primary = false }: { p: PropertyDetail; primary?: 
       >
         Türwartung mit Plan
       </ButtonLink>
-      <p className="text-meta text-ink-2">Überfällige Türen und die nächsten 30 Tage. Mit Laufkarte und Offline-Checkliste.</p>
+      {!compact && <p className="text-meta text-ink-2">Überfällige Türen und die nächsten 30 Tage. Mit Laufkarte und Offline-Checkliste.</p>}
     </div>
   );
 }

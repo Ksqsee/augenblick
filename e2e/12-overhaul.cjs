@@ -224,7 +224,8 @@ const check = (ok, m) => {
   await mp.goto(BASE + '/');
   await mp.getByRole('list', { name: 'Objekte' }).locator('[data-property]').first().waitFor();
   await mp.screenshot({ path: OUT + 'm1-heute.png', fullPage: true });
-  await mp.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Erfassen' }).click();
+  await mp.getByRole('button',{name:'Menü und Einstellungen'}).click();
+  await mp.getByRole('menuitem',{name:'Erfassen'}).click();
   await mp.getByRole('dialog').getByLabel('Erfasster Text').waitFor();
   const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(over <= 0, `Erfassen-Sheet ohne Überlauf (${over}px)`);

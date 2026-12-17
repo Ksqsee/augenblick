@@ -132,6 +132,8 @@ const record = {};
   check(!calls.some((c) => /walk|reports|tasks|defects|offer|inspections/.test(c)), `voller Aufruf: keine Daten anderer Reiter (${calls.join(', ')})`);
   d.off('request', onReq);
 
+  await d.getByRole('link',{name:'Objektdetails und Pläne'}).click();
+  await d.getByRole('tab',{name:'Übersicht'}).waitFor();
   step('Übersicht (1360 px): Stammdaten, Prüfstatus, Grundriss hochladen, Datei ablegen');
   check((await d.getByRole('tab', { selected: true }).innerText()).startsWith('Übersicht'), 'Standard-Reiter Übersicht');
   check((await d.getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '')).join('|') === 'Übersicht|Elemente|Begehung|Mängel', 'vier Reiter in fester Reihenfolge');
@@ -151,7 +153,7 @@ const record = {};
   await d.getByLabel('Bezeichnung').fill('Erdgeschoss');
   await d.getByRole('button', { name: 'Hochladen', exact: true }).click();
   await d.waitForURL(/\/grundrisse\//, { timeout: 30000 });
-  await d.goto(BASE + `/objekte/${prop.id}`);
+  await d.goto(BASE + `/objekte/${prop.id}?tab=uebersicht`);
   await d.getByRole('region', { name: 'Grundrisse' }).getByRole('link', { name: /Erdgeschoss/ }).waitFor();
   check(await d.getByRole('region', { name: 'Grundrisse' }).locator('img[alt="Erdgeschoss"]').isVisible(), 'Grundriss in der Übersicht');
   // Datei: Objektbericht erzeugen → im Archiv des Objekts
@@ -190,7 +192,7 @@ const record = {};
     taps++;
     await loc.click();
   };
-  await m.goto(BASE + `/objekte/${prop.id}`);
+  await m.goto(BASE + `/objekte/${prop.id}?tab=uebersicht`);
   await m.getByRole('heading', { name: P }).waitFor();
   await settle(m);
   await noOverflow(m, '(Übersicht 390)');
@@ -201,6 +203,7 @@ const record = {};
   await tour.click();
   await m.getByRole('link',{name:'Zurück zum Objekt'}).click();
   await m.waitForURL(u => u.pathname === '/objekte/'+prop.id);
+  await m.getByRole('link',{name:'Objektdetails und Pläne'}).click();
   // Weg 1: Hauptaktion der Übersicht
   await tap(m.getByRole('link', { name: 'Begehung starten' }));
   await m.waitForURL(/tab=begehung/);
@@ -259,7 +262,7 @@ const record = {};
   await shot(m, 'm-objekt-begehung');
 
   await d.goto(BASE + '/objekte/'+prop.id);
-  const pendingLink = d.getByRole('link',{name:'2 Prüfungen unterschreiben'});
+  const pendingLink = d.getByRole('link',{name:'Prüfungen unterschreiben'});
   await pendingLink.waitFor();
   check(await pendingLink.getAttribute('href') === '/unterschreiben?objekt='+prop.id, 'Direkt zur Unterschrift für dieses Objekt');
   step('Unterschreiben aus dem Objekt – nur dieses Objekt');
@@ -318,7 +321,7 @@ const record = {};
   const p2 = (await api('/properties', { data: { name: 'Kita Sonnenschein (Test)', address: 'Am Park 2', withBuilding: true } })).json;
   const b2 = (await api(`/properties/${p2.id}`)).json.buildings[0].id;
   await api('/assets', { data: { buildingId: b2, category: 'fire_door', number: 1, location: 'Gruppenraum', manufacturer: 'Westag + Getalit', model: 'SK32', attributes: defaults } });
-  await m.goto(BASE + `/objekte/${p2.id}`);
+  await m.goto(BASE + `/objekte/${p2.id}?tab=uebersicht`);
   await m.getByRole('heading', { name: 'Kita Sonnenschein (Test)' }).waitFor();
   taps = 0;
   inputs = 0;
@@ -346,7 +349,7 @@ const record = {};
 
   step('Alte Reiter-Schlüssel leiten um');
   for (const [old, want] of [
-    ['grundrisse', (u) => !u.searchParams.get('tab')],
+    ['grundrisse', (u) => u.searchParams.get('tab')==='uebersicht'],
     ['begehungen', (u) => u.searchParams.get('tab') === 'begehung'],
     ['angebot', (u) => u.searchParams.get('tab') === 'maengel' && u.searchParams.get('ansicht') === 'angebot'],
   ]) {
@@ -372,7 +375,7 @@ const record = {};
 
   step('Desktop 1360 px: Leiste und Objektseite zusammen – keine doppelte „Objekte“-Angabe, aktives Objekt, Ampel aktuell');
   const side = d.getByRole('navigation', { name: 'Liegenschaften' });
-  await d.goto(BASE + `/objekte/${other.id}`);
+  await d.goto(BASE + `/objekte/${other.id}?tab=uebersicht`);
   await d.getByRole('heading', { name: 'Bürohaus Förde (Test)', level: 1 }).waitFor();
   await side.locator(`[data-property="${other.id}"]`).waitFor();
   check((await side.locator(`[data-property="${other.id}"]`).getAttribute('aria-current')) === 'page', 'aktives Objekt in der Leiste markiert');
@@ -416,7 +419,7 @@ const record = {};
   check((await d.getByRole('tab', { name: /^Mängel/ }).innerText()).includes('1'), 'Reiter Mängel zählt den neuen Mangel');
 
   step('Handy 390 px: Zurück von der Objektseite zur Liste');
-  await m.goto(BASE + `/objekte/${other.id}`);
+  await m.goto(BASE + `/objekte/${other.id}?tab=uebersicht`);
   await m.getByRole('heading', { name: 'Bürohaus Förde (Test)', level: 1 }).waitFor();
   const crumb = m.getByRole('navigation', { name: 'Pfad' });
   check(await crumb.isVisible(), 'Handy: Pfad „Objekte › …“ als Rückweg sichtbar');

@@ -4,7 +4,7 @@ import { api, archiveReport, type Defect, type PropertyDetail, useMe } from '../
 import { Button, useToast } from './ui';
 
 /** Erzeugt den Objektbericht (PDF) im Browser, lädt ihn herunter und legt ihn im Berichtsarchiv ab. */
-export function PropertyReportButton({ propertyId, variant = 'secondary', label = 'Objektbericht' }: { propertyId: string | undefined; variant?: 'secondary' | 'primary' | 'ghost'; label?: string }) {
+export function PropertyReportButton({ propertyId, variant = 'secondary', label = 'Objektbericht', onArchived }: { propertyId: string | undefined; variant?: 'secondary' | 'primary' | 'ghost'; label?: string; onArchived?: () => void }) {
   const { data: me } = useMe();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,10 @@ export function PropertyReportButton({ propertyId, variant = 'secondary', label 
           const slug = p.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
           const fileName = `Objektbericht_${slug}_${date}.pdf`;
           r.download(bytes, fileName);
-          if (await archiveReport(me, bytes, { kind: 'property', title: `Objektbericht ${p.name}`, fileName, propertyId }).catch(() => false)) toast('Im Berichtsarchiv gespeichert');
+          if (await archiveReport(me, bytes, { kind: 'property', title: `Objektbericht ${p.name}`, fileName, propertyId }).catch(() => false)) {
+            toast(onArchived ? 'Bericht gespeichert' : 'Im Berichtsarchiv gespeichert');
+            onArchived?.();
+          } else if (me.user.role !== 'viewer') toast('PDF heruntergeladen. Speichern im Archiv fehlgeschlagen.', 'bad');
         } catch (e) {
           toast(e instanceof Error ? e.message : 'PDF fehlgeschlagen', 'bad');
         } finally {

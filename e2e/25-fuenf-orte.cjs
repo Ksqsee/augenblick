@@ -47,7 +47,8 @@ const check = (ok, m) => {
   await p.waitForURL((u) => u.pathname.startsWith('/objekte'));
 
   step('Einstellungen als Sammelort');
-  await p.getByRole('navigation', { name: 'Orte' }).getByRole('link', { name: 'Einstellungen', exact: true }).click();
+  await p.getByRole('button', { name: 'Menü und Einstellungen' }).click();
+  await p.getByRole('menuitem', { name: 'Einstellungen', exact: true }).click();
   await p.waitForURL((u) => u.pathname === '/einstellungen');
   const settingsNav = p.getByRole('navigation', { name: 'Einstellungen' });
   for (const n of ['Konto', 'Team', 'Subunternehmer', 'Berichte', 'Prüfvorlagen', 'Automatik', 'Import', 'Offline-Modus', 'Anleitung & Hilfe']) {
@@ -115,10 +116,9 @@ const check = (ok, m) => {
   await p.keyboard.press('Escape');
 
   step('Objekte: Objekte und „Alle Elemente“ als Ansichten');
-  // am Desktop öffnet /objekte ein Objekt (die Liste ist die Leiste) – die Ansichten stehen auf der Handy-Startseite
   await p.setViewportSize({ width: 900, height: 900 });
   await p.goto(BASE + '/objekte');
-  await p.getByRole('heading', { name: 'Objekte', level: 1 }).waitFor();
+  await p.getByRole('heading', { name: 'Objekt wählen', level: 1 }).waitFor();
   await p.mouse.move(1, 1);
   await p.waitForTimeout(500);
   await p.screenshot({ path: OUT + 'd-objekte.png', fullPage: true });

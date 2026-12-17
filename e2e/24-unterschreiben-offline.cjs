@@ -101,7 +101,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 
   // Plan v8: „Prüfen“ entfällt – die Objektliste zeigt „n zu unterschreiben“, der Hinweis steht über den Prüfungslisten
   step('Prüfungen: Hinweis → Unterschreiben (390 px)');
-  await m.goto(BASE + '/objekte');
+  await m.goto(BASE + '/objekte?verwaltung=1');
   await m.getByRole('list', { name: 'Objekte' }).locator(`[data-property="${r1.propertyId}"] [data-ampel="signatures"]`).getByText('3 zu unterschreiben').waitFor();
   await m.goto(BASE + '/pruefungen');
   await m.getByText('3 Prüfungen warten auf deine Unterschrift').waitFor();
@@ -195,7 +195,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   await m.getByRole('heading', { name: 'Prüfungen', exact: true }).waitFor();
   await m.waitForTimeout(500);
   check(!(await m.getByText(/warten? auf deine Unterschrift/).count()), 'kein Hinweis ohne bereite Prüfungen');
-  await m.goto(BASE + '/objekte');
+  await m.goto(BASE + '/objekte?verwaltung=1');
   await m.getByRole('list', { name: 'Objekte' }).locator('[data-property]').first().waitFor();
   check(!(await m.locator('[data-ampel="signatures"]').count()), 'Objektliste: keine wartenden Unterschriften mehr');
 

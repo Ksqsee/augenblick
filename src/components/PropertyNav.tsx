@@ -110,7 +110,7 @@ export function AmpelLine({ p, now, className }: { p: PropertyRow; now: number; 
 export function PropertyLink({ p, now, active, variant }: { p: PropertyRow; now: number; active?: boolean; variant: 'sidebar' | 'page' }) {
   return (
     <Link
-      to={`/objekte/${p.id}`}
+      to={`/objekte/${p.id}?tab=uebersicht`}
       data-property={p.id}
       data-tier={ampelTier(p, now)}
       aria-current={active ? 'page' : undefined}

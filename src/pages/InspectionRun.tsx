@@ -37,6 +37,8 @@ function Online({ insp }: { insp: Inspection }) {
   const toast = useToast();
   const [params] = useSearchParams();
   const round = params.get('rundgang');
+  const simple = params.get('von') === 'wartung';
+  const home = '/objekte/'+insp.propertyId;
   // aus „Unterschreiben“ geöffnet: zurück dorthin
   const fromSign = params.get('von') === 'unterschreiben';
   // aus „Tür ansagen“ (Plan v7 W): „Bereit · nächste Tür“ statt Unterschrift, Befund aus der Ansage vorbelegt
@@ -49,6 +51,7 @@ function Online({ insp }: { insp: Inspection }) {
   const attrChain = useRef<Promise<void>>(Promise.resolve());
   return (
     <InspectionForm
+      guided={simple}
       announce={
         announced
           ? {
@@ -69,7 +72,7 @@ function Online({ insp }: { insp: Inspection }) {
       scheduleLabel={insp.scheduleLabel}
       checkpoints={insp.checkpoints}
       inspectorName={insp.inspectorName}
-      back={round ? `/rundgang/${round}` : fromSign ? '/unterschreiben' : announced ? announceBack : `/elemente/${insp.assetId}`}
+      back={simple ? home : round ? `/rundgang/${round}` : fromSign ? '/unterschreiben' : announced ? announceBack : `/elemente/${insp.assetId}`}
       banner={
         insp.purpose === 'correction' ? (
           <Notice tone="warn" title={`Berichtigung der Prüfung vom ${insp.supersedesDate ? fmtDate(insp.supersedesDate) : '–'}`}>
@@ -134,8 +137,9 @@ function Online({ insp }: { insp: Inspection }) {
   async function submit(d: InspectionDraft) {
     await api(`/inspections/${insp.id}/submit`, { body: d });
     await queryClient.invalidateQueries();
-    toast('Prüfung abgeschlossen');
-    if (round) {
+    toast(simple ? null : 'Prüfung abgeschlossen');
+    if (simple) navigate(home+'?fertig='+insp.assetId, {replace:true});
+    else if (round) {
       markRoundDone(round, insp.assetId);
       navigate(`/rundgang/${round}?fertig=${insp.assetId}&code=${encodeURIComponent(insp.asset.code)}`, { replace: true });
     } else navigate(`/druck/protokoll/${insp.id}`, { replace: true });
@@ -144,7 +148,7 @@ function Online({ insp }: { insp: Inspection }) {
   async function discard() {
     await api(`/inspections/${insp.id}`, { method: 'DELETE' });
     await queryClient.invalidateQueries();
-    navigate(round ? `/rundgang/${round}` : fromSign ? '/unterschreiben' : announced ? `${announceBack}&ansage=weiter` : `/elemente/${insp.assetId}`, { replace: true });
+    navigate(simple ? home : round ? `/rundgang/${round}` : fromSign ? '/unterschreiben' : announced ? `${announceBack}&ansage=weiter` : `/elemente/${insp.assetId}`, { replace: true });
   }
 }
 

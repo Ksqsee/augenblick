@@ -47,6 +47,7 @@ export function RunFrame({
   result,
   extraResult,
   pointAction,
+  guided,
   steps,
   error,
   submitting,
@@ -64,6 +65,7 @@ export function RunFrame({
   total: number;
   result: Result;
   extraResult?: string;
+  guided?: boolean;
   pointAction?: { label: string; run: () => void; busy: boolean };
   steps: RunStep[];
   error?: string;
@@ -77,7 +79,7 @@ export function RunFrame({
   const pct = total ? Math.round((done / total) * 100) : 100;
   const meta = RESULT_META[result];
   return (
-    <div className="min-h-dvh bg-canvas pb-48">
+    <div className="min-h-dvh bg-canvas pb-48" data-guided={guided || undefined}>
       <header className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2 sm:gap-3 sm:px-4">
           <Link to={back} className="grid size-10 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-hover hover:text-ink" aria-label="Zurück">
@@ -89,9 +91,9 @@ export function RunFrame({
             <p className="truncate text-caption text-ink-3">{subtitle}</p>
           </div>
           <SaveIndicator state={save} />
-          <span className="pr-2 text-meta text-ink-2 tabular-nums sm:pr-0" aria-label={`${done} von ${total} beantwortet`}>
+          {!guided && <span className="pr-2 text-meta text-ink-2 tabular-nums sm:pr-0" aria-label={`${done} von ${total} beantwortet`}>
             {done}/{total}
-          </span>
+          </span>}
         </div>
         <ProgressLine value={pct} />
       </header>
@@ -112,7 +114,7 @@ export function RunFrame({
                   {!missing && <Check className="size-4 shrink-0" strokeWidth={2.25} />}
                   <span className="truncate">{missing ? missing.todo : 'Alles erledigt'}</span>
                 </span>
-                {confirmPoints || missing?.key === 'known' ? <span className="text-meta text-ink-2">{extraResult ?? 'Noch nicht bestätigt'}</span> : <StatusText tone={meta.tone} className="mt-0.5 max-w-full">
+                {confirmPoints || missing?.key === 'known' ? <span className="text-meta text-ink-2">{extraResult ?? (guided ? '' : 'Noch nicht bestätigt')}</span> : <StatusText tone={meta.tone} className="mt-0.5 max-w-full">
                   <span className="truncate">
                     {meta.label}
                     {extraResult && ` · ${extraResult}`}

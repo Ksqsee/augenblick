@@ -31,13 +31,14 @@ const TYPES = ['application/pdf', 'application/zip'];
 export const reports = new Hono<AppEnv>();
 
 reports.get('/reports', async (c) => {
+  const offset = z.coerce.number().int().min(0).parse(c.req.query('offset') ?? 0);
   const rows = await c.env.DB.prepare(
     `SELECT r.id, r.kind, r.title, r.file_name AS fileName, r.content_type AS contentType, r.size, r.property_id AS propertyId,
             r.created_at AS createdAt, u.name AS createdBy, r.created_by AS createdById
        FROM reports r LEFT JOIN users u ON u.id = r.created_by
-      WHERE r.tenant_id = ? AND ${reportScope(c)} ORDER BY r.created_at DESC LIMIT 200`,
+      WHERE r.tenant_id = ? AND ${reportScope(c)} ORDER BY r.created_at DESC, r.id DESC LIMIT 200 OFFSET ?`,
   )
-    .bind(tid(c))
+    .bind(tid(c), offset)
     .all();
   return c.json(rows.results);
 });

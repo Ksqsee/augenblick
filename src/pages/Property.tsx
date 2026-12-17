@@ -20,6 +20,7 @@ import { SharePropertyButton } from '../components/ShareProperty';
 import { Breadcrumbs, Button, ButtonLink, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, StatusText, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
 import { defectsLabel } from '../format';
 import { prepareBuilding, useOnline } from '../offline';
+import { Maintain } from './Work';
 import { FloorPlanUpload } from './FloorPlan';
 
 export const PROPERTY_TABS = ['uebersicht', 'elemente', 'begehung', 'maengel'] as const;
@@ -60,8 +61,7 @@ export function PropertyPage() {
     setParams(
       (q) => {
         const n = new URLSearchParams(q);
-        if (to.tab === 'uebersicht') n.delete('tab');
-        else n.set('tab', to.tab);
+        n.set('tab', to.tab);
         for (const [k, v] of Object.entries(to.set ?? {})) n.set(k, v);
         return n;
       },
@@ -94,6 +94,7 @@ export function PropertyPage() {
   if (isLoading) return <PageSkeleton />;
   if (error || !p) return <ErrorBox error={error ?? new Error('Objekt nicht gefunden')} onRetry={() => refetch()} />;
 
+  if (!raw && !window.location.hash) return <Maintain key={p.id} p={p}/>;
   const single = p.buildings.length === 1 ? p.buildings[0]! : null;
   const offline = async (bid: string) => {
     setPreparing(true);
@@ -193,7 +194,7 @@ export function PropertyPage() {
           onChange={(v) => {
             // Reiterwechsel räumt die Angaben des alten Reiters aus der URL
             const n = new URLSearchParams();
-            if (v !== 'uebersicht') n.set('tab', v);
+            n.set('tab', v);
             setParams(n, { replace: true });
           }}
           tabs={[

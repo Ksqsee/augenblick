@@ -50,6 +50,7 @@ import { CustomerView } from "./pages/CustomerView";
 import { RoundPage } from "./pages/Round";
 import { ScanPage } from "./pages/Scan";
 import { SettingsFrame, SettingsPage } from "./pages/Settings";
+import { ReportLibrary } from "./pages/Work";
 import { SignPage } from "./pages/Sign";
 import { ChecklistPage } from "./pages/Checklist";
 import { TeamPage } from "./pages/Team";
@@ -190,6 +191,7 @@ export function App() {
         >
           {/* Zwei Orte (docs/plan/v8.md 1): Objekte und Kalender – alles andere unter Einstellungen bzw. im Konto-Menü */}
           <Route index element={<Navigate to="/objekte" replace />} />
+          <Route path="berichte" element={<ReportLibrary />} />
           <Route path="objekte" element={<PropertiesPage />} />
           <Route path="objekte/:id" element={<PropertyPage />} />
           <Route path="elemente" element={<AssetsPage />} />

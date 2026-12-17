@@ -795,6 +795,8 @@ export function OfflineRun() {
   const roundUrl = (id: string) => `/offline/pruefen/${id}?rundgang=${bundle.building.id}${tourSuffix}`;
   const position = walk ? walk.findIndex(a => a.id === asset.id) + 1 : 0;
   const tourBack = '/offline?tour='+bundle.building.id+tourSuffix;
+  const simple = params.get('von') === 'wartung';
+  const home = '/objekte/'+bundle.building.propertyId;
   const guided = !!(walk && tourSuffix);
   if (guided && (!position || state.done.includes(asset.id))) return <NotOnDevice title="Station nicht mehr offen" text="Wähle die nächste offene Station in der Tour." />;
   return (
@@ -802,7 +804,7 @@ export function OfflineRun() {
       <InspectionForm
         key={asset.id}
         offline
-        guided={guided}
+        guided={guided || simple}
         initialVoice={announced && !state.draft ? navState?.finding : undefined}
         announce={
           announced
@@ -851,7 +853,7 @@ export function OfflineRun() {
         scheduleLabel={sched.label}
         checkpoints={checkpoints}
         inspectorName={me?.user.name ?? ''}
-        back={announced ? announceBack(false) : guided ? tourBack + '&element=' + asset.id : '/offline'}
+        back={simple ? home : announced ? announceBack(false) : guided ? tourBack + '&element=' + asset.id : '/offline'}
         knownDefects={bundle.openDefects?.filter((x) => x.assetId === asset.id)}
         initial={
           (state.draft && { ...state.draft, kinds: state.draft.kinds ?? [(state.draft as { kind?: string }).kind ?? 'periodic'] }) ?? {
@@ -892,11 +894,11 @@ export function OfflineRun() {
             return;
           }
           toast(navigator.onLine ? 'Gespeichert – wird übertragen' : 'Offline gespeichert');
-          go('/offline');
+          go(simple ? home : '/offline');
         }}
         discard={async () => {
           await dropDraft(asset.id, sched.key);
-          navigate(announced ? announceBack(true) : guided ? tourBack : '/offline', { replace: true });
+          navigate(simple ? home : announced ? announceBack(true) : guided ? tourBack : '/offline', { replace: true });
         }}
       />
     </PhotoCtx.Provider>

@@ -366,6 +366,7 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
               </span>
             </span>
             <span className="flex flex-wrap gap-2">
+              <ButtonLink to={'/objekte/'+pid+'?bericht=1'}>Zum Objekt</ButtonLink>
               <Button size="sm" variant="secondary" icon={<BookCopy />} onClick={() => setMappe({ propertyId: pid, ids: g.ids })}>
                 Sammelmappe erzeugen
               </Button>

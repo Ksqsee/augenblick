@@ -1492,7 +1492,7 @@ export interface ToastOptions {
   duration?: number;
 }
 type ToastMsg = { id: number; text: string; tone: 'ok' | 'bad' } & ToastOptions;
-type ToastFn = (text: string, tone?: 'ok' | 'bad', opts?: ToastOptions) => void;
+type ToastFn = (text: string | null, tone?: 'ok' | 'bad', opts?: ToastOptions) => void;
 const ToastCtx = createContext<ToastFn>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
@@ -1525,6 +1525,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [bottom, setBottom] = useState(24);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const push = useCallback<ToastFn>((text, tone = 'ok', opts = {}) => {
+    if (text === null) { clearTimeout(timer.current); setItem(null); return; }
     const id = Date.now() + Math.random();
     setBottom(toastBottom());
     setItem({ id, text, tone, ...opts });

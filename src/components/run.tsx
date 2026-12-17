@@ -307,7 +307,8 @@ export function InspectionForm({
 }) {
   const def = getCategory(subject.category);
   const [d, setD] = useState<InspectionDraft>(initial);
-  const saveState = useAutosave(d, persist, guided ? 0 : undefined);
+  const saveState = useAutosave(d, persist, guided && offline ? 0 : undefined);
+  useEffect(()=>{ if(guided) window.scrollTo(0,0); },[guided,subject.code]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { data: me } = useMe();
@@ -579,6 +580,7 @@ export function InspectionForm({
       total={ids.length}
       result={result}
       extraResult={defectCount ? defectsLabel(defectCount) : undefined}
+      guided={guided}
       pointAction={guided && !(askAttrs && questions.length) ? {
         label: open === ids.length ? 'Alle i. O.' : 'Rest i. O.',
         run: allOk, busy: allBusy,
@@ -654,9 +656,9 @@ export function InspectionForm({
           </Section>
         )}
 
-        {offline && quick && !d.notInspectable && (
+        {(offline || guided) && quick && !d.notInspectable && (
           <Section aria-label="Mängelschalter">
-            <p className="mb-2 text-meta text-ink-3">Prüfe jeden Punkt. Bestätige unten nur dann mit „i. O.“, wenn alle offenen Punkte in Ordnung sind.</p>
+            <p className="mb-2 text-meta text-ink-3">Erst alles prüfen. Dann die übrigen Punkte bestätigen.</p>
             {checkpoints.map((cp, i) => {
               const cond = conditionOf(cp, subject.category);
               const active = d.answers[cp.id] === 'defect';
@@ -673,7 +675,7 @@ export function InspectionForm({
                     delete answers[cp.id];
                     update({ answers, defects: d.defects.filter(x => x.checkpointId !== cp.id) });
                   }}>
-                  <span>{i + 1}. {cp.label}
+                  <span>{!guided && (i + 1)+'. '}{cp.label}
                     {known.byCheckpoint.get(cp.id)?.map(k => <span key={k.id} className="block text-meta text-shu">Bekannt · {k.title}</span>)}
                   </span>
                   <span className="ml-auto text-meta">{active ? 'Mangel' : d.answers[cp.id] === 'ok' ? 'i. O.' : 'Offen'}</span>
@@ -683,7 +685,7 @@ export function InspectionForm({
                 </button>
               );
             })}
-            <Button variant="ghost" size="sm" onClick={() => setVoiceOpen(v => !v)}>Befund tippen</Button>
+            <Button variant="ghost" size="sm" onClick={() => setVoiceOpen(v => !v)}>{offline ? 'Befund tippen' : 'Befund eingeben'}</Button>
           </Section>
         )}
 
@@ -830,7 +832,7 @@ export function InspectionForm({
           />
         )}
 
-        <ReadyList steps={steps} />
+        {!guided && <ReadyList steps={steps} />}
         <CredentialHint categories={[subject.category]} manufacturer={(subject as { manufacturer?: string | null }).manufacturer} />
 
         {announce ? (

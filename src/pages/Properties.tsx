@@ -11,6 +11,7 @@ import { openCapture } from '../components/CaptureSheet';
 import { PropertyForm } from '../components/forms';
 import { AmpelFilters, canCreateProperty, isAmpelFilter, PropertyLink, setPropertyFilter, startProperty, useIsDesktop, usePropertyList } from '../components/PropertyNav';
 import { Button, Empty, ErrorBox, PageHeader, SearchField, Section, SkeletonList, Spinner, Surface } from '../components/ui';
+import { ChooseProperty } from './Work';
 import { FirstProperty } from './Dashboard';
 
 export function PropertiesPage() {
@@ -43,13 +44,14 @@ export function PropertiesPage() {
         <Start canEdit={canEdit} />
       </>
     );
+  if (!wanted && !params.has('verwaltung')) return <>{form}{query.data ? <ChooseProperty all={all} canEdit={canEdit} create={()=>setParams({neu:'1'})}/> : <SkeletonList rows={4}/>}</>;
   // Desktop: rechts ein Objekt – Filter aus der Adresse zuerst anwenden, dann das passende wählen
   if (desktop && !creating) {
     if (!query.data) return <Spinner className="min-h-[40vh] items-center" />;
     const hits = isAmpelFilter(wanted) ? all.filter((p) => matchesAmpel(p, wanted, now)) : [];
     const list = hits.length ? hits : all;
     const pick = startProperty(me?.tenant.id, list, now);
-    return pick ? <Navigate to={`/objekte/${pick}`} replace /> : null;
+    return pick ? <Navigate to={`/objekte/${pick}?tab=uebersicht`} replace /> : null;
   }
   const filtered = !!q.trim() || filter !== 'alle';
   const reset = () => {

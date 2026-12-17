@@ -14,14 +14,14 @@ interface Topic {
 const GUIDE: Topic[] = [
   {
     id: 'orte',
-    title: 'Objekte und Kalender',
+    title: 'Objekte und Berichte',
     steps: [
-      'Wähle ein Objekt. Auf dem Handy öffnet sich die Liste direkt, am Computer steht sie links. In der Übersicht kannst du eine Begehung starten, eine Tour öffnen oder ausstehende Prüfungen unterschreiben.',
-      'Dringende Objekte stehen oben. Filtere nach Fälligkeit, Mängeln oder fehlenden Unterschriften. Kritische Mängel sind rot markiert.',
-      'Der Kalender zeigt fällige Prüfungen je Objekt und Tag gebündelt, Begehungen, Fristen von Aufgaben und Mängeln sowie ablaufende Zulassungen und Nachweise – Überfälliges oben, darunter „Jetzt“. Ein Tipp auf einen Eintrag öffnet das Objekt an der passenden Stelle.',
-      'Im Menü findest du alle Elemente, den Offline-Modus, Prüfprotokolle, Mängel und Berichte. Das Menü sitzt am Handy rechts oben und am Computer links unten.',
+      'Wähle unter „Objekte“ das Gebäude oder die Liegenschaft. Tippe beim gewünschten Element auf „Warten“.',
+      'Nach dem Unterschreiben kannst du weitere Elemente warten oder mit „Bericht erstellen“ den Objektbericht als PDF herunterladen.',
+      'Unter „Berichte“ findest du gespeicherte Berichte nach Objekt geordnet.',
+      'Im Menü findest du den Kalender, den Offline-Modus und „Objekte verwalten“.',
     ],
-    link: ['/kalender', 'Zum Kalender'],
+    link: ['/berichte', 'Zu den Berichten'],
   },
   {
     id: 'start',
@@ -38,8 +38,8 @@ const GUIDE: Topic[] = [
     id: 'pruefen',
     title: 'Eine Prüfung durchführen',
     steps: [
-      'Element über Code scannen (QR-Etikett), Suche (Strg+K) oder die Liste öffnen und „Prüfung starten“ wählen.',
-      'Jeden Prüfpunkt mit ✓ (in Ordnung), ✗ (Mangel) oder – (nicht zutreffend) bewerten. „Rest i. O.“ setzt alle offenen Punkte auf in Ordnung.',
+      'Öffne das Objekt und wähle am Element „Warten“.',
+      'Prüfe jeden Punkt und tippe die festgestellten Mängel an. Bestätige erst danach die übrigen Punkte als in Ordnung.',
       'Bei einem Mangel Schweregrad wählen, kurz beschreiben, die nötige Maßnahme eintragen und optional ein Foto aufnehmen.',
       'Durchgeführte Arbeiten antippen, allgemeine Fotos und Bemerkungen ergänzen.',
       'Die Gesamtbewertung wird aus den Befunden berechnet. Als Sachkundige/r kannst du sie abweichend festlegen, z. B. „Kritisch“ – mit Begründung, die im Protokoll erscheint.',
