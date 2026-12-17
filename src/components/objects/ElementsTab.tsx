@@ -1,7 +1,7 @@
 // Reiter „Elemente“ des Objekts (Plan v8 Z): die Türliste als Tabelle – Nummer, Raum, Typ, letzte Prüfung, Ergebnis,
 // nächste Prüfung –, Filter nach Stand (?stand=) und Art, Suche, „Element“ je Gebäude, „Elemente hinzufügen“ und Import.
 // Je Gebäude ein Abschnitt, erst ab zwei Gebäuden. Auf dem Handy werden die Zeilen gestapelt (PlainTable).
-import { CloudDownload, Mic, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { CloudDownload, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, type Asset, type PropertyDetail, useAction } from '../../api';
@@ -157,7 +157,7 @@ export function ElementsTab({ p, isAdmin, canCreate }: { p: PropertyDetail; isAd
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {canCreate && (
-                  <Button size="sm" variant="secondary" icon={<Mic />} onClick={() => openCapture({ propertyId: p.id, mode: 'assets' })}>
+                  <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => openCapture({ propertyId: p.id, mode: 'assets' })}>
                     Elemente hinzufügen
                   </Button>
                 )}
@@ -171,7 +171,7 @@ export function ElementsTab({ p, isAdmin, canCreate }: { p: PropertyDetail; isAd
             {single && (
               <Section aria-label="Elemente" flush title="Elemente" count={filtering ? filtered.length : p.assets.length} action={addButton(single.id)}>
                 {p.assets.length === 0 ? (
-                  <Empty compact title="Noch keine Elemente" text="Sprich oder tippe, was hier verbaut ist – z. B. „drei Feuerschutztüren im EG Flur, T30 von Hörmann“." />
+                  <Empty compact title="Noch keine Elemente" text="Gib ein, was hier verbaut ist – z. B. „drei Feuerschutztüren im EG Flur, T30 von Hörmann“." />
                 ) : filtered.length ? (
                   table(filtered, 'Elemente')
                 ) : null}

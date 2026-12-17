@@ -1,4 +1,4 @@
-// Reiter „Begehung“ des Objekts (Plan v8 Z). Oben der eine große Knopf „Begehung starten“ → „Tür ansagen“ für dieses
+// Reiter „Begehung“ des Objekts (Plan v8 Z). Oben der eine große Knopf „Begehung starten“ → „Tür eingeben“ für dieses
 // Objekt (components/inspect/Announce.tsx mit festem Objekt); alternativ der Rundgang in Laufreihenfolge. Darunter die
 // laufende bzw. letzte Begehung als Ergebnisliste – eine Begehung = alle Prüfungen des Objekts an einem Tag
 // (GET /properties/:id/walk, Logik in shared/walk.ts) – mit Zählern als Filter und Auswahl früherer Tage. Daneben die
@@ -6,7 +6,7 @@
 // (Protokoll nach DGUV, früher Reiter „Begehungen“) als eigener Abschnitt darunter. Daten erst, wenn der Reiter offen ist.
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { BookCopy, CloudOff, Footprints, Mic, PenLine, Plus, ReceiptText, Route } from 'lucide-react';
+import { BookCopy, CloudOff, Footprints, PenLine, Plus, ReceiptText, Route } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { filterWalk, type WalkInspection, type WalkRow, type WalkStatus, walkResult } from '../../../shared/walk';
@@ -93,7 +93,7 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
         {canInspect &&
           online &&
           (running ? (
-            <AnnounceCard propertyId={p.id} title="Begehung · Tür ansagen" autoFocus={params.get('ansage') === 'weiter' || params.get('start') === '1'} />
+            <AnnounceCard propertyId={p.id} title="Begehung · Tür eingeben" autoFocus={params.get('ansage') === 'weiter' || params.get('start') === '1'} />
           ) : (
             // erst nach dem Laden entscheiden, ob heute schon begangen wird (kein Springen vom Knopf zum Feld)
             w && <StartBlock p={p} onStart={() => set({ start: '1', tag: null, zeige: null })} />
@@ -137,14 +137,12 @@ function StartBlock({ p, onStart }: { p: PropertyDetail; onStart: () => void }) 
   return (
     <Section aria-label="Begehung starten">
       <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:gap-6 sm:py-4">
-        <Button size="lg" icon={<Mic />} onClick={onStart} disabled={!hasBuilding} className="w-full sm:w-auto sm:min-w-56">
+        <Button size="lg" icon={<Footprints />} onClick={onStart} disabled={!hasBuilding} className="w-full sm:w-auto sm:min-w-56">
           Begehung starten
         </Button>
         <p className="min-w-0 text-body text-ink-2">
           {hasBuilding ? (
-            <>
-              Tür für Tür ansagen – „Tür 12, Typ SK32“. <span className="text-ink-3">Mängel nennen und die übrigen Punkte bestätigen.</span>
-            </>
+            "Türnummer eingeben und Mängel markieren."
           ) : (
             'Lege zuerst ein Gebäude an.'
           )}
@@ -219,7 +217,7 @@ function Results({
         <div className="min-w-0 [grid-area:l]">
           {r.rawPending > 0 && (
             <p className="mt-3 text-meta" data-walk-raw>
-              <StatusText tone="warn">Diktat noch nicht ausgewertet</StatusText>
+              <StatusText tone="warn">Notiz noch nicht ausgewertet</StatusText>
               <span className="text-ink-3"> · {n2(r.rawPending, 'Prüfung', 'Prüfungen')}</span>
             </p>
           )}
@@ -302,7 +300,7 @@ function ResultRow({ row, pid }: { row: WalkRow<Asset>; pid: string }) {
       subtitle={
         <>
           {sub.join(' · ')}
-          {(i?.rawPending ?? 0) > 0 && <span className={toneText.warn}> · Diktat noch nicht ausgewertet</span>}
+          {(i?.rawPending ?? 0) > 0 && <span className={toneText.warn}> · Notiz noch nicht ausgewertet</span>}
         </>
       }
       trailing={

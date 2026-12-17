@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { type Recurrence, RECURRENCES } from '../../../shared/automation';
 import { TASK_KINDS, type TaskKind } from '../../../shared/tasks';
 import { api, type Task, useAction, useMembers, useSubcontractors } from '../../api';
-import { Button, DictateInput, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from '../ui';
+import { Button, ErrorBox, Field, Input, Modal, Select, Textarea, useToast } from '../ui';
 import { AssetCodes, LabelPicker } from './fields';
 import { fromDateInput, TASK_PRIO, toDateInput } from './model';
 
@@ -83,7 +83,7 @@ export function TaskForm({ initial, onClose, onCreated }: { initial?: Partial<Ta
       >
         {save.error && <ErrorBox error={save.error} className="sm:col-span-2" />}
         <Field label="Titel" className="sm:col-span-2">
-          {(id) => <DictateInput id={id} required autoFocus maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />}
+          {(id) => <Input id={id} required autoFocus maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />}
         </Field>
         <Field label="Typ">
           {(id) => (

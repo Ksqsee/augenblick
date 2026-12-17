@@ -262,7 +262,11 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   // Überfällig-Block oben
   const overdueEvs = evs.filter((e) => e.overdue);
   check(overdueEvs.length > 0, `Demodaten haben Überfälliges (${overdueEvs.length})`);
+  const summary = p.locator('summary').filter({hasText:'Überfällig'});
+  check((await summary.innerText()).includes(String(overdueEvs.length)), 'Zahl der überfälligen Einträge sichtbar');
   const block = p.getByRole('list', { name: 'Überfällig' });
+  check(!(await block.isVisible()),'Monat sofort sichtbar');
+  await summary.click();
   check((await block.locator('[data-event]').count()) === overdueEvs.length, `Überfällig-Block mit ${overdueEvs.length} Einträgen`);
   const sections = await p.locator('main section').evaluateAll((els) => els.map((e) => e.querySelector('h2')?.textContent?.trim() ?? ''));
   check(/^Überfällig/.test(sections[0] ?? ''), `Überfällig steht oben (${sections.join(' | ')})`);
@@ -278,7 +282,9 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   }
   await p.mouse.move(1, 1);
   await p.waitForTimeout(400);
+  await summary.click();
   await p.screenshot({ path: OUT + 'd-kalender-monat.png', fullPage: true });
+  await summary.click();
   // Sprung ins Objekt: erster überfälliger Eintrag mit Objekt
   const jump = overdueEvs.find((e) => e.propertyId);
   await block.locator(`a[href="${jump.link}"]`).first().click();
@@ -360,11 +366,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   const mtiers = await mrows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-tier'))));
   check(mtiers.every((x, i) => i === 0 || mtiers[i - 1] <= x), 'Handy: dringendstes zuerst');
   const bar = mp.getByRole('navigation', { name: 'Hauptnavigation' });
-  const barLinks = (await bar.getByRole('link').allInnerTexts()).map((t) => t.trim());
-  check(JSON.stringify(barLinks) === JSON.stringify(['Objekte', 'Berichte']), `Handy-Leiste (${barLinks.join(', ')})`);
-  check((await bar.getByRole('button').count())===0,'Nur die zwei Hauptbereiche in der Navigation');
-  check((await bar.getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'Objekte aktiv');
   await mp.waitForTimeout(400);
+  check(await bar.count()===0,'Direkte Objektwahl ohne zweite Navigation');
   await mp.screenshot({ path: OUT + 'm-objekte.png', fullPage: true });
   await mp.goto(BASE+'/objekte?verwaltung=1');
   // Filter in der Verwaltung
@@ -374,11 +377,11 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await mp.goto(BASE+'/objekte');
   await mrows.first().click();
   await mp.waitForURL((u) => /^\/objekte\/[a-z0-9]+$/.test(u.pathname));
-  check((await bar.getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'im Objekt: Objekte aktiv');
+  check(await mp.getByRole('link',{name:'Zurück zur Objektauswahl'}).isVisible(),'im Objekt direkt zurück zur Auswahl');
   // Konto-Menü: Einstellungen und Seiten ohne Ort
   await mp.getByRole('button', { name: 'Menü und Einstellungen' }).click();
   const mmenu = mp.getByRole('menu', { name: 'Konto' });
-  for (const n of ['Einstellungen', 'Mängel und Aufgaben', 'Alle Elemente', 'Code scannen', 'Offline-Modus', 'Unterschreiben', 'Prüfprotokolle', 'Berichte', 'Claude & ChatGPT verbinden']) check(await mmenu.getByRole('menuitem', { name: n }).isVisible(), `Handy-Konto-Menü: ${n}`);
+  for (const n of ['Einstellungen', 'Mängel und Aufgaben', 'Alle Elemente', 'Offline-Modus', 'Unterschreiben', 'Prüfprotokolle', 'Berichte', 'Claude & ChatGPT verbinden']) check(await mmenu.getByRole('menuitem', { name: n }).isVisible(), `Handy-Konto-Menü: ${n}`);
   await mp.waitForTimeout(300);
   await mp.screenshot({ path: OUT + 'm-konto.png' });
   await mmenu.getByRole('menuitem', { name: 'Einstellungen' }).click();
@@ -390,7 +393,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   check(await settings.inputValue() === 'api', 'KI-Verbindung über mobile Bereichsauswahl');
 
   step('Kalender am Handy: Liste, Überfällig oben');
-  const mCalCalls = await countCalls(mp, '/kalender', () => mp.getByRole('list', { name: 'Überfällig' }).waitFor());
+  const mCalCalls = await countCalls(mp, '/kalender', () => mp.locator('summary').filter({hasText:'Überfällig'}).waitFor());
   check(mCalCalls.length <= MAX_CALLS.kalenderHandy, `Kalender Handy: ${mCalCalls.length} API-Aufrufe (höchstens ${MAX_CALLS.kalenderHandy}): ${mCalCalls.join(' ')}`);
   console.log(`  API-Aufrufe Kalender Handy: ${mCalCalls.length} (${mCalCalls.map((c) => c.split('?')[0].replace('/api', '')).join(', ')})`);
   check((await bar.getByRole('link', { name: 'Kalender' }).getAttribute('aria-current')) === 'page', 'Kalender aktiv');

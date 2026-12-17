@@ -1,7 +1,7 @@
-// „Tür ansagen“ (Plan v7, Paket W) – Hauptweg auf „Prüfen“: „Tür 354, Typ SK32“ einsprechen oder tippen. Die Tür wird
+// „Tür eingeben“ (Plan v7, Paket W) – Hauptweg auf „Prüfen“: „Tür 354, Typ SK32“ einsprechen oder tippen. Die Tür wird
 // im gewählten Objekt gefunden (Nummer) oder angelegt (feste Nummer, Standort „Raum 354“, Stammdaten aus dem
 // Katalog-Typ), dann öffnet die Prüfung. „Tür 355, gleicher Typ“ übernimmt den letzten Typ. Unbekannter Typ: Tür mit
-// Typ „unbekannt“, allgemeine Checkliste, die Ansage bleibt als Rohnotiz. Ohne Netz mit den geladenen Gebäuden und dem
+// Typ „unbekannt“, allgemeine Checkliste, die Eingabe bleibt als Rohnotiz. Ohne Netz mit den geladenen Gebäuden und dem
 // gemerkten Katalog; neue Türen gehen mit der Warteschlange an den Server.
 // Plan v8 Z: im Objekt (Reiter „Begehung“) eingebunden ist das Objekt fest vorgegeben (`propertyId`) – keine Objektwahl,
 // keine Objektliste laden; nach „Bereit · nächste Tür“ geht es zurück ins Objekt (`&objekt=` an der Prüfung).
@@ -22,7 +22,7 @@ import type { CatalogProduct } from '../../../shared/catalog';
 import { api, ApiError, type Asset, type PropertyDetail, type PropertyRow, useCatalog } from '../../api';
 import { getCategory } from '../../categories';
 import { type Bundle, cachedProducts, cacheProducts, createLocalAsset, listBundles, useOfflineVersion, useOnline } from '../../offline';
-import { Button, DictateInput, Section, Select, StatusDot, StatusText, toneText } from '../ui';
+import { Button, Input, Section, Select, StatusDot, StatusText, toneText } from '../ui';
 import { ToggleChip } from './Choice';
 
 const MEM = 'pk:ansage';
@@ -63,10 +63,10 @@ function useBundlesList() {
 }
 
 const labelOf = (key: string) => getCategory(key).label;
-/** angefangene Ansage – übersteht das Neuaufbauen von „Prüfen“, wenn die Übersicht nachlädt */
+/** angefangene Eingabe – übersteht das Neuaufbauen von „Prüfen“, wenn die Übersicht nachlädt */
 let pendingText = '';
 
-export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür ansagen' }: { autoFocus?: boolean; propertyId?: string; title?: string }) {
+export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür eingeben' }: { autoFocus?: boolean; propertyId?: string; title?: string }) {
   const online = useOnline();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -175,7 +175,7 @@ export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür ansag
         navigate(`/offline/pruefen/${encodeURIComponent(assetId)}?ansage=1`, { state: { finding: t.finding, general, rawNote: typeNote } });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Ansage fehlgeschlagen');
+      setError(e instanceof Error ? e.message : 'Eingabe fehlgeschlagen');
     } finally {
       setBusy(false);
     }
@@ -201,7 +201,7 @@ export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür ansag
   const printable = chosen ?? (existing ? null : last);
 
   return (
-    <Section title={title} aria-label="Tür ansagen" action={!online && <StatusText tone="info">ohne Netz</StatusText>}>
+    <Section title={title} aria-label="Tür eingeben" action={!online && <StatusText tone="info">ohne Netz</StatusText>}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -233,9 +233,9 @@ export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür ansag
         </div>
         <div className="flex gap-2">
           <div className="min-w-0 flex-1">
-            <DictateInput
+            <Input
               ref={inputRef}
-              aria-label="Ansage"
+              aria-label="Eingabe"
               placeholder="Tür 354, Typ SK32"
               enterKeyHint="go"
               autoComplete="off"
@@ -251,7 +251,7 @@ export function AnnounceCard({ autoFocus, propertyId: fixed, title = 'Tür ansag
           </Button>
         </div>
         {preview && (
-          <p className="flex items-start gap-1.5 text-meta" role="status" aria-label="Vorschau der Ansage">
+          <p className="flex items-start gap-1.5 text-meta" role="status" aria-label="Vorschau der Eingabe">
             <StatusDot tone={preview.tone} className="mt-[0.45em] shrink-0" />
             <span className="min-w-0 break-words">
               <span className={toneText[preview.tone]}>{preview.text}</span>

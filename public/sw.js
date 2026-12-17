@@ -1,8 +1,8 @@
 // Service Worker: App-Shell offline verfügbar machen. API-Aufrufe werden nie gecacht.
 // Beim Installieren werden die Startseite und alle von ihr geladenen Bausteine (Skripte, Stile, Schriften)
-// vorab gespeichert – auch der Regel-Parser für „Befund einsprechen“ und „Erfassen“ steckt im Haupt-Skript.
+// vorab gespeichert – auch der Regel-Parser für „Befund eingeben“ und „Erfassen“ steckt im Haupt-Skript.
 // So läuft die App ohne Netz schon nach dem ersten Aufruf, nicht erst nach dem zweiten.
-const CACHE = 'pk-shell-v7';
+const CACHE = 'pk-shell-v8';
 
 /** Startseite + die darin und in den Stilen verlinkten /assets/-Dateien. */
 async function precache() {

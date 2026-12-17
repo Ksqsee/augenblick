@@ -1,13 +1,13 @@
 import { getCategory } from '../categories';
 import clsx from 'clsx';
-import { Camera, Check, CheckCheck, ChevronRight, Loader2, Mic, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Camera, Check, CheckCheck, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type Category, type Checkpoint, type CustomKind, INSPECTION_KINDS, SEVERITIES, type Severity } from '../../shared/catalog';
 import { type Answer, computeResult, finalResult, isComplete, type ResultOverride } from '../../shared/logic';
 import { type DefectDraft, fileUrl, uploadPhoto, useMe } from '../api';
 import { defectsLabel, fmtDate, RESULT_META } from '../format';
 import { decideKnown, groupKnownDefects, type KnownDecision, knownDecision, type KnownDefect } from '../../shared/carry';
-import { Button, DictateInput, Notice, Section, StatusText, Surface, Switch, Textarea, toneDot, SEVERITY_TONE, useConfirm, useToast } from './ui';
+import { Button, Input, Notice, Section, StatusText, Surface, Switch, Textarea, toneDot, SEVERITY_TONE, useConfirm, useToast } from './ui';
 import { CategoryGlyph } from './inspect/Glyph';
 import { type CaptureItem, suggestMeasure, suggestSeverity } from '../../shared/smart';
 import { clientVocabulary, expandTerms, matchCatalogDefect } from '../../shared/vocab';
@@ -15,7 +15,7 @@ import { CheckpointRow, reveal, revealNextOpen } from './inspect/Checkpoint';
 import { RadioChips, ToggleChip } from './inspect/Choice';
 import { ReadyList, RunFrame, type RunStep, type SaveState } from './inspect/RunFrame';
 import { rememberedSignature, SignatureSection } from './inspect/Signature';
-import { parseFinding, VoicePanel } from './inspect/VoicePanel';
+import { parseFinding, FindingPanel } from './inspect/FindingPanel';
 import { countGroup, groupCheckpoints, groupSummary } from './inspect/groups';
 import { allOkAnswers, checkpointApplies, conditionOf } from '../../shared/applies';
 import { type RawNote, rawNote } from '../../shared/announce';
@@ -113,7 +113,7 @@ export function DefectEditor<T extends DefectLike>({
     <div className={clsx('flex flex-col gap-3', className)}>
       {editableTitle && (
         <div className="flex gap-2">
-          <DictateInput placeholder="Was wurde festgestellt?" aria-label="Bezeichnung" value={defect.title} onChange={(e) => onChange({ ...defect, title: e.target.value })} />
+          <Input placeholder="Was wurde festgestellt?" aria-label="Bezeichnung" value={defect.title} onChange={(e) => onChange({ ...defect, title: e.target.value })} />
           {onRemove && (
             <Button variant="ghost" aria-label="Entfernen" onClick={onRemove} className="px-3">
               <Trash2 className="size-4" />
@@ -123,7 +123,7 @@ export function DefectEditor<T extends DefectLike>({
       )}
       <RadioChips label="Schweregrad" value={defect.severity} onChange={(severity) => onChange({ ...defect, severity })} options={SEVERITY_OPTIONS} fill />
       <div className="flex gap-2">
-        <DictateInput placeholder="Beschreibung (optional)" aria-label="Beschreibung" value={defect.note} onChange={(e) => onChange({ ...defect, note: e.target.value })} />
+        <Input placeholder="Beschreibung (optional)" aria-label="Beschreibung" value={defect.note} onChange={(e) => onChange({ ...defect, note: e.target.value })} />
         <input
           ref={fileRef}
           type="file"
@@ -149,7 +149,7 @@ export function DefectEditor<T extends DefectLike>({
           {!uploading && <Camera className="size-4" />}
         </Button>
       </div>
-      <DictateInput placeholder="Maßnahme, z. B. Schließer tauschen" aria-label="Maßnahme" value={defect.measure ?? ''} onChange={(e) => onChange({ ...defect, measure: e.target.value })} />
+      <Input placeholder="Maßnahme, z. B. Schließer tauschen" aria-label="Maßnahme" value={defect.measure ?? ''} onChange={(e) => onChange({ ...defect, measure: e.target.value })} />
       <SmartHints defect={defect} onChange={onChange} />
       {err && <p className="text-caption text-shu">{err}</p>}
       {defect.photoKey && (
@@ -421,7 +421,7 @@ export function InspectionForm({
       : 'kein Mangel erkannt – in den Bemerkungen';
     const n = rawNote(text, offline ? 'offline' : 'app', 'finding', { summary: summary.slice(0, 300) });
     if (found.some((i) => i.severity === 'critical')) n.critical = true;
-    if (!offline && onRawNote) onRawNote(n).catch((e) => toast(e instanceof Error ? e.message : 'Diktat nicht gespeichert', 'bad'));
+    if (!offline && onRawNote) onRawNote(n).catch((e) => toast(e instanceof Error ? e.message : 'Notiz nicht gespeichert', 'bad'));
     if (n.critical) toast(`Kritischer Befund: „${n.text.slice(0, 80)}“ – sofort sichern und melden`, 'bad', { duration: 8000 });
     return n;
   };
@@ -646,17 +646,17 @@ export function InspectionForm({
                   </div>
                 ))}
               {!guided && <BigChoice
-                icon={offline ? <Pencil /> : <Mic />}
-                label={offline ? 'Mängel schalten' : 'Abweichung einsprechen'}
-                sub={offline ? 'Nur Abweichungen antippen' : 'Mangel nennen – landet beim passenden Punkt'}
-                expanded={offline ? quick : voiceOpen}
-                onClick={() => offline ? setQuick((v) => !v) : setVoiceOpen((v) => !v)}
+                icon={<Pencil />}
+                label={'Mängel schalten'}
+                sub={'Nur Abweichungen antippen'}
+                expanded={quick}
+                onClick={() => setQuick((v) => !v)}
               />}
             </div>
           </Section>
         )}
 
-        {(offline || guided) && quick && !d.notInspectable && (
+        {quick && !d.notInspectable && (
           <Section aria-label="Mängelschalter">
             <p className="mb-2 text-meta text-ink-3">Erst alles prüfen. Dann die übrigen Punkte bestätigen.</p>
             {checkpoints.map((cp, i) => {
@@ -690,8 +690,7 @@ export function InspectionForm({
         )}
 
         {!d.notInspectable && (voiceOpen || !!voiceText.trim()) && (
-          <VoicePanel
-            manual={offline}
+          <FindingPanel
             checkpoints={checkpoints}
             text={voiceText}
             onText={setVoiceText}

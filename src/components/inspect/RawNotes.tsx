@@ -16,12 +16,12 @@ export function RawNotesSection({ notes, onEvaluated }: { notes: RawNote[]; onEv
   return (
     <Section
       id="diktat"
-      title="Diktat"
+      title="Notizen"
       count={notes.length}
       className="scroll-mt-24"
       action={<StatusText tone={pending ? 'warn' : 'ok'}>{pending ? 'noch nicht ausgewertet' : 'ausgewertet'}</StatusText>}
     >
-      <ul className="flex flex-col gap-3" aria-label="Rohdiktat">
+      <ul className="flex flex-col gap-3" aria-label="Notizen">
         {notes.map((n) => (
           <li key={n.id} data-raw={n.id} data-evaluated={n.evaluated ? '1' : '0'} className={clsx('border-l pl-4', n.critical ? 'border-shu' : 'border-line-strong')}>
             <p className="text-body break-words text-ink">„{n.text}“</p>
@@ -40,7 +40,7 @@ export function RawNotesSection({ notes, onEvaluated }: { notes: RawNote[]; onEv
       </ul>
       {pending > 0 && (
         <div className="mt-3 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
-          <p className="min-w-0 text-meta text-ink-3 sm:flex-1">Claude liest das Diktat über den Connector und trägt Fehlendes nach. Schon von Hand geprüft?</p>
+          <p className="min-w-0 text-meta text-ink-3 sm:flex-1">Claude liest die Notizen über den Connector und trägt Fehlendes nach. Schon von Hand geprüft?</p>
           {onEvaluated && (
             <Button
               size="sm"

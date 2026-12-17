@@ -75,7 +75,7 @@ export function PropertyForm({ initial, onClose }: { initial?: PropertyDetail; o
         <div className="flex flex-col gap-4">
           <Field label="Name">{(id) => <Input id={id} required autoFocus value={f.name} onChange={set('name')} placeholder="z. B. Grundschule Am Park" />}</Field>
           <Field label="Adresse" optional>
-            {(id) => <Textarea id={id} dictate={false} className="min-h-16" value={f.address} onChange={set('address')} placeholder={'Straße Nr.\nPLZ Ort'} />}
+            {(id) => <Textarea id={id} className="min-h-16" value={f.address} onChange={set('address')} placeholder={'Straße Nr.\nPLZ Ort'} />}
           </Field>
           {initial && (
             <Field label="Nutzung" hint="Bestimmt die Fragen der Brandschutzbegehung.">
@@ -157,7 +157,7 @@ export function BuildingForm({ propertyId, initial, onClose }: { propertyId: str
         {save.error && <ErrorBox error={save.error} />}
         <Field label="Name">{(id) => <Input id={id} required autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="z. B. Haus A" />}</Field>
         <Field label="Adresse" optional hint="Nur, wenn sie von der Adresse des Objekts abweicht.">
-          {(id) => <Textarea id={id} dictate={false} className="min-h-16" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}
+          {(id) => <Textarea id={id} className="min-h-16" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}
         </Field>
       </form>
     </Modal>

@@ -1,8 +1,4 @@
-// Kalender (docs/plan/v8.md 1): Monat (Desktop) und Liste (Handy, am Desktop umschaltbar). Einträge aus
-// GET /calendar/events: fällige Prüfungen je Objekt und Tag gebündelt, Rundgänge/Begehungen, Fristen von Aufgaben und
-// Mängeln, ablaufende Zulassungen und Nachweise. Tipp öffnet das Objekt im passenden Reiter. Überfälliges steht oben in
-// einem eigenen Block, unter dem Kalender „Jetzt“ (GET /now, höchstens 5 Zeilen) und „Erledigt für dich“. Eine Fläche, eine Abfrage je Monat.
-// Zustand in der URL: ?monat=JJJJ-MM, ?ansicht=monat|liste.
+// Termine und Fristen im Monat oder als Liste. Überfällige Einträge lassen sich separat aufklappen.
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -11,8 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { addMonths, byDay, CALENDAR_KINDS, type CalendarEvent, monthGrid } from '../../shared/calendar';
 import { api, useMe } from '../api';
 import { useIsDesktop } from '../components/PropertyNav';
-import { ButtonLink, Empty, ErrorBox, PageHeader, Section, Segmented, SkeletonList, Surface } from '../components/ui';
-import { DoneForYou, NowSection } from './Dashboard';
+import { Empty, ErrorBox, PageHeader, Section, Segmented, SkeletonList, Surface } from '../components/ui';
 
 interface EventsResponse {
   from: string;
@@ -99,9 +94,6 @@ export function KalenderPage() {
                 ]}
               />
             )}
-            <ButtonLink to="/einstellungen?tab=notifications" variant="ghost">
-              Abonnieren
-            </ButtonLink>
           </>
         }
       />
@@ -112,13 +104,18 @@ export function KalenderPage() {
           </Section>
         )}
         {overdue.length > 0 && (
-          <Section title="Überfällig" count={overdue.length} flush>
-            <ul className="pk-list" aria-label="Überfällig">
-              {overdue.map((e, i) => (
-                <EventRow key={`${e.kind}-${e.link}-${i}`} e={e} showDate />
-              ))}
-            </ul>
-          </Section>
+          <section>
+            <details className="group">
+              <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2 px-(--row-px) text-shu hover:bg-hover">
+                <span className="size-2 rounded-full bg-current" />
+                <h2 className="text-body font-medium">Überfällig · {overdue.length}</h2>
+                <ChevronRight className="ml-auto size-4 group-open:rotate-90" />
+              </summary>
+              <ul className="pk-list" aria-label="Überfällig">
+                {overdue.map((e, i) => <EventRow key={e.kind + e.link + i} e={e} showDate />)}
+              </ul>
+            </details>
+          </section>
         )}
         <Section
           aria-label={ansicht === 'monat' ? 'Monat' : 'Liste'}
@@ -163,8 +160,6 @@ export function KalenderPage() {
             <Empty compact title={monat === current ? 'Bis Monatsende steht nichts an.' : 'In diesem Monat steht nichts an.'} />
           )}
         </Section>
-        <NowSection max={5} />
-        <DoneForYou isAdmin={!!me && ['owner', 'admin'].includes(me.user.role)} />
       </Surface>
     </>
   );
@@ -191,8 +186,8 @@ function MonthGrid({ grid, month, today, days }: { grid: string[][]; month: stri
               <div role="gridcell" key={d} data-day={d} aria-current={d === today ? 'date' : undefined} className="flex min-h-[104px] min-w-0 flex-col gap-0.5 px-1 pt-1.5 pb-2">
                 <span
                   className={clsx(
-                    'mb-0.5 grid size-6 place-items-center rounded-full text-caption tabular-nums',
-                    d === today ? 'bg-ink font-semibold text-white' : inMonth ? 'text-ink-2' : 'text-ink-4',
+                    'mb-0.5 grid size-7 place-items-center rounded-full text-meta tabular-nums',
+                    d === today ? 'bg-indigo-700 font-semibold text-white' : inMonth ? 'text-ink-2' : 'text-ink-4',
                   )}
                 >
                   {Number(d.slice(8))}
@@ -204,7 +199,7 @@ function MonthGrid({ grid, month, today, days }: { grid: string[][]; month: stri
                     data-event={e.kind}
                     data-date={e.date}
                     title={e.title}
-                    className={clsx('truncate rounded-sm px-1 py-px text-caption hover:bg-sunken', e.overdue ? 'text-shu' : inMonth ? 'text-ink-2' : 'text-ink-3')}
+                    className={clsx('truncate rounded px-1.5 py-1 text-caption hover:underline', e.overdue ? 'bg-shu-soft text-shu' : inMonth ? 'bg-indigo-50 text-indigo-950' : 'bg-sunken text-ink-3')}
                   >
                     {e.title}
                   </Link>

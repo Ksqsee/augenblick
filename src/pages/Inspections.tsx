@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Archive, CloudDownload, Download, Footprints, PenLine, ScanLine, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Archive, CloudDownload, Download, Footprints, PenLine, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, archiveReport, type Asset, useAction, useAssets, useDashboard, useInspections, useMe } from '../api';
@@ -39,9 +39,6 @@ export function InspectionsPage() {
         subtitle="Was fällig ist, was läuft, was erledigt ist"
         actions={
           <>
-            <ButtonLink to="/scan" icon={<ScanLine />}>
-              Code scannen
-            </ButtonLink>
             <Menu
               items={[
                 { label: 'Begehungen', icon: <Footprints />, to: '/begehungen' },
@@ -274,7 +271,7 @@ function InspectionList({ status, archived, corrected }: { status: 'draft' | 'su
                     ? 'Archivierte Prüfungen bleiben als Nachweis erhalten, erscheinen aber nicht mehr in den Listen.'
                     : status === 'draft'
                       ? 'Begonnene Prüfungen erscheinen hier, bis du sie abschließt.'
-                      : 'Scanne den Code an einem Element, um die erste Prüfung zu starten.'
+                      : 'Wähle im Objekt ein Element und starte die Wartung.'
             }
             action={
               active ? (

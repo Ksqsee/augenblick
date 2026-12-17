@@ -1,7 +1,7 @@
 /* Objektarbeitsplatz. Die Spalten richten sich nach dem Platz neben der Navigation. */
 .object-board { display:grid; gap:1.25rem; align-items:start; overflow-wrap:anywhere; color:#192638 }
 .board-main,.board-side { display:grid; min-width:0; gap:1rem }
-.object-board .pk-surface,.desk-queue { background:white; border:1px solid #dfe5ec; border-radius:14px; box-shadow:0 2px 5px #142b5005 }
+.object-board .pk-surface,.desk-queue { background:white; border:1px solid #dfe5ec; border-radius:10px; box-shadow:none }
 .object-board .pk-surface { --row-px:1.2rem }
 .object-board section:not(.desk-queue) { padding-block:1.05rem }
 .object-board section>div:first-child { flex-wrap:wrap }
@@ -49,7 +49,7 @@
 .plan-empty { background:linear-gradient(100deg,#f3f7fd 15%,#f3f7fdd9),url('../../plan.svg') center/cover; display:grid; place-items:center; border:1px dashed #b5c7dc; border-radius:.65rem; padding:1.1rem .25rem; font-size:.9rem }
 .plan-empty button { color:#164e99 }
 .plan-route { padding-top:.9rem }
-.plan-route a.inline-flex { background:#edf4ff; color:#184c90; border-color:#dbe8fb }
+.plan-route a.inline-flex { background:#f0f2ff; color:#25389a; border-color:transparent }
 .board-side section>div:first-child { gap:.25rem }
 .board-side section>div:first-child button { padding-inline:.2rem!important; color:#19559c }
 @container (max-width:31rem) {
@@ -60,7 +60,6 @@
   .desk-heading,.desk-filter,.desk-queue li { padding-inline:1rem }
 }
 @media(min-width:1024px) {
-  .management:has(.object-heading) { background:#f6f8fb }
   .management>main:has(.object-heading) { max-width:84rem; padding-inline:clamp(1.5rem,3vw,3.5rem); container-type:inline-size }
   .object-heading { margin-bottom:1.1rem; align-items:center }
   .object-heading h1 { font-size:1.78rem; line-height:1.22; letter-spacing:-.04em }
@@ -71,9 +70,9 @@
   .desk-rail { font-size:.92rem; padding:1.1rem .9rem .9rem }
   .desk-rail>nav[aria-label=Orte] { margin-top:1.35rem; padding-bottom:1rem; border-bottom:1px solid #e5e9f0 }
   .desk-rail :is(a,button,input,span).text-body { font-size:.92rem }
-  .desk-rail .rail-tools button:first-child { background:#ecf2fa; color:#1e426e }
+  .desk-rail .rail-tools button:first-child { background:#f4f4f6; color:#252630 }
   .desk-rail [data-property] { padding:.62rem .72rem; gap:.18rem }
-  .desk-rail [data-property][aria-current] { box-shadow:inset 3px 0 #2466cb }
+  .desk-rail [data-property][aria-current] { box-shadow:none; border-radius:.5rem }
   .desk-rail [data-property][aria-current]>span:first-child { font-weight:600 }
   .object-board dl>div { flex-direction:column; gap:.2rem }
   .object-board dl { gap:0 1rem }
@@ -105,4 +104,18 @@
 @media(max-width:1023px) {
   .board-side .pk-surface { --row-px:1rem }
   .desk-filter select,.desk-filter input { font-size:1rem }
+}
+@container (min-width:42rem) {
+  .object-board { gap:clamp(1.6rem,4cqw,3.8rem) }
+  .object-board .desk-queue,.object-board .pk-surface { border:0; border-radius:0; box-shadow:none; --row-px:0rem }
+  .board-side { border-left:1px solid var(--color-line); padding-left:clamp(1rem,2cqw,2rem); gap:0 }
+  .board-side .pk-surface+.pk-surface,.board-main>.pk-surface { border-top:1px solid var(--color-line) }
+  .object-board h2 { font-size:1.1rem }
+  .desk-heading,.desk-filter,.desk-queue li { padding-inline:0 }
+  .desk-heading { padding-top:.6rem }
+  .desk-queue li { padding-block:1.05rem }
+  .desk-heading a { background:#191a1d; border-radius:.45rem }
+  .desk-notice.danger { background:#fff5f4; border-radius:.5rem; box-shadow:none }
+  .desk-filter select,.desk-filter label { border-color:#dedfe3; border-radius:.45rem }
+  .desk-queue li button { border-color:#dcdde1; border-radius:.45rem }
 }

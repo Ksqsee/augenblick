@@ -21,7 +21,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { SEVERITIES, type Severity } from '../../shared/catalog';
 import type { DueState, Result } from '../../shared/logic';
 import { DUE_META, RESULT_META, type Tone } from '../format';
-import { FieldMic } from './Dictate';
 
 // =====================================================================
 // Aktionen
@@ -153,43 +152,8 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   return <input ref={ref} className={clsx(fieldCls, 'h-11 sm:h-10', className)} {...p} />;
 });
 
-function useMergedRef<T>(outer: React.ForwardedRef<T>) {
-  const inner = useRef<T | null>(null);
-  const set = useCallback(
-    (el: T | null) => {
-      inner.current = el;
-      if (typeof outer === 'function') outer(el);
-      else if (outer) outer.current = el;
-    },
-    [outer],
-  );
-  return [inner, set] as const;
-}
-
-/** Mehrzeiliges Feld – mit Diktat-Knopf (abschaltbar mit dictate={false}). */
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { dictate?: boolean }>(function Textarea(
-  { className, dictate = true, ...p },
-  ref,
-) {
-  const [inner, set] = useMergedRef(ref);
-  if (!dictate || p.readOnly) return <textarea ref={set} className={clsx(fieldCls, 'min-h-24 py-2.5 leading-relaxed', className)} {...p} />;
-  return (
-    <div className="relative w-full">
-      <textarea ref={set} className={clsx(fieldCls, 'min-h-24 py-2.5 pb-11 leading-relaxed', className)} {...p} />
-      <FieldMic target={inner} className="absolute right-2 bottom-2" />
-    </div>
-  );
-});
-
-/** Einzeiliges Feld mit Diktat-Knopf (für Titel o. Ä.). */
-export const DictateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function DictateInput({ className, ...p }, ref) {
-  const [inner, set] = useMergedRef(ref);
-  return (
-    <div className="relative w-full">
-      <input ref={set} className={clsx(fieldCls, 'h-11 pr-12 sm:h-10', className)} {...p} />
-      <FieldMic target={inner} className="absolute top-1/2 right-1.5 -translate-y-1/2" />
-    </div>
-  );
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
+  return <textarea ref={ref} className={clsx(fieldCls, "min-h-24 py-2.5 leading-relaxed", className)} {...p} />;
 });
 
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {

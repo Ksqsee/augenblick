@@ -4,7 +4,7 @@
 // Übersicht (components/objects/Overview), Elemente (ElementsTab), Begehung (WalkTab), Mängel (PropertyWork).
 // Beim Öffnen nur GET /properties/:id; jeder Reiter lädt, was er zusätzlich braucht, erst wenn er offen ist.
 // Alte Reiter-Schlüssel (grundrisse, begehungen, angebot) leiten auf den passenden Reiter/Abschnitt.
-import { Building2, CloudDownload, Mic, Pencil, Trash2, Upload } from 'lucide-react';
+import { Building2, CloudDownload, Footprints, Plus, Pencil, Trash2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BUILDING_TYPES } from '../../shared/walkthrough';
@@ -16,7 +16,6 @@ import { Overview } from '../components/objects/Overview';
 import { PropertyWork } from '../components/objects/PropertyWork';
 import { useIsDesktop } from '../components/PropertyNav';
 import { WalkTab } from '../components/objects/WalkTab';
-import { SharePropertyButton } from '../components/ShareProperty';
 import { Breadcrumbs, Button, ButtonLink, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
 
 import { prepareBuilding, useOnline } from '../offline';
@@ -114,7 +113,7 @@ export function PropertyPage() {
   const critical = p.criticalDefects != null ? p.criticalDefects > 0 : p.assets.some((a) => a.openDefects > 0 && a.lastResult === 'critical');
 
   const menu: MenuItem[] = [];
-  if (canCreate && p.assets.length) menu.push({ label: 'Elemente hinzufügen', icon: <Mic />, onClick: () => openCapture({ propertyId: p.id, mode: 'assets' }) });
+  if (canCreate && p.assets.length) menu.push({ label: 'Elemente hinzufügen', icon: <Plus />, onClick: () => openCapture({ propertyId: p.id, mode: 'assets' }) });
   if (single) menu.push({ label: preparing ? 'Wird gespeichert …' : 'Für offline speichern', icon: <CloudDownload />, disabled: preparing, onClick: () => offline(single.id) });
   if (isAdmin) {
     if (menu.length) menu.push('separator');
@@ -144,20 +143,19 @@ export function PropertyPage() {
         actions={
           <>
             <div className="flex items-center gap-1 max-sm:absolute max-sm:-top-2 max-sm:right-0">
-              {isAdmin && <SharePropertyButton propertyId={p.id} propertyName={p.name} />}
               {menu.length > 0 && <Menu items={menu} label="Weitere Aktionen zum Objekt" />}
             </div>
             {/* Übersicht und Begehung haben einen eigenen Einstieg. */}
             {/* leeres Objekt: erst Elemente erfassen (Einstieg, Plan v5 Q) */}
             {canCreate && !p.assets.length ? (
-              <Button icon={<Mic className="size-4" />} onClick={() => openCapture({ propertyId: p.id, mode: 'assets' })}>
+              <Button icon={<Plus className="size-4" />} onClick={() => openCapture({ propertyId: p.id, mode: 'assets' })}>
                 Elemente hinzufügen
               </Button>
             ) : (
               canInspect &&
               online && tab !== 'uebersicht' && tab !== 'begehung' &&
               p.buildings.length > 0 && (
-                <ButtonLink to={`/objekte/${p.id}?tab=begehung&start=1`} icon={<Mic className="size-4" />}>
+                <ButtonLink to={`/objekte/${p.id}?tab=begehung&start=1`} icon={<Footprints className="size-4" />}>
                   Begehung starten
                 </ButtonLink>
               )

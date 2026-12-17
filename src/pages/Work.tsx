@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
+import { Building2, School, Hospital, Landmark, Utensils, Warehouse, CarFront, ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ampelTier } from '../../shared/ampel';
@@ -21,11 +21,13 @@ function SearchBox({ value, change, label }: { value: string; change: (v: string
   );
 }
 
+const buildingIcons = { general: Building2, school: School, care: Hospital, assembly: Landmark, gastro: Utensils, warehouse: Warehouse, garage: CarFront };
+
 export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; canEdit: boolean; create: () => void }) {
   const [q, setQ] = useState('');
   const hits = all.filter((p) => [p.name, p.address, p.contactName].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <div className="work">
+    <div className="work chooser">
       <div className="work-title">
         <h1>Objekt wählen</h1>
         {canEdit && (
@@ -37,22 +39,28 @@ export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; c
       </div>
       {all.length > 5 && <SearchBox value={q} change={setQ} label="Objekt suchen" />}
       <ul className="work-list properties" aria-label="Objekte">
-        {hits.map((p) => (
-          <li key={p.id}>
-            <Link data-property={p.id} data-tier={ampelTier(p, Date.now())} to={'/objekte/' + p.id} className="work-choice">
-              <span>
-                <strong>{p.name}</strong>
-                {p.address && <span className="work-place">{p.address.replace(/\s*\n\s*/g, ', ')}</span>}
-                {p.criticalDefects > 0 ? (
-                  <span className="work-alert">Kritischer Mangel</span>
-                ) : p.pendingSignatures > 0 ? (
-                  <span className="work-pending">Unterschrift offen</span>
-                ) : null}
-              </span>
-              <ChevronRight aria-hidden />
-            </Link>
-          </li>
-        ))}
+        {hits.map((p) => {
+          const Icon = buildingIcons[p.buildingType] ?? Building2;
+          return (
+            <li key={p.id}>
+              <Link data-property={p.id} data-tier={ampelTier(p, Date.now())} to={'/objekte/' + p.id} className="work-choice">
+                <span className="building-icon">
+                  <Icon aria-hidden />
+                </span>
+                <span className="building-name">
+                  <strong>{p.name}</strong>
+                  {p.address && <span className="work-place">{p.address.replace(/\s*\n\s*/g, ', ')}</span>}
+                  {p.criticalDefects > 0 ? (
+                    <span className="work-alert">Kritischer Mangel</span>
+                  ) : p.pendingSignatures > 0 ? (
+                    <span className="work-pending">Unterschrift offen</span>
+                  ) : null}
+                </span>
+                <ChevronRight aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {!hits.length && <p role="status">Kein Objekt gefunden.</p>}
     </div>

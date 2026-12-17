@@ -10,7 +10,7 @@ import { api, type Finding, type PropertyDetail, queryClient, useAction, useMe, 
 import { AddButton, DefectEditor, DefectPanel, DiscardButton, jumpTo, ReadyList, RunFrame, type RunStep, SignatureSection, useAutosave } from '../components/run';
 import { CheckpointRow, reveal, revealNextOpen } from '../components/inspect/Checkpoint';
 import { RunSkeleton } from './InspectionRun';
-import { Button, ButtonLink, DictateInput, Empty, ErrorBox, Field, List, ListRow, Modal, PageHeader, ResultBadge, Section, Select, SkeletonList, Spinner, StatusText, Surface, Textarea, useToast } from '../components/ui';
+import { Button, ButtonLink, Input, Empty, ErrorBox, Field, List, ListRow, Modal, PageHeader, ResultBadge, Section, Select, SkeletonList, Spinner, StatusText, Surface, Textarea, useToast } from '../components/ui';
 import { defectsLabel, fmtDate, fmtDateTime, RESULT_META } from '../format';
 import { PrintFrame } from './Protocol';
 
@@ -314,7 +314,7 @@ function WalkRunner({ w }: { w: Walkthrough }) {
       <Surface>
       <Section>
         <Field label="Teilnehmende" hint="z. B. Betreiber, Hausmeister, Brandschutzbeauftragte">
-          {(id) => <DictateInput id={id} value={d.participants} onChange={(e) => update({ participants: e.target.value })} />}
+          {(id) => <Input id={id} value={d.participants} onChange={(e) => update({ participants: e.target.value })} />}
         </Field>
       </Section>
 

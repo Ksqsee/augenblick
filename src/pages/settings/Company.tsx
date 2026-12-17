@@ -141,7 +141,7 @@ function CompanyForm({ me }: { me: Me }) {
         </div>
         <Field label="Firmenname">{(id) => <Input id={id} required value={f.name} onChange={text('name')} />}</Field>
         <Field label="Anschrift" optional>
-          {(id) => <Textarea id={id} dictate={false} className="min-h-16" value={f.address} onChange={text('address')} />}
+          {(id) => <Textarea id={id} className="min-h-16" value={f.address} onChange={text('address')} />}
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Telefon" optional>

@@ -2,7 +2,7 @@
 // auf das zuletzt geöffnete Objekt, Reiter Begehung (src/moved.tsx); die ausführlichen Listen stehen unter
 // `/pruefungen?tab=…` (Inspections.tsx), Begehungen unter `/begehungen`. Hier bleiben `roundStatus`, `WalkListRow`
 // und der Überblick `PruefenOverview` als exportierte Bausteine.
-import { CloudDownload, Footprints, ScanLine } from "lucide-react";
+import { CloudDownload, Footprints } from "lucide-react";
 import { useState } from "react";
 import { WALK_PURPOSES } from "../../shared/catalog";
 import {
@@ -110,13 +110,6 @@ export function PruefenOverview({
                 Rundgang starten
               </ButtonLink>
             )}
-            <ButtonLink
-              to="/scan"
-              variant={canWrite && topRound ? "ghost" : "primary"}
-              icon={<ScanLine />}
-            >
-              Scannen
-            </ButtonLink>
             <Menu
               label="Weitere Aktionen zum Prüfen"
               items={[

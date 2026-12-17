@@ -48,7 +48,7 @@ import {
 import { OAuthAuthorize } from "./pages/OAuthAuthorize";
 import { CustomerView } from "./pages/CustomerView";
 import { RoundPage } from "./pages/Round";
-import { ScanPage } from "./pages/Scan";
+
 import { SettingsFrame, SettingsPage } from "./pages/Settings";
 import { ReportLibrary } from "./pages/Work";
 import { SignPage } from "./pages/Sign";
@@ -246,7 +246,7 @@ export function App() {
               </SettingsFrame>
             }
           />
-          <Route path="scan" element={<ScanPage />} />
+          <Route path="scan" element={<Navigate to="/objekte" replace />} />
           <Route path="rundgang/:id" element={<RoundPage />} />
           {/* alte Adressen (Lesezeichen, Benachrichtigungen, Mails, PDFs, Connector) – Query-Parameter bleiben erhalten */}
           <Route path="pruefen" element={<PruefenMoved />} />

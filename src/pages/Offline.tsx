@@ -360,12 +360,12 @@ function PropertyAnnounce({ propertyId, bundles, online, autoFocus }: { property
       </Notice>
     );
   return (
-    <Surface as="section" aria-label={`Ohne Netz ansagen · ${name}`}>
+    <Surface as="section" aria-label={`Ohne Netz prüfen · ${name}`}>
       <div className="flex min-h-11 items-center gap-3 px-(--row-px) pt-4">
         <p className="min-w-0 flex-1 truncate text-body text-ink">{name}</p>
         {online && back}
       </div>
-      <AnnounceCard propertyId={propertyId} title={online ? "Begehung · Tür ansagen" : "Begehung · Tür eingeben"} autoFocus={autoFocus} />
+      <AnnounceCard propertyId={propertyId} title="Begehung · Tür eingeben" autoFocus={autoFocus} />
     </Surface>
   );
 }

@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
- <defs>
-  <linearGradient id="ocean" x1="0" x2=".84" y1="0" y2="1">
-   <stop stop-color="#19c9cf"/><stop offset=".54" stop-color="#0878ef"/><stop offset="1" stop-color="#303bc9"/>
-  </linearGradient>
- </defs>
- <rect width="64" height="64" rx="16" fill="url(#ocean)"/>
- <path d="M51 28a20 20 0 1 1-14-15" stroke="#fff" stroke-opacity=".8" fill="none" stroke-width="4" stroke-linecap="round"/>
- <path d="M18 31l11 12L52 12 28 34z" fill="#fff" stroke="#fff" stroke-linejoin="round" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <path fill="#2949ed" d="M4 20 20 4h16L20 20 4 36z"/>
+  <path fill="#172780" d="M20 25 36 9v11L20 36z"/>
+  <path fill="#159eac" d="M4 4h11L4 15z"/>
 </svg>

@@ -228,7 +228,7 @@ function ReadyRow({ row, detail, open, onToggle, onHold }: { row: InspectionRow;
           <span className="mt-0.5 block truncate text-meta text-ink-3">{meta || '–'}</span>
           {rawPending > 0 && (
             <span className="mt-0.5 block text-meta" data-raw-pending={rawPending}>
-              <StatusText tone="warn" className="!whitespace-normal">Diktat noch nicht ausgewertet</StatusText>
+              <StatusText tone="warn" className="!whitespace-normal">Notiz noch nicht ausgewertet</StatusText>
             </span>
           )}
         </span>

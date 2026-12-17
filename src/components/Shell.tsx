@@ -1,11 +1,10 @@
 import clsx from 'clsx';
-import { Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, PenLine, Plug, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, Mic, Plus, ScanLine, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
+import { Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, PenLine, Plug, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, PencilLine, Plus, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ROLES } from '../../shared/catalog';
 import { api, clearMeCache, type Me, queryClient, useMe } from '../api';
 import { useOnline, useOutbox } from '../offline';
-import { Bell } from './Bell';
 import { CaptureSheet, openCapture, useCaptureListener } from './CaptureSheet';
 import { PropertyForm } from './forms';
 import { Logo } from './Logo';
@@ -45,7 +44,7 @@ function NavItem({ to, label, icon, badge, active }: { to: string; label: string
 }
 
 /**
- * Konto-Menü: Seiten ohne eigenen Ort (Alle Elemente, Mängel und Aufgaben, Offline, Scannen), Einstellungen, Workspace
+ * Konto-Menü: Seiten ohne eigenen Ort (Alle Elemente, Mängel und Aufgaben, Offline), Einstellungen, Workspace
  * wechseln, Abmelden. Desktop unten in der Leiste (klappt nach oben auf), Handy als Avatar in der Kopfzeile.
  */
 function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' }) {
@@ -107,11 +106,6 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
           <Link role="menuitem" to="/elemente" className={item}>
             <LayoutList /> Alle Elemente
           </Link>
-          {header && (
-            <Link role="menuitem" to="/scan" className={item}>
-              <ScanLine /> Code scannen
-            </Link>
-          )}
           <Link role="menuitem" to="/offline" className={item}>
             <WifiOff /> Offline-Modus
             {outbox.length > 0 && <span className="ml-auto text-meta text-ink-3 tabular-nums">{outbox.length}</span>}
@@ -186,9 +180,8 @@ function LegalLinks({ className }: { className?: string }) {
   );
 }
 
-/** Objektliste in der Leiste: Suchfeld, Erfassen/Neues Objekt/Scannen, Filter, Zeilen mit Ampel. */
+/** Objektliste in der Leiste: Suchfeld, Eingabe und neues Objekt, Filter, Zeilen mit Ampel. */
 function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
-  const online = useOnline();
   const [q, setQ] = useState('');
   const { query, all, rows, counts, filter, setFilter, now } = usePropertyList(q);
   const location = useLocation();
@@ -212,7 +205,7 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
             onClick={() => openCapture(contextFromPath(location.pathname))}
             className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-ink text-body font-medium text-white transition-opacity hover:bg-ink/85 active:opacity-85"
           >
-            {online ? <Mic className="size-4" /> : <Plus className="size-4" />} Erfassen
+            <PencilLine className="size-4" /> Erfassen
           </button>
           {canCreateProperty(me) && (
             <button
@@ -225,9 +218,6 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
               <span className="sr-only">Neues Objekt</span>
             </button>
           )}
-          <NavLink to="/scan" aria-label="Code scannen" title="Code scannen" className="grid size-9 place-items-center rounded-md text-ink-2 transition-colors hover:bg-sunken hover:text-ink">
-            <ScanLine className="size-4" />
-          </NavLink>
         </div>
       </div>
 
@@ -295,7 +285,6 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
           >
             <SearchIcon className="size-4" />
           </button>
-          <Bell align="left" />
         </div>
       </div>
 
@@ -375,12 +364,9 @@ export function Shell() {
     {capture && <CaptureSheet initial={capture} onClose={closeCapture}/>}
     <div className="work-bar"><header className="work-head">
       <Link to="/objekte" aria-label="Startseite"><Logo/></Link>
-      <div className="flex items-center gap-3">{desktop && <Bell/>}<AccountMenu variant="header" me={me}/></div>
-    </header>
-    <nav aria-label="Hauptnavigation" className="work-nav">
-      <Link to="/objekte" aria-current={!library?'page':undefined}>Objekte</Link>
-      <Link to="/berichte" aria-current={library?'page':undefined}>Berichte</Link>
-    </nav></div>
+      <div className="flex items-center gap-3"><AccountMenu variant="header" me={me}/></div>
+    </header></div>
+    {(library || opened) && <Link className="work-back" to="/objekte"><span aria-hidden>←</span> Zurück zur Objektauswahl</Link>}
     {!online && <Link className="work-back" to="/offline"><WifiOff/>Offline · Gespeicherte Gebäude</Link>}
     <main key={loc.pathname}><Outlet/></main>
   </div>;
@@ -401,7 +387,6 @@ export function Shell() {
           <Logo />
         </Link>
         <div className="-mr-2 flex items-center">
-          <Bell />
           <button onClick={openSearch} className="grid size-10 place-items-center rounded-md text-ink-2 hover:bg-sunken hover:text-ink" aria-label="Suchen">
             <SearchIcon className="size-5" />
           </button>
@@ -430,7 +415,7 @@ export function Shell() {
             aria-label="Erfassen"
             className={clsx('flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-meta font-medium text-white transition-[background-color,opacity] active:opacity-85', capture ? 'bg-shu' : 'bg-ink')}
           >
-            {online ? <Mic className="size-4" /> : <Plus className="size-4" />} Erfassen
+            <PencilLine className="size-4" /> Erfassen
           </button>
         </div>
         <Tab to="/kalender" icon={<CalendarDays />} label="Kalender" active={place === 'kalender'} />

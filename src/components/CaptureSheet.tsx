@@ -1,10 +1,9 @@
-// „Erfassen“: einmal sprechen (oder tippen), daraus werden Elemente, Mängel, Aufgaben und Notizen.
-// Ablauf: sprechen → Live-Vorschau → „n Elemente anlegen“ (reine Elemente) bzw. „Auswerten“ → Karten prüfen → anlegen.
+// Text eingeben, automatisch zuordnen und vor dem Speichern prüfen.
 // Absichtserkennung: shared/smart.ts (Regeln, keine KI). Nie eine Sackgasse: fehlt der Ort, bietet das Sheet die Objekte
 // an oder legt ein neues Objekt (mit Gebäude „Hauptgebäude“) an. Ohne Netz landet alles in der Warteschlange (src/offline.ts).
 import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowLeft, Check, CloudOff, MapPin, PackagePlus, Plus, ScanLine, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CloudOff, MapPin, PackagePlus, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SEVERITIES, type Severity } from '../../shared/catalog';
@@ -12,10 +11,8 @@ import { type CaptureCategory, type CaptureItem, MAX_BULK_ASSETS, parseCapture }
 import { elementRefConflict, matchElementRef } from '../../shared/vocab';
 import { allCategories, getCategory } from '../categories';
 import { api, ApiError, type Asset, useAssets, useBuildings, useMe, useProperties } from '../api';
-import { useDictation } from '../dictate';
 import { type CaptureOp, enqueueCaptures, isNetworkError, useLocalAssets, useOnline } from '../offline';
 import { categoryLabel } from '../format';
-import { BigMic } from './Dictate';
 import { BuildingPicker } from './forms';
 import { RadioChips } from './inspect/Choice';
 import { readLastPlace, rememberPlace } from './objects/memory';
@@ -381,7 +378,7 @@ function AssetItemCard({ item, onChange, onRemove, canCreate }: { item: Item; on
   );
 }
 
-/** Schon beim Sprechen/Tippen zeigen, was erkannt wird (Regeln laufen lokal) – die Vorschau vor dem Anlegen. */
+/** Schon beim Tippen zeigen, was erkannt wird (Regeln laufen lokal) – die Vorschau vor dem Anlegen. */
 function LivePreview({ items }: { items: CaptureItem[] }) {
   if (!items.length) return null;
   return (
@@ -423,7 +420,6 @@ function LivePreview({ items }: { items: CaptureItem[] }) {
 }
 
 const QUICK = [
-  { to: '/scan', label: 'Code scannen', icon: ScanLine },
   { to: '/elemente?neu=1', label: 'Einzeln mit Formular', icon: PackagePlus },
 ];
 
@@ -444,7 +440,6 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureContext; on
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ defects: number; tasks: number; assets: number; auto: number; dupes: { title: string; message: string; body: unknown }[]; queued: number; propertyId?: string } | null>(null);
   const online = useOnline();
-  const d = useDictation((t, final) => setText((prev) => (final ? (prev.trim() && !t.startsWith(prev.trim()) ? `${prev.trim()} ${t}` : t) : t)));
 
   // Kontext aus der aktuellen Seite übernehmen; gibt es genau ein Objekt, ist es der Ort
   useEffect(() => {
@@ -757,7 +752,7 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureContext; on
               ),
             )}
           </div>
-          {!items.length && <p className="py-6 text-center text-body text-ink-3">Alle Einträge entfernt. Geh zurück, um neu zu sprechen.</p>}
+          {!items.length && <p className="py-6 text-center text-body text-ink-3">Alle Einträge entfernt. Geh zurück, um neu einzugeben.</p>}
         </div>
       </Modal>
     );
@@ -773,15 +768,15 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureContext; on
         text.trim() ? (
           direct ? (
             <div className="flex w-full gap-2">
-              <Button variant="secondary" size="lg" className="max-sm:flex-1" disabled={busy || d.state !== 'idle'} onClick={analyse}>
+              <Button variant="secondary" size="lg" className="max-sm:flex-1" disabled={busy} onClick={analyse}>
                 Anpassen
               </Button>
-              <Button size="lg" className="animate-pop flex-1" loading={busy} disabled={d.state !== 'idle'} onClick={() => save(withPlace(live))}>
+              <Button size="lg" className="animate-pop flex-1" loading={busy} onClick={() => save(withPlace(live))}>
                 {!online ? 'Auf dem Gerät speichern' : `${summary(live)} anlegen`}
               </Button>
             </div>
           ) : (
-            <Button size="lg" className="animate-pop w-full" loading={busy} disabled={d.state !== 'idle'} onClick={analyse}>
+            <Button size="lg" className="animate-pop w-full" loading={busy} onClick={analyse}>
               Auswerten
             </Button>
           )
@@ -800,25 +795,19 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureContext; on
             ]}
           />
         )}
-        {online ? (
-          <BigMic
-            dictation={d}
-            label={assetsMode ? 'Sag, was hier verbaut ist' : 'Sag einfach, was dir auffällt'}
-            hint={assetsMode ? 'Anzahl, Art und Ort – Hersteller und T30 gleich mitsagen.' : 'Element-Code, Schwere oder Frist („bis Freitag“) gleich mitsagen.'}
-          />
-        ) : (
+        {!online && (
           <Notice tone="info" icon={<CloudOff />} title="Kein Netz">
             Befund von Hand eingeben. Ausgewertet wird auf dem Gerät, übertragen sobald Netz da ist.
           </Notice>
         )}
         <Textarea
-          dictate={false}
+
           autoFocus={assetsMode}
           aria-label="Erfasster Text"
           placeholder={
             assetsMode
-              ? 'Oder tippen, z. B. „Im EG Flur drei Feuerschutztüren T30 von Hörmann und zwei Feuerlöscher“'
-              : 'Oder tippen, z. B. „Tür im 2. OG schließt nicht, Dichtung fehlt. Hausmeister bis Freitag informieren.“'
+              ? 'Zum Beispiel „Im EG Flur drei Feuerschutztüren T30 von Hörmann und zwei Feuerlöscher“'
+              : 'Zum Beispiel „Tür im 2. OG schließt nicht, Dichtung fehlt. Hausmeister bis Freitag informieren.“'
           }
           value={text}
           onChange={(e) => setText(e.target.value)}
