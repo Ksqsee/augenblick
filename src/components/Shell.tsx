@@ -65,7 +65,7 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
       window.removeEventListener('keydown', k);
     };
   }, [open]);
-  const item = 'flex h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-ink-2 hover:bg-sunken hover:text-ink lg:h-9 [&>svg]:size-4 [&>svg]:text-ink-3';
+  const item = 'flex min-h-11 w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-body text-ink-2 hover:bg-sunken hover:text-ink lg:min-h-10 [&>svg]:size-4 [&>svg]:text-ink-3';
   const header = variant === 'header';
   return (
     <div className="relative" ref={ref}>
@@ -130,7 +130,7 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
                 <button
                   key={w.id}
                   role="menuitem"
-                  className="flex h-10 w-full items-center gap-2 rounded-md px-2.5 text-left text-body hover:bg-sunken lg:h-9"
+                  className="flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body hover:bg-sunken"
                   onClick={async () => {
                     await api('/account/switch', { body: { tenantId: w.id } });
                     queryClient.clear();

@@ -42,7 +42,6 @@ import { PropertyPage } from "./pages/Property";
 import {
   ComplianceReport,
   DefectReport,
-  LabelSheet,
   ReportsPage,
 } from "./pages/Reports";
 import { OAuthAuthorize } from "./pages/OAuthAuthorize";
@@ -163,14 +162,6 @@ export function App() {
           element={
             <RequireAuth>
               <DefectReport />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/druck/etiketten"
-          element={
-            <RequireAuth>
-              <LabelSheet />
             </RequireAuth>
           }
         />

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Building2, School, Hospital, Landmark, Utensils, Warehouse, CarFront, ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
+import { ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ampelTier } from '../../shared/ampel';
@@ -21,8 +21,6 @@ function SearchBox({ value, change, label }: { value: string; change: (v: string
   );
 }
 
-const buildingIcons = { general: Building2, school: School, care: Hospital, assembly: Landmark, gastro: Utensils, warehouse: Warehouse, garage: CarFront };
-
 export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; canEdit: boolean; create: () => void }) {
   const [q, setQ] = useState('');
   const hits = all.filter((p) => [p.name, p.address, p.contactName].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
@@ -40,21 +38,13 @@ export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; c
       {all.length > 5 && <SearchBox value={q} change={setQ} label="Objekt suchen" />}
       <ul className="work-list properties" aria-label="Objekte">
         {hits.map((p) => {
-          const Icon = buildingIcons[p.buildingType] ?? Building2;
           return (
             <li key={p.id}>
               <Link data-property={p.id} data-tier={ampelTier(p, Date.now())} to={'/objekte/' + p.id} className="work-choice">
-                <span className="building-icon">
-                  <Icon aria-hidden />
-                </span>
                 <span className="building-name">
                   <strong>{p.name}</strong>
                   {p.address && <span className="work-place">{p.address.replace(/\s*\n\s*/g, ', ')}</span>}
-                  {p.criticalDefects > 0 ? (
-                    <span className="work-alert">Kritischer Mangel</span>
-                  ) : p.pendingSignatures > 0 ? (
-                    <span className="work-pending">Unterschrift offen</span>
-                  ) : null}
+                  {p.pendingSignatures > 0 ? <span className="work-pending">Unterschrift offen</span> : null}
                 </span>
                 <ChevronRight aria-hidden />
               </Link>
@@ -94,11 +84,6 @@ export function Maintain({ p }: { p: PropertyDetail }) {
         <h1>{p.name}</h1>
         {!showReport && !!p.assets.length && report}
       </div>
-      {!!p.criticalDefects && (
-        <Link className="work-btn work-alert" to={base + '?tab=maengel&kritisch=1'}>
-          Kritische Mängel prüfen <ChevronRight />
-        </Link>
-      )}
       {online && canWork && !!p.pendingSignatures && (
         <Link className="work-btn black" to={'/unterschreiben?objekt=' + p.id}>
           Prüfungen unterschreiben <ChevronRight />
@@ -129,7 +114,6 @@ export function Maintain({ p }: { p: PropertyDetail }) {
               <Link className="work-name" to={'/elemente/' + a.id}>
                 <strong>{title}</strong>
                 <span className="work-place">{[place, a.number != null && a.code].filter(Boolean).join(' · ')}</span>
-                {a.lastResult === 'critical' && <span className="work-alert">Kritischer Mangel</span>}
               </Link>
               {finished?.id === a.id ? (
                 <Link className="work-back" to={'/druck/protokoll/' + a.lastInspectionId}>

@@ -1,5 +1,5 @@
 import { MaintenanceStart } from './PropertyStart';
-import { ArrowRight, CircleAlert, CircleCheck, Search } from 'lucide-react';
+import { ArrowRight, CircleCheck, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { PropertyDetail } from '../../api';
@@ -22,7 +22,6 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [limit, setLimit] = useState(5);
-  const base = '/objekte/' + p.id;
   const waiting = new Set(queued.map((o) => o.assetId));
   const items = p.assets
     .filter((a) => !canInspect || a.buildingId === selection.current?.id)
@@ -37,20 +36,10 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
         [a.code, a.number, a.location, a.floor, a.buildingName, categoryLabel(a.category)].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
     )
     .sort((x, y) => x.rank - y.rank || (x.a.nextDueAt ?? 0) - (y.a.nextDueAt ?? 0));
-  const critical = p.criticalDefects ?? 0;
   const signatures = p.pendingSignatures ?? 0;
   const showStart = canInspect && p.assets.length > 0;
   return (
     <>
-      {critical > 0 && (
-        <Link className="desk-notice danger" to={base + '?tab=maengel&kritisch=1'}>
-          <CircleAlert />
-          <strong>{critical === 1 ? '1 kritischer Mangel' : critical + ' kritische Mängel'}</strong>
-          <span>
-            Prüfen <ArrowRight />
-          </span>
-        </Link>
-      )}
       {canInspect && online && signatures > 0 && (
         <Link className="desk-notice" to={'/unterschreiben?objekt=' + p.id}>
           {signatures === 1 ? '1 Prüfung unterschreiben' : signatures + ' Prüfungen unterschreiben'}
@@ -118,15 +107,22 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
               </select>
             </div>
           )}
+          <div className="queue-columns" aria-hidden="true">
+            <span>Element</span>
+            <span>Standort</span>
+            <span>Prüfstatus</span>
+          </div>
           <ul aria-label="Wartungsliste">
             {hits.slice(0, limit).map(({ a, state }) => (
               <li key={a.id}>
                 <Link to={'/elemente/' + a.id}>
-                  <strong>{a.code}</strong> <span>{categoryLabel(a.category)}</span>
-                  <small>{[p.buildings.length > 1 && a.buildingName, a.floor, a.location].filter(Boolean).join(' · ')}</small>
+                  <span className="queue-asset">
+                    <strong>{a.code}</strong>
+                    {categoryLabel(a.category)}
+                  </span>
+                  <small>{[a.floor, a.location].filter(Boolean).join(' · ') || '–'}</small>
                 </Link>
-                <span data-state={state}>{dueInfo(a).label}</span>
-                {waiting.has(a.id) && <Link to="/offline">Übertragung</Link>}
+                {waiting.has(a.id) ? <Link to="/offline">Übertragung</Link> : <span data-state={state}>{dueInfo(a).label}</span>}
               </li>
             ))}
           </ul>

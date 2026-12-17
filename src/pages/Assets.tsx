@@ -1,7 +1,7 @@
 // Elemente: alle prüfpflichtigen Elemente, nach Dringlichkeit gruppiert. Vorlage „Liste“ (docs/design.md 5.2):
 // Kopf · Filter auf dem Grund · eine Surface mit einer Section „N Elemente“. Ein Statuswort je Zeile.
-// URL-Parameter: kategorie, status, objekt, q, neu, etikett
-import { FileUp, Plus, Printer } from 'lucide-react';
+// URL-Parameter: kategorie, status, objekt, q, neu
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { type Asset, useAssets, useMe, useProperties } from '../api';
@@ -11,7 +11,7 @@ import { AssetList } from '../components/AssetList';
 import { AssetForm } from '../components/forms';
 import { FilterSelect } from '../components/objects/FilterSelect';
 import { ObjectViews } from '../components/objects/Views';
-import { Button, Chip, Empty, ErrorBox, FilterBar, Menu, PageHeader, Section, SkeletonList, Surface } from '../components/ui';
+import { Button, ButtonLink, Empty, ErrorBox, FilterBar, PageHeader, Section, SkeletonList, Surface } from '../components/ui';
 
 const DUE_FILTERS = [
   { value: 'overdue', label: 'Überfällig' },
@@ -47,12 +47,13 @@ export function AssetsPage() {
     );
 
   useEffect(() => {
+    if (q.trim() === (params.get('q') ?? '')) return;
     const t = setTimeout(() => {
       setDebounced(q.trim());
       setParam('q', q.trim() || undefined);
     }, 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, params]);
 
   const filtered = !!(debounced || category || due || propertyId);
   const reset = () => {
@@ -78,24 +79,18 @@ export function AssetsPage() {
         subtitle="Alle prüfpflichtigen Elemente über alle Objekte"
         actions={
           <>
-            <Menu
-              label="Weitere Aktionen zu Elementen"
-              items={[
-                ...(canCreate ? [{ label: 'Aus Excel/CSV importieren', icon: <FileUp />, to: '/einstellungen/import' }] : []),
-                { label: 'QR-Etiketten drucken', icon: <Printer />, to: '/druck/etiketten' },
-              ]}
-            />
+            {canCreate && <ButtonLink variant="secondary" to="/einstellungen/import">Excel/CSV importieren</ButtonLink>}
             {newButton('Neues Element')}
           </>
         }
       />
       <ObjectViews current="elemente" />
       {creating && (
-        <AssetForm defaultLabel={params.get('etikett') ?? undefined} onClose={(createdId) => (createdId ? navigate(`/elemente/${createdId}`) : setParam('neu'))} />
+        <AssetForm onClose={(createdId) => (createdId ? navigate(`/elemente/${createdId}`) : setParam('neu'))} />
       )}
       {selected && <AssetDrawer asset={selected} onClose={() => setSelected(null)} />}
 
-      <FilterBar
+      <FilterBar className="asset-filters"
         search={{ value: q, onChange: setQ, placeholder: 'Code, Standort, Hersteller, Objekt …' }}
       >
         <FilterSelect className="w-32" label="Nach Art filtern" value={category ?? ''} onChange={(v) => setParam('kategorie', v || undefined)}>
@@ -115,12 +110,10 @@ export function AssetsPage() {
             </option>
           ))}
         </FilterSelect>
-        <span className="mx-0.5 w-px shrink-0 self-stretch bg-line" aria-hidden />
-        {DUE_FILTERS.map((f) => (
-          <Chip key={f.value} active={due === f.value} onClick={() => setParam('status', due === f.value ? undefined : f.value)}>
-            {f.label}
-          </Chip>
-        ))}
+        <FilterSelect label="Nach Status filtern" value={due ?? ''} onChange={(v) => setParam('status',v || undefined)}>
+          <option value="">Alle Status</option>
+          {DUE_FILTERS.map(f=><option key={f.value} value={f.value}>{f.label}</option>)}
+        </FilterSelect>
       </FilterBar>
 
       {error ? (

@@ -1,18 +1,16 @@
 // Element (Design v3, Vorlage „Detail“ docs/design.md 5.3): eine Surface mit Prüfarten, Offene Mängel, Verlauf,
-// Fotos & Dokumente; rechts Eigenschaften, Stammdaten, „Als Nächstes hier“, QR-Code und Grundriss als Text auf dem Grund.
+// Fotos & Dokumente; rechts Eigenschaften, Stammdaten, „Als Nächstes hier“, Grundriss als Text auf dem Grund.
 // Belege: docs/design/objekte-elemente.md
 import { getCategory } from '../categories';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Link2, Map, Pencil, Plus, Printer, QrCode, RotateCcw, Trash2, X } from 'lucide-react';
-import QRCode from 'qrcode';
-import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Map, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { INSPECTION_PURPOSES, kindLabel } from '../../shared/catalog';
 import { effectiveInterval } from '../../shared/intervals';
 import { api, ApiError, type Asset, type AssetDetail, type Attachment, downscale, fileUrl, queryClient, uploadBlob, useAction, useAsset, useAssets, useMe } from '../api';
 import { scheduleLabel, schedulesFor } from '../categories';
 import { useStartInspection } from '../components/AssetDrawer';
-import { CategoryIcon } from '../components/CategoryIcon';
 import { AssetForm, attributeRows } from '../components/forms';
 import { AsideList, AsideRow, AsideSection } from '../components/objects/Aside';
 import { dueInfo, DuePhrase, nextScheduleName } from '../components/objects/status';
@@ -28,7 +26,6 @@ import {
   PageSkeleton,
   PropertyList,
   ResultBadge,
-  SearchField,
   Section,
   SectionLink,
   SeverityBadge,
@@ -42,18 +39,6 @@ import {
 } from '../components/ui';
 import { MiniPlan } from './FloorPlan';
 import { assetDue, fmtDate, fmtDateTime, RESULT_META } from '../format';
-
-export function qrUrl(code: string) {
-  return `${window.location.origin}/e/${encodeURIComponent(code)}`;
-}
-
-export function QrImage({ code, size = 160 }: { code: string; size?: number }) {
-  const [src, setSrc] = useState('');
-  useEffect(() => {
-    QRCode.toDataURL(qrUrl(code), { margin: 1, width: size * 2, errorCorrectionLevel: 'M' }).then(setSrc);
-  }, [code, size]);
-  return src ? <img src={src} width={size} height={size} alt={`QR-Code ${code}`} /> : <div style={{ width: size, height: size }} />;
-}
 
 /** Kleiner Textlink in Abschnittsköpfen. */
 const textLink = 'text-meta font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline';
@@ -86,7 +71,6 @@ export function AssetPage() {
   const attrs = attributeRows(a.category, a.attributes);
 
   const menu: MenuItem[] = [
-    { label: 'Etikett drucken', icon: <QrCode />, to: `/druck/etiketten?ids=${a.id}` },
     // Plan v7 W: Checkliste je Typ (nur zutreffende Prüfpunkte nach den Stammdaten dieses Elements)
     { label: 'Checkliste drucken', icon: <Printer />, to: `/druck/checkliste?element=${a.id}` },
   ];
@@ -222,25 +206,6 @@ export function AssetPage() {
             </AsideSection>
           )}
           <NextHere asset={a} />
-          <AsideSection
-            title="QR-Code"
-            action={
-              <Link to={`/druck/etiketten?ids=${a.id}`} className={textLink}>
-                Drucken
-              </Link>
-            }
-          >
-            <div className="flex items-center gap-4 border-t border-line pt-3">
-              <div className="shrink-0 rounded-md bg-surface p-1 ring-1 ring-line">
-                <QrImage code={a.code} size={88} />
-              </div>
-              <div className="min-w-0">
-                <p className="font-mono text-body font-semibold">{a.code}</p>
-                <p className="mt-0.5 text-meta text-ink-3">Scannen öffnet dieses Element.</p>
-              </div>
-            </div>
-            <LabelRow assetId={a.id} label={a.labelCode} canEdit={!!canInspect} />
-          </AsideSection>
           <AsideSection
             title="Grundriss"
             action={
@@ -583,131 +548,12 @@ function AttachmentsSection({ assetId, items, canEdit }: { assetId: string; item
   );
 }
 
-function LabelRow({ assetId, label, canEdit }: { assetId: string; label: string | null; canEdit: boolean }) {
-  const toast = useToast();
-  const [confirm, confirmEl] = useConfirm();
-  const [value, setValue] = useState('');
-  const [editing, setEditing] = useState(false);
-  const save = useAction(
-    (v: string | null) => api(`/assets/${assetId}/label`, { method: 'PUT', body: { labelCode: v } }),
-    (_, v) => {
-      toast(v ? 'Etikett zugeordnet' : 'Etikett gelöst');
-      setEditing(false);
-      setValue('');
-    },
-  );
-  return (
-    <div className="mt-3 border-t border-line pt-3">
-      {confirmEl}
-      <p className="mb-1.5 text-meta text-ink-3">Vorgedrucktes Etikett</p>
-      {save.error && <ErrorBox error={save.error} className="mb-2" />}
-      {label && !editing ? (
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-body font-semibold">{label}</span>
-          {canEdit && (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="ml-auto"
-              icon={<X />}
-              aria-label="Etikett lösen"
-              onClick={async () => (await confirm({ title: 'Etikett vom Element lösen?', text: 'Der Aufkleber kann danach einem anderen Element zugeordnet werden.', confirmLabel: 'Lösen' })) && save.mutate(null)}
-            >
-              Lösen
-            </Button>
-          )}
-        </div>
-      ) : canEdit ? (
-        editing ? (
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (value.trim()) save.mutate(value.trim());
-            }}
-          >
-            <Input autoFocus aria-label="Etikett-Code" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Etikett-Code" className="font-mono uppercase" />
-            <Button loading={save.isPending}>Zuordnen</Button>
-          </form>
-        ) : (
-          <Button size="sm" variant="ghost" className="-ml-3" icon={<Link2 />} onClick={() => setEditing(true)}>
-            Etikett zuordnen
-          </Button>
-        )
-      ) : (
-        <p className="text-body text-ink-4">Keins</p>
-      )}
-    </div>
-  );
-}
-
-/** Ziel der QR-Codes: /e/:code → Elementseite. Unbekannte Etiketten lassen sich zuordnen. */
+/** Ziel der QR-Codes: /e/:code → Elementseite. Bestehende Aufkleber bleiben gültig. */
 export function AssetByCode() {
   const { code = '' } = useParams();
   const q = useQuery({ queryKey: ['by-code', code], queryFn: () => api<{ id: string }>(`/assets/by-code/${encodeURIComponent(code)}`), retry: false });
   if (q.isLoading) return <Spinner />;
   if (q.data) return <Navigate to={`/elemente/${q.data.id}`} replace />;
   if (!(q.error instanceof ApiError && q.error.status === 404)) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
-  return <UnknownLabel code={code.toUpperCase()} />;
+  return <Navigate to="/elemente" replace />;
 }
-
-function UnknownLabel({ code }: { code: string }) {
-  const [q, setQ] = useState('');
-  const navigate = useNavigate();
-  const toast = useToast();
-  const { data: me } = useMe();
-  const assets = useAssets({ q: q.trim() || undefined });
-  const assign = useAction(
-    (assetId: string) => api(`/assets/${assetId}/label`, { method: 'PUT', body: { labelCode: code } }),
-    (_, assetId) => {
-      toast(`Etikett ${code} zugeordnet`);
-      navigate(`/elemente/${assetId}`, { replace: true });
-    },
-  );
-  const free = (assets.data ?? []).filter((a) => !a.labelCode).slice(0, 8);
-  return (
-    <div className="mx-auto max-w-2xl">
-      <PageHeader title={`Etikett ${code}`} subtitle="Dieses Etikett ist noch keinem Element zugeordnet." />
-      {assign.error && <ErrorBox error={assign.error} className="mb-4" />}
-      <Surface>
-        {me?.user.canCreate !== false && (
-          <Section title="Neu anlegen" flush>
-            <List plain>
-              <ListRow
-                to={`/elemente?neu=1&etikett=${encodeURIComponent(code)}`}
-                leading={<Plus />}
-                title="Neues Element mit diesem Etikett"
-                subtitle="Element anlegen, Etikett ist gleich verknüpft"
-                chevron
-              />
-            </List>
-          </Section>
-        )}
-        <Section title="Vorhandenem Element zuordnen" flush>
-          <div className="px-(--row-px) pb-3">
-            <SearchField value={q} onChange={setQ} placeholder="Code, Standort …" className="sm:max-w-none" />
-          </div>
-          {assets.isLoading ? (
-            <Spinner className="py-8" />
-          ) : !free.length ? (
-            <p className="px-(--row-px) pb-3 text-body text-ink-2">Keine passenden Elemente ohne Etikett.</p>
-          ) : (
-            <List plain aria-label="Elemente ohne Etikett">
-              {free.map((a) => (
-                <ListRow
-                  key={a.id}
-                  onClick={() => assign.mutate(a.id)}
-                  leading={<CategoryIcon category={a.category} size="sm" />}
-                  title={<span className="font-medium">{a.code}</span>}
-                  subtitle={[a.location, a.buildingName, a.propertyName].filter(Boolean).join(' · ')}
-                  trailing={<span className="text-meta text-ink-2">Zuordnen</span>}
-                />
-              ))}
-            </List>
-          )}
-        </Section>
-      </Surface>
-    </div>
-  );
-}
-

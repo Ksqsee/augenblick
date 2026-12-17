@@ -117,15 +117,6 @@ const GUIDE: Topic[] = [
     link: ['/einstellungen/berichte', 'Zu den Berichten'],
   },
   {
-    id: 'etiketten',
-    title: 'QR-Etiketten',
-    steps: [
-      'Unter Einstellungen → Berichte → QR-Etiketten Bögen für vorhandene Elemente drucken.',
-      'Oder Blanko-Etiketten vorab drucken und aufkleben: Beim ersten Scan legst du das Element an oder ordnest das Etikett einem vorhandenen Element zu.',
-      'Der QR-Code öffnet das Element direkt – auch mit der normalen Kamera-App.',
-    ],
-  },
-  {
     id: 'team',
     title: 'Team, Rollen und Sicherheit',
     steps: [

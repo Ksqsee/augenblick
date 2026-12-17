@@ -84,7 +84,7 @@ export function CatalogTab() {
             ? 'Hersteller und Typen mit Aliassen, Anforderung und Vorgabewerten – im Elementformular füllt ein Tipp Hersteller, Typ und Stammdaten; beim Import und beim Ansagen wird der Typ über die Aliasse erkannt.'
             : kind === 'services'
               ? 'Leistungen mit Preis netto. Die Bedingung auf die Stammdaten entscheidet, welche Position zu einer Tür passt (z. B. Dichtung mit oder ohne Brandschutz).'
-              : 'Abkürzungen, die beim Diktat ausgeschrieben werden, z. B. OTS → Obentürschließer.'}
+              : 'Abkürzungen, die bei der Eingabe ausgeschrieben werden, z. B. OTS → Obentürschließer.'}
         {!canEdit && ' Ändern können Admins.'}
       </p>
       {catalog.error ? (

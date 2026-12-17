@@ -540,16 +540,6 @@ export interface TaskStats {
   workload: { name: string; open: number; overdue: number }[];
 }
 
-export interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  body: string;
-  link: string | null;
-  readAt: number | null;
-  createdAt: number;
-}
-
 export interface Member {
   id: string;
   name: string;
@@ -690,8 +680,6 @@ export const useCatalog = (enabled = true) => useQuery({ queryKey: ['catalog'], 
  * laufende Anfrage bzw. lädt nach, wenn der Stand älter als 30 s ist.
  */
 export const loadCatalog = () => queryClient.fetchQuery({ queryKey: ['catalog'], queryFn: () => api<Catalog>('/catalog'), staleTime: 30_000 });
-export const useNotifications = () =>
-  useQuery({ queryKey: ['notifications'], queryFn: () => api<{ items: Notification[]; unread: number }>('/notifications'), refetchInterval: 60_000 });
 export const useTaskLabels = () => useQuery({ queryKey: ['task-labels'], queryFn: () => api<TaskLabel[]>('/tasks/labels') });
 export const useSla = () => useQuery({ queryKey: ['sla'], queryFn: () => api<SlaPolicies>('/tasks/sla-policies') });
 export const useTaskStats = (days: number) => useQuery({ queryKey: ['task-stats', days], queryFn: () => api<TaskStats>(`/tasks/stats?days=${days}`) });

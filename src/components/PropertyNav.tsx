@@ -90,7 +90,7 @@ const DOT: Record<'bad' | 'warn' | 'muted', string> = { bad: 'bg-shu', warn: 'bg
 
 /** Die kleinen Angaben einer Zeile: Ort, dann Fälligkeit (mit Punkt) · Mängel · Unterschriften. */
 export function AmpelLine({ p, now, className, compact }: { p: PropertyRow; now: number; className?: string; compact?:boolean }) {
-  const allNotes = ampelNotes(p, now);
+  const allNotes = ampelNotes(p, now).map(n=>n.kind==='defects' ? {...n, tone:'muted' as const, text:p.openDefects === 1 ? '1 Mangel' : p.openDefects+' Mängel'} : n);
   const notes = compact ? allNotes.filter(n=>n.kind==='signatures'|| n.kind==='defects'|| (n.kind==='due' && !p.openDefects && !p.pendingSignatures)) : allNotes;
   const place = placeOf(p.address);
   return (

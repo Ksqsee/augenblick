@@ -93,7 +93,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     const has = async (k) => (await row.locator(`[data-ampel="${k}"]`).count()) > 0;
     check((await has('defects')) === x.openDefects > 0, `${x.name}: Mängel-Angabe nur mit offenen Mängeln (${x.openDefects})`);
     if (x.openDefects) check(text.includes(`${x.openDefects} ${x.openDefects === 1 ? 'Mangel' : 'Mängel'}`), `${x.name}: Zahl der Mängel (${text})`);
-    if (x.criticalDefects) check(text.includes(`${x.criticalDefects} kritisch`) && (await row.locator('[data-ampel="defects"].text-shu').count()) === 1, `${x.name}: kritische Mängel in Zinnober`);
+    check(!text.includes('kritisch'), 'Keine doppelte Warnung in der Objektliste');
     if (x.openDefects || x.pendingSignatures) check(!await has("due"),"Keine doppelte Statuszeile");
     else if (x.overdue) check(/überfällig seit/.test(text) && (await row.locator('[data-ampel="due"].text-shu').count()) === 1, `${x.name}: „überfällig seit“ in Zinnober (${text})`);
     else if (x.nextDue) check(/fällig \d\d\.\d\d\./.test(text), `${x.name}: nächste Fälligkeit (${text})`);

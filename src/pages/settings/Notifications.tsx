@@ -123,29 +123,25 @@ function EventsSection({ data }: { data: NotifySettings }) {
     (next: NotifySettings['prefs']) => api('/notifications/settings', { method: 'PUT', body: next }),
     () => queryClient.invalidateQueries({ queryKey: ['notify-settings'] }),
   );
-  const set = (type: string, k: 'inApp' | 'push', v: boolean) => {
-    const next = { ...prefs, [type]: { ...prefs[type], [k]: v } };
+  const set = (type: string, v: boolean) => {
+    const next = { ...prefs, [type]: { ...prefs[type], push: v } };
     setPrefs(next);
     save.mutate(next, { onError: () => toast('Nicht gespeichert', 'bad') });
   };
   const box = 'size-[18px] cursor-pointer rounded accent-ink';
   return (
-    <SettingsSection title="Worüber du informiert wirst" description="Für jedes Ereignis wählst du, ob es in der App (Glocke) und per Push kommt. Änderungen gelten sofort.">
+    <SettingsSection title="Worüber du informiert wirst" description="Wähle die Ereignisse für Push-Nachrichten.">
       <div>
-        <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center border-b border-line pb-2 text-caption font-medium text-ink-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center border-b border-line pb-2 text-caption font-medium text-ink-3">
           <span>Ereignis</span>
-          <span className="text-center">In der App</span>
           <span className="text-center">Push</span>
         </div>
         <ul className="divide-y divide-line">
           {Object.entries(data.types).map(([k, label]) => (
-            <li key={k} className="grid min-h-11 grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center py-1.5 text-body">
+            <li key={k} className="grid min-h-11 grid-cols-[minmax(0,1fr)_4.5rem] items-center py-1.5 text-body">
               <span className="min-w-0 pr-2">{label}</span>
               <span className="grid place-items-center">
-                <input type="checkbox" aria-label={`${label} in der App`} className={box} checked={prefs[k]?.inApp !== false} onChange={(e) => set(k, 'inApp', e.target.checked)} />
-              </span>
-              <span className="grid place-items-center">
-                <input type="checkbox" aria-label={`${label} per Push`} className={box} checked={prefs[k]?.push !== false} onChange={(e) => set(k, 'push', e.target.checked)} />
+                <input type="checkbox" aria-label={`${label} per Push`} className={box} checked={prefs[k]?.push !== false} onChange={(e) => set(k, e.target.checked)} />
               </span>
             </li>
           ))}

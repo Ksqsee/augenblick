@@ -312,7 +312,6 @@ export function AssetForm({
   buildings,
   propertyId,
   defaultBuildingId,
-  defaultLabel,
   onClose,
 }: {
   initial?: Asset;
@@ -320,7 +319,6 @@ export function AssetForm({
   /** Objekt, zu dem `buildings` gehören (für das Gedächtnis „zuletzt hier angelegt“) */
   propertyId?: string;
   defaultBuildingId?: string;
-  defaultLabel?: string;
   onClose: (createdId?: string) => void;
 }) {
   const toast = useToast();
@@ -339,7 +337,6 @@ export function AssetForm({
       manufacturer: initial?.manufacturer ?? '',
       model: initial?.model ?? '',
       code: '',
-      labelCode: initial?.labelCode ?? defaultLabel ?? '',
     };
   });
   /** laufende Nummer im Objekt (leer = nächste freie) */
@@ -357,9 +354,9 @@ export function AssetForm({
   const save = useAction(
     (_again: boolean) =>
       initial
-        ? api(`/assets/${initial.id}`, { method: 'PATCH', body: { ...f, number: number ? Number(number) : undefined, labelCode: f.labelCode || undefined, attributes: attrs, warnDays: warnDays === '' ? null : warnDays } })
+        ? api(`/assets/${initial.id}`, { method: 'PATCH', body: { ...f, labelCode: initial.labelCode || undefined, number: number ? Number(number) : undefined, attributes: attrs, warnDays: warnDays === '' ? null : warnDays } })
         : api<{ id: string; code: string }>('/assets', {
-            body: { ...f, code: f.code || undefined, number: number ? Number(number) : undefined, labelCode: f.labelCode || undefined, category, attributes: attrs, warnDays: warnDays === '' ? null : warnDays },
+            body: { ...f, code: f.code || undefined, number: number ? Number(number) : undefined, category, attributes: attrs, warnDays: warnDays === '' ? null : warnDays },
           }),
     (r, again) => {
       const made = !initial && r && typeof r === 'object' ? (r as { id: string; code: string }) : undefined;
@@ -373,7 +370,7 @@ export function AssetForm({
       if (made && again) {
         // gleiche Art, gleiches Gebäude, gleiche Etage – nur Standort und Kennungen leeren
         setCreated((c) => [...c, made.code]);
-        setF((x) => ({ ...x, location: '', code: '', labelCode: '' }));
+        setF((x) => ({ ...x, location: '', code: '' }));
         setNumber('');
         setRound((n) => n + 1);
         return;
@@ -560,9 +557,6 @@ export function AssetForm({
               {(id) => <Input id={id} value={f.code} onChange={set('code')} placeholder={`${def.prefix}-…`} className="uppercase" />}
             </Field>
           )}
-          <Field label="QR-Etikett" optional hint="Code eines vorgedruckten Etiketts" className={initial ? undefined : 'sm:col-span-2'}>
-            {(id) => <Input id={id} value={f.labelCode} onChange={set('labelCode')} placeholder="z. B. PK-7Q2M9X" className="uppercase" />}
-          </Field>
           <Field label="Vorwarnung (Tage vor Fälligkeit)" optional hint="Leer = Vorgabe des Workspaces" className="sm:col-span-2">
             {(id) => (
               <Input

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { Download, Eye, FileArchive, Trash2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { kindLabel, SEVERITIES } from '../../shared/catalog';
 import type { Result } from '../../shared/logic';
@@ -9,7 +9,6 @@ import { api, archiveReport, type Asset, type Defect, type PropertyRow, type Rep
 import { describeFilter, EMPTY_FILTER, filterParams, type InspectionFilter, InspectionFilters } from '../components/InspectionFilters';
 import { ListHeading } from '../components/admin';
 import { type MonthlyStatus, runMonthlyReports } from '../automation';
-import { DueBadge } from '../components/AssetList';
 import { APP_NAME } from '../components/Logo';
 import { MappeButton } from '../components/Mappe';
 import { PropertyReportButton } from '../components/PropertyReportButton';
@@ -19,10 +18,8 @@ import {
   Chip,
   ErrorBox,
   IconButton,
-  Input,
   PageHeader,
   Section,
-  Segmented,
   Select,
   Skeleton,
   Spinner,
@@ -32,7 +29,6 @@ import {
   useToast,
 } from '../components/ui';
 import { categoryLabel, fmtDate, fmtDateTime, RESULT_META } from '../format';
-import { QrImage } from './Asset';
 import { PrintFrame } from './Protocol';
 
 /** Zeile eines Standardberichts: Titel, ein Satz – Aktionen rechts (Handy: darunter). Kein Symbol. */
@@ -97,7 +93,7 @@ export function ReportsPage() {
               <AnnualReportRow />
               <MonthlyReportsRow />
 
-              <ListHeading>Listen und Etiketten</ListHeading>
+              <ListHeading>Listen</ListHeading>
               <ReportRowItem title="Elementliste" text="Alle Elemente mit Status und Terminen – bearbeitbar und über Import wieder einlesbar.">
                 <a href="/api/export/assets.xlsx" download>
                   <Button variant="secondary" icon={<Download />} tabIndex={-1}>
@@ -109,9 +105,6 @@ export function ReportsPage() {
                     CSV
                   </Button>
                 </a>
-              </ReportRowItem>
-              <ReportRowItem title="QR-Etiketten" text="Etikettenbogen zum Aufkleben. Der Scan öffnet direkt das Element.">
-                <LinkButton to="/druck/etiketten">Etiketten wählen</LinkButton>
               </ReportRowItem>
 
               <ListHeading>Weitere Nachweise</ListHeading>
@@ -599,116 +592,5 @@ export function DefectReport() {
         </ol>
       )}
     </PrintFrame>
-  );
-}
-
-function randomLabel() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  return 'PK-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => alphabet[b % alphabet.length]).join('');
-}
-
-export function LabelSheet() {
-  const [params] = useSearchParams();
-  const preset = params.get('ids')?.split(',').filter(Boolean);
-  const [mode, setMode] = useState<'assets' | 'blank'>('assets');
-  return (
-    <PrintFrame title="QR-Etiketten" back="/einstellungen/berichte">
-      {!preset && (
-        <Segmented
-          className="no-print mb-4"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'assets', label: 'Für vorhandene Elemente' },
-            { value: 'blank', label: 'Blanko-Etiketten' },
-          ]}
-        />
-      )}
-      {mode === 'assets' ? <AssetLabels preset={preset} /> : <BlankLabels />}
-    </PrintFrame>
-  );
-}
-
-function BlankLabels() {
-  const [count, setCount] = useState(24);
-  const [seed, setSeed] = useState(0);
-  const codes = useMemo(() => Array.from({ length: Math.min(300, Math.max(1, count)) }, randomLabel), [count, seed]);
-  return (
-    <>
-      <div className="no-print mb-5 flex flex-wrap items-end gap-3 rounded-lg bg-sunken p-3 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs text-ink-3">Anzahl</span>
-          <Input type="number" min={1} max={300} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-28" />
-        </label>
-        <Button variant="secondary" onClick={() => setSeed((s) => s + 1)}>
-          Neue Codes
-        </Button>
-        <p className="max-w-sm text-xs text-ink-3">
-          Etiketten vorab drucken und aufkleben. Beim ersten Scan legst du das Element an oder ordnest das Etikett einem vorhandenen Element zu.
-        </p>
-      </div>
-      <div className="grid grid-cols-4 gap-[3mm]">
-        {codes.map((c) => (
-          <div key={c} className="flex flex-col items-center rounded border border-line p-2 break-inside-avoid">
-            <QrImage code={c} size={92} />
-            <p className="mt-1 font-mono text-[12px] font-bold">{c}</p>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function AssetLabels({ preset }: { preset?: string[] }) {
-  const { data, isLoading } = useAssets();
-  const [picked, setPicked] = useState<Set<string> | null>(preset ? new Set(preset) : null);
-  const [propertyId, setPropertyId] = useState<string>('');
-  const props = useMemo(() => [...new Map((data ?? []).map((a) => [a.propertyId, a.propertyName])).entries()], [data]);
-  if (isLoading) return <Spinner />;
-  const all = data ?? [];
-  const selected = all.filter((a) => (picked ? picked.has(a.id) : propertyId ? a.propertyId === propertyId : true));
-
-  return (
-    <>
-      <div className="no-print mb-5 flex flex-wrap gap-2">
-        <Chip
-          active={!propertyId && !picked}
-          onClick={() => {
-            setPicked(null);
-            setPropertyId('');
-          }}
-        >
-          Alle ({all.length})
-        </Chip>
-        {props.map(([id, name]) => (
-          <Chip
-            key={id}
-            active={!picked && propertyId === id}
-            onClick={() => {
-              setPicked(null);
-              setPropertyId(id);
-            }}
-          >
-            {name}
-          </Chip>
-        ))}
-        {picked && <Chip active>Auswahl ({picked.size})</Chip>}
-      </div>
-      <div className="grid grid-cols-3 gap-[4mm]">
-        {selected.map((a) => (
-          <div key={a.id} className="flex items-center gap-3 rounded border border-line p-2 break-inside-avoid">
-            <QrImage code={a.code} size={84} />
-            <div className="min-w-0">
-              <p className="font-mono text-[13px] font-bold">{a.code}</p>
-              <p className="truncate text-[10px]">{categoryLabel(a.category)}</p>
-              <p className="truncate text-[10px] text-ink-3">{a.location || a.buildingName}</p>
-              <div className="no-print mt-1">
-                <DueBadge asset={a} />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
   );
 }

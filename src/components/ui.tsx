@@ -14,6 +14,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -1398,9 +1399,36 @@ export function Menu({
       document.removeEventListener('keydown', key);
     };
   }, [open]);
+  // Menüs können neben dem Auslöser zu wenig Platz haben, besonders bei Textzoom.
+  useLayoutEffect(() => {
+    const menu = ref.current?.querySelector<HTMLElement>('[role=menu]');
+    if (!open || !menu) return;
+    function fit() {
+      if (!menu) return;
+      menu.style.marginLeft = '';
+      menu.style.marginRight = '';
+      menu.style.maxHeight = '';
+      menu.style.top = '100%';
+      menu.style.bottom = '';
+      const rect = menu.getBoundingClientRect();
+      const dx = Math.max(12-rect.left, Math.min(0,document.documentElement.clientWidth-12-rect.right));
+      if (align === 'right') menu.style.marginRight = -dx+'px';
+      else menu.style.marginLeft = dx+'px';
+      const above = (ref.current?.getBoundingClientRect().top ?? 0)-12;
+      const below = window.innerHeight-rect.top-12;
+      if (rect.height > below && above>below) {
+        menu.style.top='auto';
+        menu.style.bottom='100%';
+      }
+      menu.style.maxHeight=Math.max(80,above,below)+'px';
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    return ()=>window.removeEventListener('resize',fit);
+  },[open,align]);
   const itemCls = (danger?: boolean) =>
     clsx(
-      'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body transition-colors disabled:opacity-40 sm:h-9 [&_svg]:size-4',
+      'flex min-h-11 w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-body leading-snug whitespace-normal wrap-anywhere transition-colors disabled:opacity-40 sm:min-h-10 [&_svg]:size-4 [&_svg]:shrink-0',
       danger ? 'text-shu hover:bg-shu-soft' : 'text-ink hover:bg-hover [&_svg]:text-ink-3',
     );
   return (
@@ -1413,7 +1441,7 @@ export function Menu({
         <IconButton label={label} icon={<MoreHorizontal />} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       )}
       {open && (
-        <div role="menu" className={clsx('animate-menu absolute top-full z-40 mt-1 min-w-48 rounded-lg bg-surface p-1 shadow-pop', align === 'right' ? 'right-0' : 'left-0')}>
+        <div role="menu" className={clsx('animate-menu absolute top-full z-40 mt-1 overflow-y-auto w-max max-w-[min(21rem,85vw)] min-w-[min(13rem,85vw)] rounded-md bg-surface p-1 shadow-pop', align === 'right' ? 'right-0' : 'left-0')}>
           {items.map((it, i) =>
             it === 'separator' ? (
               <div key={i} className="my-1 h-px bg-line" />
