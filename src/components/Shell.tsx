@@ -196,7 +196,7 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
             className="h-8 w-full rounded-md border border-line bg-surface pr-2 pl-8 text-body text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus:border-ink [&::-webkit-search-cancel-button]:hidden"
           />
         </div>}
-        {!PLACES.berichte.test(location.pathname) && <div className="flex gap-1">
+        {!PLACES.berichte.test(location.pathname) && !/^\/objekte\/?$/.test(location.pathname) && <div className="flex gap-1">
           {me.user.role !== 'viewer' && <button
             onClick={() => openCapture(contextFromPath(location.pathname))}
             className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-ink text-body font-medium text-white transition-opacity hover:bg-ink/85 active:opacity-85"
@@ -285,7 +285,7 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
       </div>
 
         <nav aria-label="Orte" className="flex flex-col gap-px">
-          <NavItem to="/objekte" label="Zur Objektauswahl" icon={<Building2/>} active={false}/>
+          <NavItem to="/objekte" label="Zur Objektauswahl" icon={<Building2/>} active={/^\/objekte\/?$/.test(location.pathname)}/>
           <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={place === 'berichte'}/>
           <NavItem to="/kalender" label="Kalender" icon={<CalendarDays />} active={place === 'kalender'} />
           <NavItem to="/einstellungen" label="Einstellungen" icon={<Settings />} active={place === 'einstellungen'} />
@@ -353,7 +353,7 @@ export function Shell() {
     return <main className="min-h-dvh bg-canvas"><Outlet /></main>;
   }
   const params = new URLSearchParams(loc.search);
-  const simple = (!desktop || !opened) && (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key)));
+  const simple = !desktop && (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key)));
   if (simple) return <div className="work-shell">
     {search && <SearchPalette onClose={()=>setSearch(false)}/>}
     {capture && <CaptureSheet initial={capture} onClose={closeCapture}/>}

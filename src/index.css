@@ -534,10 +534,11 @@ body {
   [role=menu] { color:#171a22 }
   [role=menu] [role=menuitem] { height:auto; min-height:2.55rem; line-height:1.4; padding-block:.62rem; white-space:normal; overflow-wrap:anywhere; border-radius:3px }
   [role=menuitem] svg { flex:none }
-  .work-shell .work h1 { font-weight:620; font-size:clamp(1.7rem,3.2vw,2.5rem); letter-spacing:-.05em }
-  .work-shell .work :is(.work-btn,.work-search,select,a.inline-flex,button.inline-flex),.management>nav button { border-radius:4px }
-  .work-shell .work-btn.black { background:var(--accent); border-color:var(--accent); box-shadow:none }
-  .work-shell .work-btn.black:hover { background:#1832ac }
+  .management .chooser { container-type:inline-size; overflow-wrap:anywhere; font-size:1.125rem }
+  .management .chooser h1, .work-shell .work h1 { font-weight:620; font-size:clamp(1.7rem,3.2vw,2.5rem); letter-spacing:-.05em }
+  :is(.management .chooser,.work-shell .work) :is(.work-btn,.work-search,select,a.inline-flex,button.inline-flex),.management>nav button { border-radius:4px }
+  :is(.management .chooser,.work-shell) .work-btn.black { background:var(--accent); border-color:var(--accent); box-shadow:none }
+  :is(.management .chooser,.work-shell) .work-btn.black:hover { background:#1832ac }
   .work-shell>main:has(.chooser) { width:min(58rem,91%) }
   .chooser .work-title { margin-bottom:1rem }
   .properties { border-top:2px solid #232630 }
