@@ -80,7 +80,8 @@ const check = (ok, m) => { if (!ok) { fail.push(m); console.log('  ✗', m); } }
   const pr = await dl(() => p.getByRole('button', { name: 'Objektbericht' }).click());
   console.log('  ', pr.name, pr.size);
   check(pr.size > 5000 && pr.name.startsWith('Objektbericht_Grundschule'), 'Objektbericht-PDF');
-  await p.getByText('Im Berichtsarchiv gespeichert').waitFor();
+  await p.waitForURL(u => u.pathname === '/berichte' && u.searchParams.has('objekt'));
+  await p.locator('a[download]').first().waitFor();
 
   step('Berichtsarchiv');
   await p.goto(BASE + '/wartung/berichte');

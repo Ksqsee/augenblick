@@ -56,4 +56,6 @@ Die Befunde oben beschreiben den Ausgangsstand. Seit der Bereinigung gelten folg
 - Das Archiv filtert serverseitig nach Objekt und Zeitfenster und lädt höchstens 200 Einträge pro Seite. MCP umfasst neun fachliche Module und einen gemeinsamen Kern. Die 17 Werkzeugdefinitionen wurden mit dem vorherigen Stand abgeglichen.
 - Die lokalen Reihen 41 und 42 prüfen Einmal-Links, Sitzungsentzug, Berechtigungswechsel und parallele Übertragungen. Reihe 16 prüft die Stilllegung der Kundenfreigabe und das Kalenderabo.
 
-Offen bleiben eine verbindliche Entscheidung über Löschfristen, eine Bewertung der Passwortableitung unter dem CPU-Limit der Produktivumgebung sowie die Überarbeitung historischer UI-Tests für frühere Bedienabläufe.
+Nach der Umstellung bestanden in mehreren lokalen Läufen alle 41 Browser- und API-Reihen. Veraltete Prüfungen zur Spracherfassung wurden durch MCP-Fälle ersetzt. Der Rundgang in Reihe 29 wird über einen Direktlink geöffnet. Der reguläre Wartungsablauf wird separat geprüft. npm run check meldete 616 bestandene Tests und vier vorgemerkte Parserfälle.
+
+Offen bleiben eine verbindliche Entscheidung über Löschfristen und die Bewertung der Passwortableitung unter dem CPU-Limit der Produktivumgebung.

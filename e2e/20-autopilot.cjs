@@ -314,7 +314,7 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
   let ms = (await api('/automation/monthly-report')).json;
   check(ms.due === true && ms.label === label && ms.properties === props.length, `Status bereit (${JSON.stringify(ms)})`);
   check((await insp.api('/automation/monthly-report')).status === 403, 'Status nur für Admins');
-  await p.goto(BASE + '/berichte?monatsbericht=1');
+  await p.goto(BASE + monthS.link);
   await p.getByText(new RegExp(`Monatsberichte ${label} im Archiv`)).first().waitFor({ timeout: 60_000 });
   let reps = (await api('/reports')).json.filter((x) => x.title.startsWith('Monatsbericht '));
   check(reps.length === props.length && reps.every((x) => x.title.endsWith(label) && x.propertyId), `je Objekt ein Bericht (${reps.length}/${props.length})`);
@@ -394,41 +394,20 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
   const eSug = (await log()).find((e) => e.key === 'adapt_intervals' && e.summary.startsWith(I2.code));
   check(eSug?.undoable && !/automatisch/.test(eSug.summary) && eSug.actorName === 'Sabine Krüger', `Protokolleintrag übernommen (${JSON.stringify(eSug)})`);
 
-  // Plan v8: „Jetzt“ und „Erledigt für dich“ stehen im Kalender (vorher „Heute“)
-  step('Kalender: Erledigt für dich (letzte 5 Protokolleinträge, Rückgängig, Link zur Automatik)');
-  await p.goto(BASE + '/kalender');
-  const done = p.locator('#erledigt');
-  await done.getByRole('heading', { name: 'Erledigt für dich' }).waitFor();
-  // „Jetzt“ liest GET /now: dieselben Zeilen, je Zeile genau ein Knopf
-  const nowRows = p.getByRole('list', { name: 'Jetzt' }).locator(':scope > li');
-  const apiNow = (await api('/now')).json;
-  // im Kalender stehen zuerst 5 Zeilen, der Rest hinter „Alle n anzeigen“
-  const showAll = p.getByRole('button', { name: /^Alle \d+ anzeigen$/ });
-  if (await showAll.count()) await showAll.click();
-  check((await nowRows.count()) === apiNow.items.length, `„Jetzt“ zeigt /now (${await nowRows.count()}/${apiNow.items.length})`);
-  for (let i = 0; i < (await nowRows.count()); i++) check((await nowRows.nth(i).getByRole('button').count()) === 1, `Jetzt-Zeile ${i + 1}: genau eine Aktion`);
-  const doneItems = done.getByRole('list', { name: 'Erledigt für dich' }).locator('li');
+  step('Protokoll und Rückgängig ohne alte Kalender-Karten');
   const latest = (await api('/automation/log?limit=5')).json;
-  check((await doneItems.count()) === latest.length && latest.length > 0, `zeigt die letzten Einträge (${await doneItems.count()}/${latest.length})`);
-  check((await done.getByRole('link', { name: 'Alle', exact: true }).getAttribute('href')) === '/einstellungen?tab=automation', '„Alle“ führt zu Einstellungen → Automatik');
-  // Cron-Läufe mit Zeitpunkten in der Zukunft stehen oben – daher den ersten Eintrag mit „Rückgängig“ nehmen
-  const undoRow = doneItems.filter({ has: p.getByRole('button', { name: 'Rückgängig' }) }).first();
-  const undoId = await undoRow.getAttribute('data-log');
-  check(latest.find((e) => e.id === undoId)?.undoable === true, 'Knopf nur bei rückgängig zu machenden Einträgen');
-  await undoRow.getByRole('button', { name: 'Rückgängig' }).click();
-  await p.getByText(/^Rückgängig gemacht/).first().waitFor();
-  const rowAfter = done.locator(`li[data-log="${undoId}"]`);
-  await rowAfter.locator('.line-through').waitFor();
-  check((await rowAfter.getByRole('button', { name: 'Rückgängig' }).count()) === 0, 'Eintrag danach durchgestrichen, ohne Knopf');
-  check((await log()).find((e) => e.id === undoId)?.undoneAt > 0, 'über den Kalender zurückgenommen');
+  check(latest.length === 5, 'fünf aktuelle Protokolleinträge');
+  const undoable = latest.find(e => e.undoable && e.id !== eSug.id);
+  check(!!undoable, 'weiterer Eintrag rückgängig zu machen');
+  if (undoable) {
+    await api(`/automation/log/${undoable.id}/undo`, { data: {} });
+    check((await log()).find(e => e.id === undoable.id)?.undoneAt > 0, 'Eintrag zurückgenommen');
+  }
   r = await api(`/automation/log/${eSug.id}/undo`, { data: {} });
-  check(r.status === 200 && (await sched(I2.id)).intervalMonths == null, `übernommener Vorschlag zurückgenommen (${r.text})`);
-  await done.getByRole('link', { name: 'Alle', exact: true }).click();
-  await p.locator('.settings-sub a[aria-current]').filter({hasText:'Automatik'}).waitFor();
-  await viewer.p.goto(BASE + '/kalender');
-  await viewer.p.locator('#erledigt').getByRole('heading', { name: 'Erledigt für dich' }).waitFor();
-  check((await viewer.p.locator('#erledigt').getByRole('link', { name: 'Alle', exact: true }).count()) === 0, 'Lesezugriff: kein Link zur Automatik');
-  check((await viewer.p.locator('#erledigt').getByRole('button', { name: 'Rückgängig' }).count()) === 0, 'Lesezugriff: kein Rückgängig');
+  check(r.status === 200 && (await sched(I2.id)).intervalMonths == null, 'übernommener Vorschlag zurückgenommen');
+  await viewer.p.goto(BASE + '/einstellungen?tab=automation');
+  await viewer.p.getByRole('heading', { name: 'Mein Konto' }).waitFor();
+  check(!await viewer.p.getByRole('button', { name: 'Rückgängig' }).count(), 'Lesezugriff ohne Rückgängig');
 
   step('Einstellungen → Automatik');
   await p.goto(BASE + '/einstellungen?tab=automation');
@@ -747,13 +726,13 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
   await wide('Einstellungen → Automatik');
   await mp.screenshot({ path: OUT + '02-mobile-automatik.png', fullPage: true });
   await mp.goto(BASE + '/kalender');
-  await mp.locator('#erledigt').getByRole('heading', { name: 'Erledigt für dich' }).waitFor();
-  await wide('Kalender mit „Erledigt für dich“');
+  await mp.getByRole('heading', { name: 'Kalender' }).waitFor();
+  await wide('Kalender');
   await mp.goto(BASE + '/aufgaben');
   await mp.getByRole('button', { name: 'Neue Aufgabe' }).first().click();
   await mp.getByRole('dialog').getByLabel('Wiederholen').waitFor();
   await wide('Aufgabenformular');
-  await mp.goto(BASE + '/berichte');
+  await mp.goto(BASE + '/wartung/berichte');
   await mp.getByText('Monatsberichte').first().waitFor();
   await wide('/berichte mit Monatsberichten');
   await m.close();

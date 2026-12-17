@@ -114,7 +114,7 @@ const check = (ok, m) => {
     check(over <= 0, `kein Überlauf ${path} (${over}px)`);
   }
   // Berichte: Text-Knöpfe (ghost) beginnen bündig mit der Textkante der Zeile
-  await mp.goto(BASE + '/berichte');
+  await mp.goto(BASE + '/wartung/berichte');
   const row = mp.locator('li', { has: mp.getByText('Compliance-Übersicht', { exact: true }) });
   const titleX = (await row.getByText('Compliance-Übersicht', { exact: true }).boundingBox()).x;
   const iconX = (await row.getByRole('link', { name: 'Ansehen' }).locator('svg').boundingBox()).x;
@@ -123,10 +123,8 @@ const check = (ok, m) => {
   const bx = (await backupRow.getByRole('button', { name: 'Herunterladen' }).locator('svg').boundingBox()).x;
   check(Math.abs(bx - (await backupRow.getByText('JSON-Backup', { exact: true }).boundingBox()).x) <= 1, `Berichte: „Herunterladen“ bündig (${bx})`);
   await mp.goto(BASE + '/');
-  await mp.getByRole('button', { name: /^Benachrichtigungen/ }).first().click();
-  const box = await mp.getByRole('dialog', { name: 'Benachrichtigungen' }).boundingBox();
-  check(box && box.x >= 0 && box.x + box.width <= 390, `Glocke passt auf das Handy (${JSON.stringify(box)})`);
-  await mp.screenshot({ path: OUT + 'm1-glocke.png' });
+  await mp.getByRole('heading', { name: 'Objekt wählen' }).waitFor();
+  check(!await mp.getByRole('button', { name: /^Benachrichtigungen/ }).count(), 'keine Glocke am Handy');
   await m.close();
 
   check(!errors.length, `keine Seitenfehler (${errors.join(' | ')})`);

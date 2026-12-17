@@ -47,17 +47,14 @@ const check = (ok, m) => {
   await p.waitForURL((u) => u.pathname.startsWith('/objekte'));
 
   step('Einstellungen als Sammelort');
-  await p.getByRole('button', { name: 'Menü und Einstellungen' }).click();
-  await p.getByRole('menuitem', { name: 'Einstellungen', exact: true }).click();
-  await p.waitForURL((u) => u.pathname === '/einstellungen');
-  const settingsNav = p.getByRole('navigation', { name: 'Einstellungen' });
-  for (const n of ['Konto', 'Team', 'Subunternehmer', 'Berichte', 'Prüfvorlagen', 'Automatik', 'Import', 'Offline-Modus', 'Anleitung & Hilfe']) {
-    check((await settingsNav.getByRole('tab', { name: n, exact: true }).count()) === 1, `Einstellungen enthalten „${n}“`);
-  }
-  await settingsNav.getByRole('tab', { name: 'Team', exact: true }).click();
-  await p.waitForURL((u) => u.pathname === '/einstellungen/team');
+  await p.getByRole('navigation', {name:'Orte'}).getByRole('link', {name:'Einstellungen'}).click();
+  const settingsNav = p.getByRole('navigation', {name:'Einstellungen', exact:true});
+  await settingsNav.waitFor();
+  check(await settingsNav.getByRole('link').count() === 7, 'Sieben Einstellungsbereiche');
+  const team = settingsNav.getByRole('link', {name:'Team & Berechtigungen'});
+  await team.click();
   await p.getByRole('heading', { name: 'Team', level: 1 }).waitFor();
-  check((await settingsNav.getByRole('tab', { name: 'Team', exact: true }).getAttribute('aria-selected')) === 'true', 'Team in der Einstellungs-Spalte aktiv');
+  check(await team.getAttribute('aria-current') === 'page', 'Team ausgewählt');
   await p.mouse.move(1, 1);
   await p.waitForTimeout(500);
   await p.screenshot({ path: OUT + 'd-einstellungen-team.png' });
@@ -125,41 +122,19 @@ const check = (ok, m) => {
   await p.getByRole('button', { name: 'Menü und Einstellungen' }).click();
   await p.getByRole('menuitem', { name: 'Alle Elemente' }).click();
   await p.waitForURL((u) => u.pathname === '/elemente');
-  await p.getByRole('tab', { name: 'Alle Elemente', selected: true }).waitFor();
+  await p.getByRole('heading', { name: 'Elemente', exact: true }).waitFor();
   check((await p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Objekte' }).getAttribute('aria-current')) === 'page', 'Elemente gehören zu Objekte');
   await p.setViewportSize({ width: 1360, height: 900 });
 
-  step('Handy 390 px: „Jetzt“ im Kalender');
+  step('Handy 390 px: Kalender');
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'de-DE', storageState: await ctx.storageState() });
   const mp = await m.newPage();
   watch(mp);
-  // Kalender: Jetzt höchstens 5 Zeilen, Aktion rechts
   await mp.goto(BASE + '/kalender');
-  await mp.getByRole('heading', { name: 'Jetzt' }).waitFor();
-  const nowApi = (await api('/now')).json;
-  const nowTotal = nowApi.items.length + nowApi.more;
-  const rows = mp.getByRole('list', { name: 'Jetzt' }).locator(':scope > li:visible');
-  const visible = await rows.count();
-  check(visible === Math.min(5, nowApi.items.length), `Handy: ${visible} Jetzt-Zeilen sichtbar (höchstens 5)`);
-  for (let i = 0; i < visible; i++) {
-    const row = rows.nth(i);
-    const btn = row.getByRole('button');
-    const label = (await btn.innerText()).trim();
-    const rb = await row.boundingBox();
-    const bb = await btn.boundingBox();
-    const title = await row.locator('p').first().boundingBox();
-    if (label.length <= 11) check(bb.x > title.x + title.width - 2 && bb.x + bb.width <= rb.x + rb.width + 1, `Jetzt-Zeile ${i + 1}: „${label}“ rechts in der Zeile`);
-  }
-  for (const h of ['Offene Aufgaben', 'Rundgänge']) check((await mp.getByRole('heading', { name: h, exact: true }).count()) === 0, `Kalender ohne „${h}“`);
-  await mp.waitForTimeout(500);
-  await mp.screenshot({ path: OUT + 'm-jetzt.png', fullPage: true });
-  if (nowTotal > 5) {
-    const all = mp.getByRole('button', { name: `Alle ${nowTotal} anzeigen` });
-    check(await all.isVisible(), `„Alle ${nowTotal} anzeigen“`);
-    await all.click();
-    await mp.waitForFunction((n) => document.querySelectorAll('[aria-label="Jetzt"] > li').length >= n && [...document.querySelectorAll('[aria-label="Jetzt"] > li')].every((li) => li.offsetParent !== null), Math.min(nowTotal, 50));
-    check((await rows.count()) === Math.min(nowTotal, 50), 'danach alle Zeilen');
-  }
+  await mp.locator('summary').filter({ hasText: 'Überfällig' }).click();
+  await mp.getByRole('list', {name:'Überfällig'}).getByRole('listitem').first().waitFor();
+  for (const h of ['Jetzt','Offene Aufgaben','Rundgänge']) check(!await mp.getByRole('heading', {name:h}).count(), 'Kalender ohne ' + h);
+  await mp.screenshot({path:OUT + 'm-kalender.png', fullPage:true});
 
   // Kein Überlauf auf den Seiten der früheren Orte
   for (const path of ['/maengel?art=alle', '/maengel?art=maengel', '/maengel?art=aufgaben', '/pruefungen?tab=overdue', '/pruefungen?tab=done', '/begehungen', '/einstellungen/berichte', '/einstellungen', '/einstellungen/team', '/einstellungen/hilfe']) {

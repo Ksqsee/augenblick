@@ -95,9 +95,11 @@ const check = (ok, m) => {
   check(await fd.getByText(/Nichts zu ändern/).isVisible(), 'zweites Laden: nichts zu ändern');
   check(await fd.getByRole('button', { name: 'Übernehmen' }).isDisabled(), 'Übernehmen gesperrt');
   await fd.getByRole('button', { name: 'Abbrechen' }).click();
+  await fd.waitFor({ state: 'detached' });
+  await p.reload();
+  await p.getByRole('heading', { name: 'Produkt- und Mängelkatalog', level: 1 }).waitFor();
   // falsche Datei
-  const bad = OUT + 'kein-katalog.json';
-  fs.writeFileSync(bad, '{"format":"etwas","version":1}');
+  const bad = { name: 'kein-katalog.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"etwas","version":1}') };
   await p.getByRole('button', { name: 'Aus Datei laden' }).click();
   await fd.getByLabel('Katalog-Datei wählen').setInputFiles(bad);
   await fd.getByText(/Keine Katalog-Datei/).waitFor();

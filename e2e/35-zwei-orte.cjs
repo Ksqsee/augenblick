@@ -390,6 +390,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   const settings = mp.getByRole('combobox', { name: 'Einstellungen', exact: true });
   await settings.selectOption('api');
   await mp.waitForURL(u => u.searchParams.get('tab') === 'api');
+  await mp.getByLabel('MCP-Adresse').waitFor();
   check(await settings.inputValue() === 'api', 'KI-Verbindung über mobile Bereichsauswahl');
 
   step('Kalender am Handy: Liste, Überfällig oben');

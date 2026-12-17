@@ -1,4 +1,4 @@
-// E2E 02-features: Suche, Grundrisse (PDF), Begehung, Mängel, Subunternehmer-Link, Import, Blanko-Etikett, Offline-Modus
+// E2E 02-features: Suche, Grundrisse (PDF), Begehung, Mängel, Subunternehmer-Link, Import, Scanner-Weiterleitung, Offline-Modus
 // Start über `npm run e2e` (lokale D1 mit Demodaten, Dev-Server auf BASE). Passwort aus DEMO_PASSWORD.
 const { chromium } = require('playwright');
 if (!process.env.DEMO_PASSWORD) throw new Error('DEMO_PASSWORD fehlt');
@@ -136,26 +136,16 @@ const step = (m) => console.log('·', m);
 
   step('import');
   fs.writeFileSync(OUT + 'import.csv', '﻿Objekt;Gebäude;Art;Standort;Etage;Hersteller;Letzte Prüfung\nKita Sonnenschein;Hauptgebäude;Feuerschutztür;Flur EG;EG;Hörmann;12.03.2026\nKita Sonnenschein;Hauptgebäude;Rauchmelder;Schlafraum;EG;Hekatron;\nKita Sonnenschein;Hauptgebäude;Aufzug;Flur;EG;;\n');
-  await p.goto(BASE + '/import');
+  await p.goto(BASE + '/elemente/import', { waitUntil: 'commit' });
   await p.locator('input[type=file]').setInputFiles(OUT + 'import.csv');
   await p.getByText('2 Zeilen bereit').waitFor();
   await shot('11-import-preview');
   await p.getByRole('button', { name: '2 importieren' }).click();
   await p.getByText('2 Elemente importiert').first().waitFor();
 
-  step('blank label');
-  await p.goto(BASE + '/druck/etiketten');
-  await p.getByRole('tab', { name: 'Blanko-Etiketten' }).click();
-  await p.waitForTimeout(800);
-  await shot('12-blank-labels');
-  const blank = (await p.locator('p.font-mono').first().textContent()).trim();
-  await p.goto(BASE + '/e/' + blank);
-  await p.getByText('noch keinem Element zugeordnet').waitFor();
-  await shot('13-unknown-label');
-  await p.locator('ul button').first().click();
-  await p.waitForURL(/\/elemente\//);
-  await p.getByText(blank, { exact: true }).waitFor();
-  await shot('14-asset-label');
+  step('Alte Scanner-Adresse führt zur Objektauswahl');
+  await p.goto(BASE + '/scan');
+  await p.getByRole('heading', { name: 'Objekt wählen' }).waitFor();
 
   step('offline');
   await p.goto(BASE + '/offline');
@@ -167,15 +157,21 @@ const step = (m) => console.log('·', m);
   await ctx.setOffline(true);
   await p.waitForTimeout(300);
   await p.getByText('Treppenhaus B').first().click();
-  await p.waitForURL(/\/offline\/pruefen\//);
-  await p.getByRole('button', { name: 'Alles in Ordnung' }).click();
-  await p.locator('canvas').scrollIntoViewIfNeeded(); await p.mouse.wheel(0, 200); await p.waitForTimeout(300);
-  const c2 = await p.locator('canvas').boundingBox();
+  await p.getByLabel('Nur diese Station prüfen').check();
+  await p.getByRole('link', { name: /^Prüfen ·/ }).click();
+  await p.getByRole('switch').first().waitFor();
+  for (const chip of await p.getByRole('button', { name: 'Weiterhin vorhanden' }).all()) await chip.click();
+  await p.getByRole('button', { name: /^(Alle|Rest) i\. O\./ }).click();
+  for (const option of await p.locator('[data-question]').getByRole('button', { name: 'Nein' }).all()) await option.click();
+  const pad = p.getByLabel('Unterschrift zeichnen');
+  await pad.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(600);
+  const c2 = await pad.boundingBox();
   await p.mouse.move(c2.x + 30, c2.y + 80); await p.mouse.down(); await p.mouse.move(c2.x + 200, c2.y + 60, { steps: 6 }); await p.mouse.up();
-  await p.waitForTimeout(1000);
   await shot('15-offline-run');
-  await p.getByRole('button', { name: 'Abschließen (offline)' }).click();
-  await p.waitForURL(/\/offline$/);
+  await p.getByRole('button', { name: 'Abschließen, fertig' }).click();
+  await p.getByRole('heading', { name: 'Station abgeschlossen' }).waitFor();
+  await p.getByRole('link', { name: 'Übertragungen prüfen' }).click();
   await p.getByText('1 Prüfung noch nicht übertragen').waitFor();
   await shot('16-offline-queue');
   await ctx.setOffline(false);
@@ -189,13 +185,14 @@ const step = (m) => console.log('·', m);
   step('mobile');
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });
   const mp = await m.newPage();
-  for (const [n, r] of [['m1-dashboard', '/'], ['m2-walks', '/begehungen'], ['m3-offline', '/offline'], ['m4-subs', '/subunternehmer'], ['m5-import', '/import']]) {
+  for (const [n, r] of [['m1-dashboard', '/'], ['m2-walks', '/begehungen'], ['m3-offline', '/offline'], ['m4-subs', '/subunternehmer'], ['m5-import', '/elemente/import']]) {
     await mp.goto(BASE + r); await mp.waitForTimeout(900);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     if (w > 391) errors.push(`overflow ${r} ${w}`);
     await mp.screenshot({ path: OUT + n + '.png', fullPage: true });
   }
   await mp.goto(BASE + '/objekte'); await mp.getByRole('link', { name: 'Seniorenresidenz Elbblick' }).click();
+  await mp.getByRole('link', { name: 'Objektdetails und Pläne' }).click();
   await mp.getByRole('region', { name: 'Grundrisse' }).waitFor(); await mp.getByRole('link', { name: /Erdgeschoss Haus A/ }).click();
   await mp.waitForTimeout(1200); await mp.screenshot({ path: OUT + 'm6-plan.png', fullPage: true });
 

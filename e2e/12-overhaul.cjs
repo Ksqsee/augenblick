@@ -141,11 +141,8 @@ const check = (ok, m) => {
   step('Befund einsprechen (Text) → Prüfpunkt zugeordnet');
   const insp = (await api(`/inspections/${p.url().split('/pruefung/')[1].split('?')[0]}`)).json;
   const cp = insp.checkpoints[0];
-  await p.getByRole('button', { name: 'Abweichung einsprechen' }).click();
-  await p.getByRole('region', { name: 'Befund einsprechen' }).waitFor();
-  const voice = p.getByRole('button', { name: 'Befund einsprechen' });
-  if (engines && (await voice.count())) {
-    // ohne echtes Mikrofon: Textfeld erscheint erst nach Aufnahme – daher direkt über die API prüfen
+  check(!await p.getByRole('button', { name: 'Abweichung einsprechen' }).count(), 'manuelle Eingabe ohne Mikrofon');
+  {
     const parsed = (await api('/ai/parse', { data: { text: `${cp.label} mangelhaft, Gefahr im Verzug`, checkpoints: insp.checkpoints.map((c) => ({ id: c.id, label: c.label })) } })).json;
     check(parsed.items[0]?.checkpointId === cp.id, `Prüfpunkt-Zuordnung (${parsed.items[0]?.checkpointId} / ${cp.id})`);
     check(parsed.items[0]?.severity === 'critical', 'Schwere aus Text');
@@ -160,14 +157,14 @@ const check = (ok, m) => {
     await p.waitForTimeout(400); // Farbübergang 150 ms abwarten
     const st = await first.getByRole('radio', { name: 'Mangel' }).evaluate((e) => getComputedStyle(e).borderTopColor);
     const okSt = await first.getByRole('radio', { name: 'In Ordnung' }).evaluate((e) => getComputedStyle(e).backgroundColor);
-    check(st === 'rgb(200, 50, 28)', `gewählter Mangel mit Zinnober-Kontur (${st})`);
+    check(st === 'rgb(180, 39, 33)', `gewählter Mangel mit Zinnober-Kontur (${st})`);
     check(okSt === 'rgb(255, 255, 255)', `nicht gewählte Antwort neutral (${okSt})`);
     const panel = await p.locator('[data-cp]').first().locator('.border-l').first().evaluate((e) => getComputedStyle(e).backgroundColor);
     check(panel === 'rgba(0, 0, 0, 0)', `Mangel-Panel ohne Fläche (${panel})`);
     await first.getByRole('radio', { name: 'In Ordnung' }).click();
     await p.waitForTimeout(400);
     const okOn = await first.getByRole('radio', { name: 'In Ordnung' }).evaluate((e) => getComputedStyle(e).backgroundColor);
-    check(okOn === 'rgb(233, 233, 230)', `gewählt = selected (${okOn})`);
+    check(okOn === 'rgb(237, 241, 255)', `gewählt = selected (${okOn})`);
   }
   step('„Alles andere in Ordnung“ ohne Dialog, mit Rückgängig; Abschlussleiste springt zur Lücke');
   const total = insp.checkpoints.length;
@@ -220,8 +217,8 @@ const check = (ok, m) => {
   await mp.goto(BASE + '/');
   await mp.getByRole('list', { name: 'Objekte' }).locator('[data-property]').first().waitFor();
   await mp.screenshot({ path: OUT + 'm1-heute.png', fullPage: true });
-  await mp.getByRole('button',{name:'Menü und Einstellungen'}).click();
-  await mp.getByRole('menuitem',{name:'Erfassen'}).click();
+  await mp.locator('.work-choice[data-property]').first().click();
+  await mp.getByRole('button', { name: 'Elemente hinzufügen' }).click();
   await mp.getByRole('dialog').getByLabel('Erfasster Text').waitFor();
   const over = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(over <= 0, `Erfassen-Sheet ohne Überlauf (${over}px)`);

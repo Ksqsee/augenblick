@@ -105,23 +105,20 @@ const overlap = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.wid
   check(!now.items.some((i) => i.id === `round-${bld.id}`), 'keine doppelte Rundgang-Zeile');
   check(now.items[0]?.kind === 'never', `„nie geprüft“ steht oben (${now.items.map((i) => i.kind)})`);
 
-  step('Kalender: „Rundgang starten“ unter Jetzt, ohne Lärm');
+  step('Termine ohne zweite Startseite');
   await p.goto(BASE + '/kalender');
-  await p.getByRole('heading', { name: 'Jetzt' }).waitFor();
-  const jetzt = p.getByRole('list', { name: 'Jetzt' });
-  check(await jetzt.getByRole('button', { name: /Rundgang starten/ }).first().isVisible(), 'Rundgang starten unter Jetzt');
-  check((await jetzt.innerText()).includes('3 Elemente noch nie geprüft'), 'Jetzt: nie geprüft');
-  check(!/Monatsbericht|Begehung/.test(await jetzt.innerText()), 'Jetzt: keine Monatsberichte, keine Begehung');
+  await p.getByRole('heading', { name: 'Kalender' }).waitFor();
+  check(!await p.getByRole('list', { name: 'Jetzt' }).count(), 'kein zusätzlicher Wartungseinstieg im Kalender');
   check(!(await p.getByRole('heading', { name: 'Überfällig', exact: true }).count()), 'Kalender: kein leerer Überfällig-Block');
   await noOverflow('/kalender (neues Konto)');
   await p.waitForTimeout(900);
   await p.screenshot({ path: OUT + 'm-heute-neu.png', fullPage: true });
 
-  step('Objektliste mit Elementen: nur, was ungleich null ist');
+  step('Direkte Objektauswahl');
   await p.goto(BASE + '/objekte');
   const row = p.getByRole('list', { name: 'Objekte' }).locator(`[data-property="${prop.id}"]`);
   await row.waitFor();
-  check((await row.locator('[data-ampel]').count()) === 1 && (await row.locator('[data-ampel="due"]').innerText()).includes('3 nie geprüft'), `Ampel: nur „3 nie geprüft“ (${await row.innerText()})`);
+  check(!await row.locator('[data-ampel]').count(), 'keine zusätzlichen Statuszähler bei der Auswahl');
   await noOverflow('/objekte');
 
   step('Rundgang: erste Tür in zwei Tipps (gemerkte Unterschrift)');
@@ -143,9 +140,8 @@ const overlap = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.wid
     return c.toDataURL('image/png');
   });
   await p.evaluate(([k, v]) => localStorage.setItem(k, v), [`pk:signature:${me.user.id}`, SIG]);
-  // Plan v8: „Rundgang starten“ steht unter „Jetzt“ im Kalender (Zeile „nie geprüft“)
-  await p.goto(BASE + '/kalender');
-  await p.getByRole('list', { name: 'Jetzt' }).getByRole('button', { name: /Rundgang starten/ }).first().click();
+  // Der Link aus der bereits geprüften API-Empfehlung bleibt für Integrationen erreichbar.
+  await p.goto(BASE + never[0].action.link);
   await p.waitForURL(/\/rundgang\//);
   await p.getByRole('button', { name: 'Prüfung starten' }).click();
   await p.waitForURL(/\/pruefung\//);
@@ -216,18 +212,16 @@ const overlap = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.wid
   check(!(await p.getByRole('switch', { name: 'Nicht prüfbar' }).count()), 'Weitere Angaben wieder zu');
   check((await p.getByRole('button', { name: /Weitere Angaben/ }).innerText()).includes('1 Arbeit'), 'Zusammenfassung zeigt die Arbeit');
 
-  step('Abweichung einsprechen (getippt) + „Alles andere in Ordnung“ + „Abschließen“');
-  let dtaps = 0;
-  await p.getByRole('button', { name: 'Abweichung einsprechen' }).click();
-  dtaps++;
-  const voice = p.getByRole('region', { name: 'Befund einsprechen' });
-  await voice.getByLabel('Eingesprochener Befund').fill('Obentürschließer schließt nicht, mittel');
+  step('Mangel manuell auswählen und übrige Prüfpunkte bestätigen');
+  await mech.locator('> button').click();
+  await mech.locator('[data-cp="p10"]').getByRole('radio', { name: 'Mangel' }).click();
+  let dtaps = 2;
   await p.waitForTimeout(900);
   await p.screenshot({ path: OUT + 'm-pruefung-abweichung.png' });
   await p.getByRole('button', { name: 'Alles andere in Ordnung' }).click();
   dtaps++;
   await toastClear('nach „Alles andere in Ordnung“');
-  check(/1 Mangel eingetragen/.test(await p.locator('[data-toast]').innerText()), 'Meldung nennt den Mangel');
+  check(/in Ordnung/.test(await p.locator('[data-toast]').innerText()), 'Bestätigung der übrigen Punkte');
   const open = await p.locator('[data-group] > button[aria-expanded="true"]').count();
   check(open === 1 && (await mech.locator('> button').getAttribute('aria-expanded')) === 'true', `nur die Gruppe mit Mangel offen (${open})`);
   check((await mech.locator('[data-cp="p10"]').getByRole('radio', { name: 'Mangel' }).getAttribute('aria-checked')) === 'true', 'Mangel beim Obentürschließer');
@@ -239,8 +233,8 @@ const overlap = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.wid
   await p.getByRole('button', { name: 'Abschließen', exact: true }).click();
   dtaps++;
   await p.waitForURL(/\/rundgang\/.*fertig=/);
-  console.log(`  Tipps (ein Mangel): ${dtaps} + ein getippter Satz`);
-  check(dtaps === 3, `mit Mangel: drei Tipps und ein Satz (${dtaps})`);
+  console.log(`  Tipps (ein Mangel): ${dtaps}`);
+  check(dtaps === 4, `manuelle Erfassung in vier Schritten (${dtaps})`);
   const i2 = (await api(`/inspections/${id2}`)).json;
   const d2 = (await api('/defects?status=all')).json.filter((d) => d.inspectionId === id2);
   check(i2.status === 'submitted' && i2.result === 'defects' && i2.answers.p10 === 'defect' && i2.answers.p11 === 'na', `Ergebnis mit Mangel (${i2.result}, p11=${i2.answers.p11})`);
@@ -264,7 +258,7 @@ const overlap = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.wid
   await dp.waitForTimeout(900);
   await dp.screenshot({ path: OUT + 'd-pruefung-alles-ok.png' });
   await dp.goto(BASE + '/kalender');
-  await dp.getByRole('heading', { name: 'Jetzt' }).waitFor();
+  await dp.getByRole('heading', { name: 'Kalender' }).waitFor();
   await dp.waitForTimeout(900);
   await dp.screenshot({ path: OUT + 'd-heute.png', fullPage: true });
   await dctx.close();

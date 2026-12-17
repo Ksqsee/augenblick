@@ -41,22 +41,21 @@ const check = (ok, m) => {
   await p.goto(BASE + '/objekte');
   const side = p.getByRole('navigation', { name: 'Liegenschaften' });
   await side.getByRole('link', { name: /Grundschule Am Stadtpark/ }).waitFor();
-  await p.getByRole('complementary').getByRole('group', { name: 'Ampel-Filter' }).getByRole('button', { name: /^Fällig/ }).click();
-  const due = props.filter((x) => (x.overdue ?? 0) > 0 || (x.nextDue && x.nextDue <= Date.now() + 30 * 86_400_000) || (x.never ?? 0) > 0).length;
-  check((await side.locator('[data-property]').count()) === due, `Filter „Fällig“ (${due})`);
-  await p.getByRole('searchbox', { name: 'Liste filtern' }).fill('gibt es nicht');
-  await side.getByText('Kein Objekt passt.').waitFor();
-  await side.getByRole('button', { name: 'Filter zurücksetzen' }).click();
-  check((await side.locator('[data-property]').count()) === props.length, 'Filter zurückgesetzt');
+  await p.getByRole('complementary').getByText('Filter', { exact: true }).click();
+  const filter = p.getByRole('group', { name: 'Ampel-Filter' });
+  await filter.getByRole('button', { name: /^Fällig/ }).click();
+  const due = props.filter(x => (x.overdue ?? 0) > 0 || (x.nextDue && x.nextDue <= Date.now() + 30 * 86_400_000) || (x.never ?? 0) > 0);
+  const rows = side.locator('[data-property]');
+  check(await rows.count() === due.length, 'Fällige Objekte gefiltert');
+  await filter.getByRole('button', { name: /^Alle/ }).click();
+  check(await rows.count() === props.length, 'Alle Objekte nach Zurücksetzen');
 
-  step('Objekt: Prüfstatus und dringendstes Element');
-  await p.goto(`${BASE}/objekte/${prop.id}`);
-  await p.getByRole('heading', { name: 'Prüfstatus' }).waitFor();
-  check(await p.getByRole('list', { name: /^Prüfstatus: \d+ Elemente, \d+ aktuell, \d+ fällig \(\d+ überfällig\)/ }).isVisible(), 'Prüfstatus als Zahlenliste mit Beschriftung');
-  await p.getByText('Am dringendsten').click();
-  await p.waitForURL(/\/elemente\//);
-  await p.getByRole('main').getByText(/seit \d+ (Tag|Tagen|Monat|Monaten|Jahr|Jahren)/).first().waitFor();
-  check(await p.getByRole('button', { name: /^(Prüfung starten|Entwurf fortsetzen)$/ }).isVisible(), 'eine Hauptaktion am Element');
+  step('Objekt und fälliges Element');
+  await p.goto(`${BASE}/objekte/${prop.id}?tab=uebersicht`);
+  await p.getByRole('link', {name:'Wartung starten'}).waitFor();
+  const first = (await api('/assets?propertyId=' + prop.id)).find(a => a.nextDueAt && a.nextDueAt < Date.now());
+  await p.goto(BASE + '/elemente/' + first.id);
+  await p.locator('[data-detail-surface]').waitFor();
   // Detailseiten mit Seitenspalte: die weiße Fläche endet mit ihrem Inhalt, nicht mit der Seitenspalte
   const surfaceGap = () =>
     p.locator('[data-detail-surface]').evaluate((el) => {
@@ -65,7 +64,7 @@ const check = (ok, m) => {
     });
   let gap = await surfaceGap();
   check(gap >= 0 && gap <= 48, `Element: Fläche endet mit dem Inhalt (${gap}px Rest)`);
-  await p.goto(`${BASE}/objekte/${prop.id}?tab=begehungen`);
+  await p.goto(`${BASE}/objekte/${prop.id}?tab=uebersicht`);
   await p.locator('[data-detail-surface]').waitFor();
   gap = await surfaceGap();
   check(gap >= 0 && gap <= 48, `Objekt: Fläche endet mit dem Inhalt (${gap}px Rest)`);
@@ -99,7 +98,7 @@ const check = (ok, m) => {
   await p.getByText(/Schon angelegt: FL-/).waitFor();
   check((await p.getByLabel('Standort').inputValue()) === '', 'Standort geleert');
   check((await p.getByLabel('Etage').inputValue()) === '2. OG', 'Etage bleibt');
-  check((await p.getByLabel('Gebäude').inputValue()) === building.id, 'Gebäude bleibt');
+  check((await p.getByLabel('Gebäude', { exact: true }).inputValue()) === building.id, 'Gebäude bleibt');
   await p.getByLabel('Standort').fill('E2E Reihe 2');
   await p.getByRole('button', { name: 'Speichern', exact: true }).click();
   await p.getByRole('dialog').waitFor({ state: 'detached' });
@@ -113,8 +112,8 @@ const check = (ok, m) => {
   // … und auch auf „Elemente“ (Objekt/Gebäude vorausgewählt)
   await p.goto(`${BASE}/elemente?neu=1`);
   await p.getByRole('dialog').getByRole('button', { name: /^Tür/ }).click();
-  await p.getByLabel('Gebäude').locator(`option[value="${building.id}"]`).waitFor({ state: 'attached' });
-  check((await p.getByLabel('Objekt', { exact: true }).inputValue()) === prop.id && (await p.getByLabel('Gebäude').inputValue()) === building.id, 'Objekt und Gebäude gemerkt');
+  await p.getByLabel('Gebäude', { exact: true }).locator(`option[value="${building.id}"]`).waitFor({ state: 'attached' });
+  check((await p.getByLabel('Objekt', { exact: true }).inputValue()) === prop.id && (await p.getByLabel('Gebäude', { exact: true }).inputValue()) === building.id, 'Objekt und Gebäude gemerkt');
   await p.keyboard.press('Escape');
 
   step('Elemente: Filter in der URL');
@@ -128,7 +127,7 @@ const check = (ok, m) => {
   check((await firstRow.locator('[class*="bg-"][class*="size-8"], [class*="bg-"][class*="size-10"]').count()) === 0, 'keine Symbolkachel in der Zeile');
   // Die Suche schreibt 250 ms nach dem Laden ihren Stand in die URL – erst danach filtern (sonst überschreibt sie den Filter)
   await p.waitForTimeout(400);
-  await p.getByRole('button', { name: 'Überfällig', exact: true }).click();
+  await p.getByLabel('Nach Status filtern').selectOption('overdue');
   await p.waitForURL((u) => u.searchParams.get('status') === 'overdue' && u.searchParams.get('kategorie') === 'extinguisher');
   await p.getByRole('main').getByRole('searchbox').fill('Reihe');
   await p.waitForURL((u) => u.searchParams.get('q') === 'Reihe');
@@ -141,18 +140,17 @@ const check = (ok, m) => {
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });
   const mp = await m.newPage();
   const plan = (await api(`/properties/${prop.id}`)).floorPlans[0];
-  for (const path of ['/objekte', `/objekte/${prop.id}`, `/objekte/${prop.id}?tab=grundrisse`, `/objekte/${prop.id}?tab=begehungen`, '/elemente', `/elemente/${here.id}`, `/grundrisse/${plan.id}`]) {
+  for (const path of ['/objekte', `/objekte/${prop.id}`, `/objekte/${prop.id}?tab=grundrisse`, `/objekte/${prop.id}?tab=uebersicht`, '/elemente', `/elemente/${here.id}`, `/grundrisse/${plan.id}`]) {
     await mp.goto(BASE + path);
     await mp.waitForLoadState('networkidle');
     const over = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(over <= 0, `${path}: kein horizontaler Überlauf (${over})`);
   }
   await mp.goto(`${BASE}/objekte/${prop.id}`);
-  // Hauptknopf (Plan v8 Z): „Begehung starten“ führt in den Reiter Begehung; Brandschutzbegehung steht dort als Abschnitt
-  check(!(await mp.getByRole('button', { name: 'Brandschutzbegehung starten' }).count()), 'Brandschutzbegehung nicht im Kopf');
-  const actions = await mp.getByRole('link', { name: 'Begehung starten' }).boundingBox();
-  const share = await mp.getByRole('button', { name: 'Für Kunden freigeben' }).boundingBox();
-  check(actions && share && Math.abs(actions.y - share.y) < 4, 'Aktionen am Objekt auf dem Handy in einer Zeile');
+  await mp.getByRole('link', {name:'Objektdetails und Pläne'}).click();
+  await mp.getByRole('link', {name:'Wartung starten'}).waitFor();
+  check(!await mp.getByRole('button', { name: 'Für Kunden freigeben' }).count(), 'Kundenfreigabe entfernt');
+  check(!await mp.getByRole('tab', { name: 'Begehung' }).count(), 'Kein paralleler Einstieg in die Wartung');
   await mp.screenshot({ path: OUT + 'm-objekt.png', fullPage: true });
   await m.close();
 

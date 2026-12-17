@@ -251,7 +251,7 @@ async function mcp(key, name, args = {}) {
   await dlg2.getByRole('combobox', { name: 'Elementart' }).selectOption('hold_open');
   await dlg2.getByText('1 Protokoll im gewählten Zeitraum').waitFor();
   const one = await download(p, () => dlg2.getByRole('button', { name: 'Mappe mit 1 Protokoll erzeugen' }).click());
-  check(/^Sammelmappe_Hotel-Seeblick-Test_\d{4}-\d{2}-\d{2}_Feststellanlage\.pdf$/.test(one.name), `Dateiname mit Elementart (${one.name})`);
+  check(/^Sammelmappe_Hotel-Seeblick-Test_\d{4}-\d{2}-\d{2}(?:_\d{4}-\d{2}-\d{2})?_Feststellanlage\.pdf$/.test(one.name), `Dateiname mit Elementart (${one.name})`);
   const onePages = pdfPages(one.file);
   check(onePages.length >= 4 && /Mangelgruppe 1 \/ 1/.test(onePages.join('\n')), `Mappe nach Elementart und Zeitraum (${onePages.length} Seiten)`);
   await dlg2.getByRole('button', { name: 'Fertig' }).click();
