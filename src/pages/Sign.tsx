@@ -4,14 +4,14 @@
 // Plan v8 Z: aus dem Objekt mit ?objekt=<id> geöffnet – nur die Prüfungen dieses Objekts; ohne Parameter alle.
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { BookCopy, Check, ChevronDown, PenLine, ReceiptText } from 'lucide-react';
+import { Check, ChevronDown, PenLine } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { computeResult, finalResult, type Result } from '../../shared/logic';
 import { api, type Inspection, type InspectionRow, type PropertyDetail, useInspections, useMe } from '../api';
 import { CredentialHint } from '../components/Credentials';
 import { CategoryGlyph } from '../components/inspect/Glyph';
-import { MappeDialog } from '../components/Mappe';
+import { archiveReport } from '../api';
 import { rememberedSignature, rememberSignature, SignaturePad } from '../components/inspect/Signature';
 import { Button, ButtonLink, Empty, ErrorBox, Modal, PageHeader, ResultBadge, Section, SeverityBadge, SkeletonList, StatusText, Surface, useToast } from '../components/ui';
 import { categoryLabel, defectsLabel } from '../format';
@@ -35,7 +35,8 @@ export function SignPage() {
   const [params] = useSearchParams();
   const objekt = params.get('objekt');
   const allRows = list.data ?? [];
-  const rows = objekt ? allRows.filter((r) => r.propertyId === objekt) : allRows;
+  const tourIds: string[] | undefined = useLocation().state?.tourIds;
+  const rows = allRows.filter(r => (!objekt || r.propertyId === objekt) && (!tourIds || tourIds.includes(r.id)));
   const others = allRows.length - rows.length;
   // Name des Objekts: aus der Liste oder aus dem schon geladenen Objekt (kein zusätzlicher Aufruf)
   const objektName = objekt ? (allRows.find((r) => r.propertyId === objekt)?.propertyName ?? qc.getQueryData<PropertyDetail>(['property', objekt])?.name ?? 'Objekt') : null;
@@ -77,7 +78,7 @@ export function SignPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={objekt ? [{ label: objektName, to: `/berichte?objekt=${encodeURIComponent(objekt)}&tagansicht=1` }, { label: 'Unterschreiben' }] : undefined}
+        breadcrumbs={objekt ? [{ label: objektName, to: `/objekte/${encodeURIComponent(objekt)}?tab=uebersicht` }, { label: 'Unterschreiben' }] : undefined}
         title="Unterschreiben"
         subtitle={
           list.isLoading
@@ -89,7 +90,7 @@ export function SignPage() {
                 : 'Fertig vorbereitete Prüfungen schließt du hier mit einer Unterschrift ab.'
         }
         meta={
-          objekt && others > 0 ? (
+          objekt && !tourIds && others > 0 ? (
             <Link to="/unterschreiben" className="text-ink-2 underline decoration-ink-4 underline-offset-4 hover:text-ink">
               {n2(others, 'weitere wartet', 'weitere warten')} in anderen Objekten
             </Link>
@@ -111,8 +112,8 @@ export function SignPage() {
                 title="Keine Prüfung wartet auf deine Unterschrift."
                 action={
                   objekt ? (
-                    <ButtonLink to={`/berichte?objekt=${encodeURIComponent(objekt)}&tagansicht=1`} variant="ghost">
-                      Zurück zur Tagesübersicht
+                    <ButtonLink to={`/objekte/${encodeURIComponent(objekt)}?tab=uebersicht`} variant="ghost">
+                      Zurück zum Objekt
                     </ButtonLink>
                   ) : undefined
                 }
@@ -336,12 +337,29 @@ function OutcomeSection({ outcome }: { outcome: Outcome }) {
   );
 }
 
-/**
- * Nach dem Unterschreiben (Plan v7 X): je Objekt die Sammelmappe aus genau diesen Prüfungen anbieten und – wenn Mängel
- * dabei sind – den Weg zur Angebotsliste. Nur ein Angebot, nichts passiert von selbst.
- */
 function AfterSign({ outcome }: { outcome: Outcome }) {
-  const [mappe, setMappe] = useState<{ propertyId: string; ids: string[] } | null>(null);
+  const {data: me} = useMe();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState('');
+  async function create(propertyId: string, ids: string[], name: string) {
+    if (!me || busy) return;
+    setBusy(propertyId);
+    try {
+      const {buildMappe} = await import('../pdf/nacharbeit');
+      const {bytes, fileName} = await buildMappe({propertyId, ids}, me);
+      const {download} = await import('../pdf/reports');
+      download(bytes, fileName);
+      const saved = await archiveReport(me, bytes, {kind:'mappe', title:'Wartungsbericht '+name, fileName, propertyId}).catch(()=>false);
+      if (!saved) return toast('PDF heruntergeladen. Speichern im Archiv fehlgeschlagen.', 'bad');
+      toast('Bericht gespeichert');
+      if (byProperty.size === 1 && !outcome.failed.length) navigate('/berichte?objekt='+propertyId);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'PDF fehlgeschlagen', 'bad');
+    } finally {
+      setBusy('');
+    }
+  }
   const byProperty = new Map<string, { name: string; ids: string[]; defects: number }>();
   for (const x of outcome.signed) {
     const place = outcome.places[x.id];
@@ -353,9 +371,8 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
   }
   if (!byProperty.size) return null;
   return (
-    <Section title="Nacharbeit" flush>
-      {mappe && <MappeDialog propertyId={mappe.propertyId} ids={mappe.ids} onClose={() => setMappe(null)} />}
-      <ul className="pk-list" aria-label="Nacharbeit">
+    <Section title="Wartungsbericht" flush>
+      <ul className="pk-list">
         {[...byProperty.entries()].map(([pid, g]) => (
           <li key={pid} className="flex flex-col gap-2 px-(--row-px) py-3 sm:flex-row sm:items-center sm:gap-4">
             <span className="min-w-0 flex-1">
@@ -366,18 +383,8 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
               </span>
             </span>
             <span className="flex flex-wrap gap-2">
-              <ButtonLink to={'/objekte/'+pid+'?bericht=1'}>Zum Objekt</ButtonLink>
-              <Button size="sm" variant="secondary" icon={<BookCopy />} onClick={() => setMappe({ propertyId: pid, ids: g.ids })}>
-                Sammelmappe erzeugen
-              </Button>
-              <ButtonLink size="sm" variant="ghost" to={`/berichte?objekt=${pid}&tagansicht=1`}>
-                Zur Tagesübersicht
-              </ButtonLink>
-              {g.defects > 0 && (
-                <ButtonLink size="sm" variant="ghost" icon={<ReceiptText />} to={`/objekte/${pid}?tab=maengel&ansicht=angebot`}>
-                  Angebotsliste
-                </ButtonLink>
-              )}
+              <Button disabled={!me || !!busy} loading={busy===pid} onClick={()=>create(pid,g.ids,g.name)}>Bericht erstellen</Button>
+              <ButtonLink variant="ghost" to={'/objekte/'+pid}>Zum Objekt</ButtonLink>
             </span>
           </li>
         ))}

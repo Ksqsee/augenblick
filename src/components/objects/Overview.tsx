@@ -8,6 +8,7 @@ import { MappeButton } from '../Mappe';
 import { PropertyReportButton } from '../PropertyReportButton';
 import { Button, ErrorBox, Field, Input, Modal, Section, SkeletonList, StatusDot, Surface, Textarea, useConfirm, useToast } from '../ui';
 
+import { FireWalks } from './FireWalks';
 import { MaintenanceQueue } from './MaintenanceQueue';
 import { useMaintenance } from './useMaintenance';
 import './overview.css';
@@ -32,6 +33,7 @@ export function Overview({
         <MaintenanceQueue key={p.id} p={p} work={work} canInspect={canInspect} />
         <Surface bleed={false}>
           <Facts p={p} isAdmin={isAdmin} onEdit={onEdit} />
+          <FireWalks p={p} canInspect={canInspect} />
           <FireOfficers propertyId={p.id} officers={p.fireOfficers ?? []} canEdit={isAdmin} />
         </Surface>
       </div>
@@ -200,11 +202,12 @@ function Files({ p, canInspect, work }: { p: PropertyDetail; canInspect: boolean
           <Link to="/offline">Übertragung prüfen</Link>
         ) : (
           work.online &&
-          !work.showReport && <PropertyReportButton propertyId={p.id} variant="secondary" onArchived={() => navigate('/berichte?objekt=' + p.id)} />
+          !p.pendingSignatures && !work.showReport && <PropertyReportButton propertyId={p.id} variant="secondary" onArchived={() => navigate('/berichte?objekt=' + p.id)} />
         )}
         <Link className="board-link" to={'/berichte?objekt=' + p.id}>
           Alle Berichte
         </Link>
+        <Link className="board-link" to="/wartung/berichte">Weitere Berichtsfunktionen</Link>
         {canInspect && <MappeButton propertyId={p.id} variant="ghost" />}
       </div>
       <div className="mt-3 border-t border-line">

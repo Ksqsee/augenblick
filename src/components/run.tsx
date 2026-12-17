@@ -348,7 +348,7 @@ export function InspectionForm({
   // ---------- Abweichung einsprechen / Weitere Angaben ----------
   // aus der Ansage: das Feld ist gleich offen – man sagt nur noch, was nicht stimmt
   const [quick, setQuick] = useState(guided);
-  const [voiceOpen, setVoiceOpen] = useState(() => !!announce || !!initialVoice);
+  const [voiceOpen, setVoiceOpen] = useState(() => (!!announce && !guided) || !!initialVoice);
   const [voiceText, setVoiceText] = useState(initialVoice ?? '');
   const [allBusy, setAllBusy] = useState(false);
   // Stammdaten mit Antworten aus den Rückfragen dieser Prüfung
@@ -836,7 +836,7 @@ export function InspectionForm({
 
         {announce ? (
           <Section aria-label="Unterschrift">
-            <p className="text-meta text-ink-3">Du kannst die Prüfungen im Objekt unter „Tagesübersicht“ gemeinsam unterschreiben.</p>
+            <p className="text-meta text-ink-3">Die Prüfungen unterschreibst du gemeinsam am Ende der Wartung.</p>
           </Section>
         ) : (
           <SignatureSection

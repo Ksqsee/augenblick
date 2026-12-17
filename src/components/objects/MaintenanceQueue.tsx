@@ -52,7 +52,7 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
           Übertragung prüfen <ArrowRight />
         </Link>
       )}
-      {showReport && (
+      {showReport && !signatures && (
         <div className="desk-notice done">
           {finished && (
             <Link to={'/druck/protokoll/' + finished.lastInspectionId}>

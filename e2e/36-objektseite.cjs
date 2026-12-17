@@ -270,38 +270,14 @@ const record = {};
   await m.getByRole('button', { name: 'Alles andere in Ordnung' }).click();
   await m.getByRole('button', { name: 'Bereit · nächste Tür' }).click();
   await m.waitForURL(/tab=uebersicht.*ansage=weiter/);
-  await m.getByRole('link', {name:'Tagesübersicht',exact:true}).click();
-
-  step('Ergebnisliste: bestanden 1 · mit Mangel 1 · offen 1');
-  const res = m.getByRole('region', { name: 'Ergebnis der Wartung' });
-  await res.getByRole('heading', { name: 'Prüfungen heute' }).waitFor();
-  const count = async (k) => (await res.locator(`[data-count=${k}]`).innerText()).replace(/\D+/g, ' ').trim().split(' ').pop();
-  await m.waitForFunction(() => document.querySelector('[data-count=defects]'), null, { timeout: 8000 });
-  check((await count('ok')) === '1' && (await count('defects')) === '1' && (await count('open')) === '1' && (await count('all')) === '3', `Zähler (ok ${await count('ok')}, Mangel ${await count('defects')}, offen ${await count('open')}, alle ${await count('all')})`);
-  const rows = res.getByRole('list', { name: 'Elemente der Wartung' }).getByRole('listitem');
-  check((await rows.count()) === 3, 'drei Zeilen');
-  const rowText = await rows.allInnerTexts();
-  check(/bestanden/.test(rowText[0]) && /wartet auf Unterschrift/.test(rowText[0]), `Tür 101 bestanden, wartet auf Unterschrift (${rowText[0].replace(/\s+/g, ' ')})`);
-  check(/mit Mangel/.test(rowText[1]) && /1 Mangel/.test(rowText[1]), `Tür 102 mit Mangel (${rowText[1].replace(/\s+/g, ' ')})`);
-  check(/noch offen/.test(rowText[2]), `Tür 103 noch offen (${rowText[2].replace(/\s+/g, ' ')})`);
-  await res.locator('[data-count=defects]').click();
-  await m.waitForURL(/zeige=defects/);
-  check((await rows.count()) === 1, 'Filter „Mit Mangel“: eine Zeile');
-  await res.locator('[data-count=defects]').click();
-  const steps = m.getByRole('navigation', { name: 'Nach der Wartung' });
-  check((await steps.locator('[data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')))).join('>') === 'sign>mappe>offer', 'Folgeschritte in fester Reihenfolge');
-  check((await steps.locator('[data-step=sign]').innerText()).includes('Unterschreiben (2)'), 'Unterschreiben (2)');
-  check((await steps.locator('[data-step=mappe]').getAttribute('data-active')) === null, 'Sammelmappe erst nach dem Unterschreiben');
-
-  await noOverflow(m, '(Begehung 390)');
-  await shot(m, 'm-objekt-begehung');
-
+  await m.getByRole('link',{name:/Prüfungen unterschreiben/}).waitFor();
+  check(!(await m.getByText('Tagesübersicht').count()),'Kein Tagesreiter');
   await d.goto(BASE + '/objekte/'+prop.id);
   const pendingLink = d.getByRole('link',{name:/Prüfungen unterschreiben/});
   await pendingLink.waitFor();
   check(await pendingLink.getAttribute('href') === '/unterschreiben?objekt='+prop.id, 'Direkt zur Unterschrift für dieses Objekt');
   step('Unterschreiben aus dem Objekt – nur dieses Objekt');
-  await steps.locator('[data-step=sign]').getByRole('link').click();
+  await m.getByRole('link',{name:/Prüfungen unterschreiben/}).click();
   await m.waitForURL(/\/unterschreiben\?objekt=/);
   await m.locator('[data-ready]').first().waitFor();
   check((await m.locator('[data-ready]').count()) === 2, `zwei Prüfungen aus dem Lindenhof (${await m.locator('[data-ready]').count()})`);
@@ -312,23 +288,13 @@ const record = {};
   await m.getByText('2 Prüfungen unterschrieben').waitFor();
   const ready = (await api('/inspections?status=ready')).json;
   check(ready.length === 1 && ready[0].id === oi.id, 'fremde Prüfung wartet weiter');
-  await m.getByRole('region', { name: 'Nacharbeit' }).or(m.getByLabel('Nacharbeit')).first().getByRole('link', { name: 'Zur Tagesübersicht' }).click();
-  await m.waitForURL(/tagansicht=1/);
-
-  step('Sammelmappe des Tages, dann Angebotsliste');
-  await m.waitForFunction(() => document.querySelector('[data-step=mappe][data-active]'), null, { timeout: 8000 });
-  check(!(await steps.locator('[data-step=sign]').getAttribute('data-active')), 'nichts mehr zu unterschreiben');
-  check((await count('ok')) === '1' && (await count('defects')) === '1', 'Zähler nach dem Unterschreiben unverändert');
-  await steps.locator('[data-step=mappe]').getByRole('button').click();
-  const dlg = m.getByRole('dialog', { name: 'Sammelmappe' });
-  const make = dlg.getByRole('button', { name: /Mappe mit 2 Protokollen erzeugen/ });
-  await make.waitFor();
-  const [mp] = await Promise.all([m.waitForEvent('download', { timeout: 90000 }), make.click()]);
-  check(/\.pdf$/.test(mp.suggestedFilename()), `Sammelmappe (${mp.suggestedFilename()})`);
-  await dlg.locator('[data-mappe-done]').waitFor();
-  await dlg.getByRole('button', { name: 'Fertig' }).click();
-  await m.waitForFunction(() => document.querySelector('[data-step=offer][data-active]'), null, { timeout: 8000 });
-  await steps.locator('[data-step=offer]').getByRole('link').click();
+  const [mp]=await Promise.all([m.waitForEvent('download'),m.getByRole('button',{name:'Bericht erstellen'}).click()]);
+  check(mp.suggestedFilename().endsWith('.pdf'),'PDF nach der Unterschrift');
+  await m.waitForURL(u=>u.pathname==='/berichte'&&u.searchParams.get('objekt')===prop.id);
+  await m.getByLabel('Erstellt am').waitFor();
+  await m.locator('a[download]').first().waitFor();
+  check(!(await m.getByText('Tagesübersicht').count()),'Nur Archiv');
+  await m.goto(BASE + '/objekte/'+prop.id+'?tab=maengel&ansicht=angebot');
   await m.waitForURL((u) => u.searchParams.get('tab') === 'maengel' && u.searchParams.get('ansicht') === 'angebot');
   await m.locator('[data-offer-net]').waitFor();
   await noOverflow(m, '(Angebotsliste 390)');
@@ -375,24 +341,17 @@ const record = {};
   step('Alte Reiter-Schlüssel leiten um');
   for (const [old, want] of [
     ['grundrisse', (u) => u.searchParams.get('tab')==='uebersicht'],
-    ['begehungen', (u) => u.pathname === '/berichte' && u.searchParams.get('objekt') === prop.id],
+    ['begehungen', (u) => u.searchParams.get('tab')==='uebersicht'],
     ['angebot', (u) => u.searchParams.get('tab') === 'maengel' && u.searchParams.get('ansicht') === 'angebot'],
   ]) {
     await d.goto(BASE + `/objekte/${prop.id}?tab=${old}`);
     await d.waitForURL(want, { timeout: 5000 }).catch(() => {});
     check(want(new URL(d.url())), `?tab=${old} → ${new URL(d.url()).search || '(Übersicht)'}`);
   }
-  await d.goto(BASE + '/berichte?objekt='+prop.id+'&tagansicht=1');
+  await d.goto(BASE + '/objekte/'+prop.id+'?tab=uebersicht');
   await d.getByRole('region', { name: 'Brandschutzbegehungen' }).waitFor();
   check(true, 'Brandschutzbegehungen als eigener Abschnitt');
 
-  step('Desktop 1360 px: Begehung und Mängel');
-  await d.goto(BASE + `/objekte/${prop.id}?tab=begehung`);
-  await d.getByRole('region', { name: 'Ergebnis der Wartung' }).getByRole('heading', { name: 'Prüfungen heute' }).waitFor();
-  const days = await d.getByLabel('Tag der Wartung').count();
-  check(days === 0 || (await d.getByLabel('Tag der Wartung').inputValue()) !== '', 'Tagesauswahl, falls mehrere Tage');
-  await noOverflow(d, '(Begehung 1360)');
-  await shot(d, 'd-objekt-begehung');
   await d.goto(BASE + `/objekte/${prop.id}?tab=maengel`);
   await d.locator('[data-defect]').first().waitFor();
   await noOverflow(d, '(Mängel 1360)');
@@ -460,6 +419,27 @@ const record = {};
   await d.goto(BASE + `/objekte/${p3.id}?tab=uebersicht`);
   await d.getByRole('link', { name: 'Wartung starten', exact: true }).waitFor();
   await shot(d, 'd-objekt-begehung-start');
+  step('Vier Stationen offline und eine gemeinsame Unterschrift nach der Übertragung');
+  await d.getByRole('link',{name:'Wartung starten',exact:true}).click();
+  await d.getByRole('link',{name:/^Prüfen ·/}).click();
+  await d.getByRole('switch').first().waitFor();
+  await d.context().setOffline(true);
+  for (let i=0;i<4;i++) {
+    const url=d.url();
+    await d.getByRole('button',{name:/^(Alle|Rest) i\. O\./}).click();
+    for(const button of await d.locator('[data-question]').getByRole('button',{name:'Nein'}).all()) await button.click();
+    await d.getByRole('button',{name:i===3?'Wartung abschließen':'Speichern und weiter'}).click();
+    await d.waitForURL(u=>u.href!==url);
+  }
+  await d.getByText('Zum gemeinsamen Unterschreiben wieder verbinden.').waitFor();
+  await d.context().setOffline(false);
+  await d.getByRole('button',{name:'Prüfungen unterschreiben'}).click();
+  await d.locator('[data-ready]').first().waitFor();
+  check(await d.locator('[data-ready]').count()===4,'Nur die vier Tourstationen sind ausgewählt');
+  await d.getByRole('button',{name:'Alle 4 unterschreiben'}).click();
+  await d.getByText('4 Prüfungen unterschrieben').waitFor();
+  await d.getByRole('button',{name:'Bericht erstellen'}).click();
+  await d.waitForURL(u=>u.pathname==='/berichte'&&u.searchParams.get('objekt')===p3.id);
 
   step('Ein früherer Tag ist wählbar (Prüfungen vom …)');
   const walk = (await api(`/properties/${prop.id}/walk`)).json;
@@ -468,9 +448,7 @@ const record = {};
   check(past.date === '2020-01-01' && past.inspections.length === 0, 'früherer Tag ohne Prüfungen');
   check((await api(`/properties/${prop.id}/walk?date=2020-13-01`)).status === 400, 'ungültiger Tag → 400');
   await d.goto(BASE + `/objekte/${prop.id}?tab=begehung&tag=2020-01-01`);
-  await d.getByRole('heading', { name: 'Prüfungen vom 01.01.2020' }).waitFor();
-  check((await d.getByLabel('Tag der Wartung').inputValue()) === '2020-01-01', 'Auswahl zeigt den gewählten Tag');
-
+  await d.waitForURL(u=>u.searchParams.get('tab')==='uebersicht');
   console.log('  Festgehalten:', JSON.stringify(record));
   fs.writeFileSync(OUT + 'zaehlung.json', JSON.stringify(record, null, 2));
   check(!errors.length, `keine Seitenfehler (${errors.join(' | ')})`);

@@ -1,3 +1,4 @@
+import {PropertyReportButton} from '../components/PropertyReportButton';
 import { StationPlan, TourMap } from '../components/TourMap';
 import { getCategory } from '../categories';
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +9,7 @@ import { summarizeSchedules } from '../../shared/logic';
 import type { RawNote } from '../../shared/announce';
 import { conditionOf } from '../../shared/applies';
 import { registerCategories } from '../categories';
-import { api, type PropertyDetail, queryClient, useAssets, useMe, useProperties } from '../api';
+import { api, type InspectionRow, type PropertyDetail, queryClient, useAssets, useMe, useProperties } from '../api';
 import { AnnounceCard } from '../components/inspect/Announce';
 import { CategoryGlyph } from '../components/inspect/Glyph';
 import { InspectionForm, type InspectionDraft, PhotoCtx } from '../components/run';
@@ -136,15 +137,17 @@ export function OfflinePage() {
           </details>
         </div>
         {walk.length ? <TourMap key={guided+doorsOnly+all} bundle={bundle} walk={walk} days={days} completed={completed}/> :
-          <Surface><div className="grid gap-4 p-6">
+          <section className="mx-auto mt-10 grid max-w-lg gap-4">
             <h2 className="text-h2 font-semibold">{completed ? params.has('einzeln') ? 'Station abgeschlossen' : 'Alle Stationen bearbeitet' : doorsOnly ? 'Keine offenen Türen' : 'Keine offenen Stationen'}</h2>
             {queued.length ? <p>{queued.length} noch in der Warteschlange. {queued.some(x=>x.error) ? 'Bitte die Übertragung prüfen.' : 'Bei Verbindung werden die Prüfungen übertragen.'}</p> :
               <p>{completed ? 'Die Wartung ist auf diesem Gerät gespeichert.' : 'Im gewählten Zeitraum ist hier nichts mehr zu prüfen.'}</p>}
             {!completed && !all && <Button onClick={()=>changeScope('alle')}>Alle Elemente anzeigen</Button>}
             {(!online || queued.length>0) && <ButtonLink to="/offline">Übertragungen prüfen</ButtonLink>}
-            {online && completed>0 && !queued.length && <ReportStep building={bundle.building} done={done}/>}
+            {online && completed>0 && !queued.length && <ReportStep building={bundle.building} done={route.filter(a=>done.includes(a.id)).map(a=>a.id)} batch={route.length>1}/>}
+            {!online && route.length>1 && completed>0 && <p>Zum gemeinsamen Unterschreiben wieder verbinden.</p>}
+            {online && !completed && !!bundle.readyIds?.length && <ButtonLink to={'/unterschreiben?objekt='+bundle.building.propertyId}>Prüfungen unterschreiben</ButtonLink>}
             {online && <ButtonLink variant="ghost" to={'/objekte/'+bundle.building.propertyId}>Zum Objekt</ButtonLink>}
-          </div></Surface>}
+          </section>}
       </>}
     </div>;
   }
@@ -721,12 +724,20 @@ function markRoundDone(buildingId: string, assetId: string) {
   }
 }
 
-function ReportStep({building,done}:{building:Bundle['building'];done:string[]}) {
+function ReportStep({building,done,batch}:{building:Bundle['building'];done:string[];batch:boolean}) {
+  const navigate=useNavigate();
+  const ready=useQuery({queryKey:['tour-ready',building.id,done],queryFn:()=>api<InspectionRow[]>('/inspections?status=ready'),staleTime:0,enabled:batch});
   const failures=useQuery({queryKey:['offline-failures'],queryFn:()=>api<OfflineFailure[]>('/offline/failures'), staleTime:0});
-  if(failures.isFetching) return <p role="status">Übertragung wird geprüft …</p>;
+  if(failures.isFetching || ready.isFetching) return <p role="status">Übertragung wird geprüft …</p>;
   if(!failures.data || failures.error || failures.data.some(f=>f.assetId ? done.includes(f.assetId) : f.buildingName===building.name && f.propertyName===building.propertyName))
     return <ButtonLink to="/offline">Übertragungen prüfen</ButtonLink>;
-  return <ButtonLink to={'/objekte/'+building.propertyId+'?bericht=1'}>Zum Objektbericht</ButtonLink>
+  if(batch) {
+    const rows=ready.data?.filter(r=>r.propertyId===building.propertyId && done.includes(r.assetId)) ?? [];
+    if(ready.error || !done.length || rows.length!==done.length || new Set(rows.map(r=>r.assetId)).size!==done.length)
+      return <p role="status">Nicht alle Stationen warten auf Unterschrift. Bitte den Stand im Objekt prüfen.</p>;
+    return <Button onClick={()=>navigate('/unterschreiben?objekt='+building.propertyId,{state:{tourIds:rows.map(r=>r.id)}})}>Prüfungen unterschreiben</Button>;
+  }
+  return <PropertyReportButton variant="primary" label="Bericht erstellen" propertyId={building.propertyId} onArchived={()=>navigate('/berichte?objekt='+building.propertyId)}/>;
 }
 
 function tourWalk(bundle: Bundle, params: URLSearchParams) {
@@ -811,6 +822,7 @@ export function OfflineRun() {
   const simple = params.get('von') === 'wartung';
   const home = '/objekte/'+bundle.building.propertyId;
   const guided = !!(walk && tourSuffix);
+  const batch = guided && (walk?.length ?? 0)>1;
   if (guided && (!position || state.done.includes(asset.id))) return <NotOnDevice title="Station nicht mehr offen" text="Wähle die nächste offene Station in der Tour." />;
   return (
     <PhotoCtx.Provider value={{ upload: storePhoto, src: (k) => (k.startsWith('local:') ? localPhotoSrc(k) : `/api/files/${k}`) }}>
@@ -820,8 +832,9 @@ export function OfflineRun() {
         guided={guided || simple}
         initialVoice={announced && !state.draft ? navState?.finding : undefined}
         announce={
-          announced
+          announced || batch
             ? {
+                label: batch ? (next ? 'Speichern und weiter' : 'Wartung abschließen') : undefined,
                 onReady: async (d) => {
                   await enqueue({
                     clientId: crypto.randomUUID(),
@@ -838,7 +851,10 @@ export function OfflineRun() {
                   });
                   if (navigator.onLine) void syncOutbox();
                   toast(navigator.onLine ? `${asset.code} gespeichert – wird übertragen` : `${asset.code} auf dem Gerät gespeichert`);
-                  go(announceBack(true));
+                  if (batch) {
+                    markRoundDone(bundle.building.id, asset.id);
+                    go(next ? roundUrl(next.id) : tourBack);
+                  } else go(announceBack(true));
                 },
               }
             : undefined

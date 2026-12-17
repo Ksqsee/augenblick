@@ -88,9 +88,7 @@ export function PropertyPage() {
     const next = new URLSearchParams(params);
     next.delete('tab');
     if (next.has('ansage')) return <Navigate replace to={`/objekte/${id}?tab=uebersicht&${next}`} />;
-    next.set('objekt', id);
-    next.set('tagansicht', '1');
-    return <Navigate replace to={'/berichte?' + next} />;
+    return <Navigate replace to={`/objekte/${id}?tab=uebersicht${raw === 'begehungen' ? '#brandschutzbegehungen' : ''}`} />;
   }
   if (isLoading) return <PageSkeleton />;
   if (error || !p) return <ErrorBox error={error ?? new Error('Objekt nicht gefunden')} onRetry={() => refetch()} />;

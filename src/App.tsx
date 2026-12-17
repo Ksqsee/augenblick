@@ -213,7 +213,7 @@ export function App() {
               </SettingsFrame>
             }
           />
-          <Route path="berichte/werkzeuge" element={<ReportsPage />} />
+          <Route path="wartung/berichte" element={<ReportsPage />} />
           <Route path="elemente/import" element={<ImportPage />} />
           <Route path="hilfe" element={<HelpPage />} />
           <Route path="scan" element={<Navigate to="/objekte" replace />} />

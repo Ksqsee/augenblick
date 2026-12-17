@@ -7,7 +7,7 @@ import { useMaintenance } from '../components/objects/useMaintenance';
 import { api, type PropertyDetail, type PropertyRow, type ReportRow, useMe, useProperties } from '../api';
 import { openCapture } from '../components/CaptureSheet';
 import { MaintenanceTools } from '../components/objects/MaintenanceTools';
-import { DailyReport } from '../components/objects/DailyReport';
+import { dayKey } from '../../shared/calendar';
 import { MaintenanceStart } from '../components/objects/PropertyStart';
 import { PropertyReportButton } from '../components/PropertyReportButton';
 import { ErrorBox, SkeletonList } from '../components/ui';
@@ -72,7 +72,7 @@ export function Maintain({ p }: { p: PropertyDetail }) {
     .filter((a) =>
       [a.code, a.number, a.location, a.floor, a.buildingName, categoryLabel(a.category)].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
     );
-  const report = online && !pending && (
+  const report = online && !pending && !p.pendingSignatures && (
     <PropertyReportButton
       propertyId={p.id}
       label="Bericht erstellen"
@@ -145,13 +145,21 @@ export function Maintain({ p }: { p: PropertyDetail }) {
 
 export function ReportLibrary() {
   const [params, setParams] = useSearchParams();
-  const daily = params.get('tagansicht') === '1';
+  const { data: me } = useMe();
+  const date = params.get('datum') ?? '';
+  const change = (key: 'datum' | 'objekt', value: string) => {
+    const next = new URLSearchParams();
+    if (date) next.set('datum', date);
+    if (filter) next.set('objekt', filter);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const filter = params.get('objekt') ?? '';
   const properties = useProperties();
   const online = useOnline();
   const reports = useQuery({
     queryKey: ['reports', 'all'],
-    enabled: !(daily && filter && online),
     queryFn: async () => {
       const rows: ReportRow[] = [];
       for (;;) {
@@ -166,6 +174,7 @@ export function ReportLibrary() {
   for (const row of reports.data ?? []) {
     const id = row.propertyId ?? '';
     if (filter && id !== filter) continue;
+    if (date && dayKey(row.createdAt, me?.tenant.timeZone || 'Europe/Berlin') !== date) continue;
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id)!.push(row);
   }
@@ -175,25 +184,21 @@ export function ReportLibrary() {
       <div className="work-title">
         <h1>Berichte</h1>
 
-        <select aria-label="Berichte nach Objekt" value={filter} onChange={(e) => setParams(e.target.value ? { objekt: e.target.value, ...(daily ? { tagansicht: '1' } : {}) } : {})}>
-          <option value="">Alle Objekte</option>
-          {properties.data?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+      </div>
+      <div className="archive-filters">
+        <label>Objekt
+          <select aria-label="Berichte nach Objekt" value={filter} onChange={e => change('objekt', e.target.value)}>
+            <option value="">Alle Objekte</option>
+            {properties.data?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+        <label>Erstellt am
+          <input type="date" value={date} onChange={e => change('datum', e.target.value)} />
+        </label>
+        {(date || filter) && <button onClick={() => setParams({}, { replace:true })}>Filter zurücksetzen</button>}
       </div>
       {!online && <p role="status">Zum Herunterladen brauchst du eine Verbindung.</p>}
-      {filter && names.has(filter) && online && (
-        <nav className="report-views" aria-label="Berichtsansicht">
-          <Link aria-current={!daily ? 'page' : undefined} to={'/berichte?objekt=' + filter}>Archiv</Link>
-          <Link aria-current={daily ? 'page' : undefined} to={'/berichte?objekt=' + filter + '&tagansicht=1'}>Tagesübersicht</Link>
-        </nav>
-      )}
-      {daily && filter && online && names.has(filter) ? (
-        <DailyReport key={filter} id={filter} />
-      ) : reports.error || properties.error ? (
+      {reports.error || properties.error ? (
         <ErrorBox
           error={reports.error ?? properties.error!}
           onRetry={() => {
@@ -205,10 +210,7 @@ export function ReportLibrary() {
         <SkeletonList rows={3} />
       ) : !groups.size ? (
         <div className="empty-archive">
-          <h2>Noch keine Berichte</h2>
-          <Link className="work-btn black" to={filter ? '/objekte/' + filter : '/objekte'}>
-            {filter ? 'Zum Objekt' : 'Objekt wählen'}
-          </Link>
+          <h2>{date || filter ? 'Keine passenden Berichte' : 'Noch keine Berichte'}</h2>
         </div>
       ) : (
         [...groups].map(([id, rows]) => (
@@ -246,9 +248,6 @@ export function ReportLibrary() {
           Zurück zu {names.get(filter)}
         </Link>
       )}
-      <Link className="work-back" to="/berichte/werkzeuge">
-        Weitere Berichtsfunktionen <ChevronRight />
-      </Link>
     </div>
   );
 }

@@ -44,7 +44,7 @@ const GUIDE: Topic[] = [
       'Durchgeführte Arbeiten antippen, allgemeine Fotos und Bemerkungen ergänzen.',
       'Die Gesamtbewertung wird aus den Befunden berechnet. Als Sachkundige/r kannst du sie abweichend festlegen, z. B. „Kritisch“ – mit Begründung, die im Protokoll erscheint.',
       'Unterschreiben und „Abschließen“. Ergebnis und nächster Termin werden automatisch berechnet, das Protokoll steht als PDF bereit.',
-      'Hat Claude Prüfungen für dich ausgefüllt, warten sie unter Berichte → Objekt wählen → Tagesübersicht → „Unterschreiben“: aufklappen, bei Bedarf bearbeiten oder zurückstellen, dann alle mit einem Tipp unterschreiben (gemerkte Unterschrift, beim ersten Mal einmal zeichnen).',
+      'Hat Claude Prüfungen für dich ausgefüllt, warten sie im Objekt unter „Prüfungen unterschreiben“. Dort kannst du sie aufklappen, bei Bedarf bearbeiten oder zurückstellen, dann alle mit einem Tipp unterschreiben (gemerkte Unterschrift, beim ersten Mal einmal zeichnen).',
       'Der Entwurf wird laufend gespeichert – du kannst jederzeit unterbrechen und später weitermachen.',
     ],
   },
@@ -75,7 +75,7 @@ const GUIDE: Topic[] = [
     id: 'begehung',
     title: 'Brandschutzbegehung',
     steps: [
-      'Unter Berichte das Objekt wählen und in der Tagesübersicht „Brandschutzbegehung starten“ wählen, optional einen Bereich und die Nutzungsart festlegen – danach richtet sich der Fragenkatalog.',
+      'In der Objektübersicht unter „Brandschutz“ auf „Starten“ gehen, optional einen Bereich und die Nutzungsart festlegen – danach richtet sich der Fragenkatalog.',
       'Abschnitte nacheinander abarbeiten; zu jeder Frage ist die Rechtsgrundlage angegeben.',
       'Feststellungen werden beim Abschluss zu Mängeln und lassen sich als Aufgaben weitergeben.',
       'Die nächste Begehung wird nach 12 Monaten fällig.',
@@ -109,12 +109,12 @@ const GUIDE: Topic[] = [
     steps: [
       'Jedes Protokoll lässt sich als PDF herunterladen; der Dateiname folgt dem Schema unter Einstellungen → Firmendaten & Logo (je Objekt überschreibbar).',
       'Unter Prüfungen → Durchgeführt mehrere Prüfungen auswählen und gesammelt als ZIP exportieren.',
-      'Compliance-Übersicht, Mängelbericht und Objektbericht (je Objekt, auch direkt in der Objektansicht) gibt es als PDF unter Berichte → Weitere Berichtsfunktionen.',
+      'Compliance-Übersicht, Mängelbericht und Objektbericht (je Objekt, auch direkt in der Objektansicht) gibt es als PDF unter Objekt → Weitere Berichtsfunktionen.',
       'Jeder erzeugte Bericht und jeder ZIP-Export landet automatisch unter Berichte im Archiv und lässt sich dort später wieder herunterladen.',
       'Die Elementliste gibt es als Excel-Datei: bearbeiten und über Import wieder einlesen. Außerdem CSV und vollständiges JSON-Backup.',
       'Ältere Prüfungen können archiviert werden (manuell oder automatisch) – sie bleiben als Nachweis erhalten.',
     ],
-    link: ['/berichte/werkzeuge', 'Zu den Berichten'],
+    link: ['/berichte', 'Zu den Berichten'],
   },
   {
     id: 'team',

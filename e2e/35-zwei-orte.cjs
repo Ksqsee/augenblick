@@ -186,7 +186,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     ['/gibt-es-nicht', '/objekte', {}],
   ];
   for (const [from, path, query, h1] of cases) {
-    await p.goto(BASE + from);
+    await p.goto(BASE + from, {waitUntil:'domcontentloaded'});
     const ok = await p.waitForURL((u) => urlIs(p, path, query), { timeout: 8000 }).then(
       () => true,
       () => false,
@@ -211,10 +211,9 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
 
   step('Berichtswerkzeuge außerhalb der Einstellungen');
   await p.goto(BASE + '/einstellungen/berichte');
-  await p.waitForURL(BASE + '/berichte/werkzeuge');
+  await p.waitForURL(BASE + '/wartung/berichte');
   await p.getByRole('heading', { name: 'Bericht erstellen', level: 1 }).waitFor();
   check(!(await p.getByRole('navigation', { name: 'Einstellungen' }).count()), 'Kein Einstellungsmenü in den Berichten');
-  check((await p.getByRole('navigation', { name: 'Orte' }).getByRole('link', { name: 'Berichte' }).getAttribute('aria-current')) === 'page', 'Berichte hervorgehoben');
   await p.getByRole('complementary').getByRole('button', { name: /Nordlicht|Krüger/ }).first().click();
   const menu = p.getByRole('menu', { name: 'Konto' });
   for (const n of ['Alle Elemente', 'Mängel und Aufgaben', 'Offline-Modus', 'Einstellungen', 'Abmelden']) check(await menu.getByRole('menuitem', { name: n }).isVisible(), `Konto-Menü: ${n}`);

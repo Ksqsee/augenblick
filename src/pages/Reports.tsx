@@ -233,7 +233,7 @@ function ReportBuilder() {
 
 /**
  * Monatsberichte (Autopilot monthly_report): je Objekt den Objektbericht erzeugen und archivieren – nur Admins ohne Einschränkung.
- * Der Vorschlag „Monatsberichte bereit“ verlinkt auf /berichte/werkzeuge?monatsbericht=1; dann startet die Erzeugung sofort.
+ * Der Vorschlag „Monatsberichte bereit“ verlinkt auf /wartung/berichte?monatsbericht=1; dann startet die Erzeugung sofort.
  */
 function MonthlyReportsRow() {
   const { data: me } = useMe();
@@ -504,7 +504,7 @@ export function ComplianceReport() {
   const od = overdue.data ?? [];
   const sn = soon.data ?? [];
   return (
-    <PrintFrame title="Compliance-Übersicht" back="/berichte/werkzeuge">
+    <PrintFrame title="Compliance-Übersicht" back="/wartung/berichte">
       <ReportHead title="Compliance-Übersicht" subtitle={`${rows.length} Objekte · ${total} Elemente`} />
       <table className="w-full border-collapse">
         <thead>
@@ -568,7 +568,7 @@ export function DefectReport() {
   if (error) return <ErrorBox error={error} />;
   const rows = data ?? [];
   return (
-    <PrintFrame title="Mängelbericht" back="/berichte/werkzeuge">
+    <PrintFrame title="Mängelbericht" back="/wartung/berichte">
       <ReportHead title="Mängelbericht" subtitle={`${rows.length} offene Mängel`} />
       {rows.length === 0 ? (
         <p>Keine offenen Mängel.</p>

@@ -26,7 +26,8 @@ export const MOVED: { from: string; to: string; query?: (q: URLSearchParams) => 
   },
   // „Prüfen“ als Ort entfällt: ausführliche Listen unter /pruefungen, Begehungen unter /begehungen
   { from: 'pruefen/begehungen', to: '/begehungen' },
-  { from: 'einstellungen/berichte', to: '/berichte/werkzeuge' },
+  { from: 'einstellungen/berichte', to: '/wartung/berichte' },
+  { from: 'berichte/werkzeuge', to: '/wartung/berichte' },
   // Verwaltung liegt unter Einstellungen
   { from: 'team', to: '/einstellungen/team' },
   { from: 'subunternehmer', to: '/einstellungen/subunternehmer' },
