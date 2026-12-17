@@ -44,7 +44,7 @@ const GUIDE: Topic[] = [
       'Durchgeführte Arbeiten antippen, allgemeine Fotos und Bemerkungen ergänzen.',
       'Die Gesamtbewertung wird aus den Befunden berechnet. Als Sachkundige/r kannst du sie abweichend festlegen, z. B. „Kritisch“ – mit Begründung, die im Protokoll erscheint.',
       'Unterschreiben und „Abschließen“. Ergebnis und nächster Termin werden automatisch berechnet, das Protokoll steht als PDF bereit.',
-      'Hat Claude Prüfungen für dich ausgefüllt, warten sie im Objekt unter Begehung → „Unterschreiben“: aufklappen, bei Bedarf bearbeiten oder zurückstellen, dann alle mit einem Tipp unterschreiben (gemerkte Unterschrift, beim ersten Mal einmal zeichnen).',
+      'Hat Claude Prüfungen für dich ausgefüllt, warten sie unter Berichte → Objekt wählen → Tagesübersicht → „Unterschreiben“: aufklappen, bei Bedarf bearbeiten oder zurückstellen, dann alle mit einem Tipp unterschreiben (gemerkte Unterschrift, beim ersten Mal einmal zeichnen).',
       'Der Entwurf wird laufend gespeichert – du kannst jederzeit unterbrechen und später weitermachen.',
     ],
   },
@@ -75,7 +75,7 @@ const GUIDE: Topic[] = [
     id: 'begehung',
     title: 'Brandschutzbegehung',
     steps: [
-      'Im Objekt „Begehung“ wählen, optional einen Bereich und die Nutzungsart festlegen – danach richtet sich der Fragenkatalog.',
+      'Unter Berichte das Objekt wählen und in der Tagesübersicht „Brandschutzbegehung starten“ wählen, optional einen Bereich und die Nutzungsart festlegen – danach richtet sich der Fragenkatalog.',
       'Abschnitte nacheinander abarbeiten; zu jeder Frage ist die Rechtsgrundlage angegeben.',
       'Feststellungen werden beim Abschluss zu Mängeln und lassen sich als Aufgaben weitergeben.',
       'Die nächste Begehung wird nach 12 Monaten fällig.',

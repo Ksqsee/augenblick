@@ -1,23 +1,14 @@
-// Reiter „Begehung“ des Objekts (Plan v8 Z). Oben der eine große Knopf „Begehung starten“ → „Tür eingeben“ für dieses
-// Objekt (components/inspect/Announce.tsx mit festem Objekt); alternativ der Rundgang in Laufreihenfolge. Darunter die
-// laufende bzw. letzte Begehung als Ergebnisliste – eine Begehung = alle Prüfungen des Objekts an einem Tag
-// (GET /properties/:id/walk, Logik in shared/walk.ts) – mit Zählern als Filter und Auswahl früherer Tage. Daneben die
-// Folgeschritte in fester Reihenfolge: Unterschreiben (n) → Sammelmappe → Angebotsliste. Brandschutzbegehungen
-// (Protokoll nach DGUV, früher Reiter „Begehungen“) als eigener Abschnitt darunter. Daten erst, wenn der Reiter offen ist.
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { BookCopy, CloudOff, Footprints, PenLine, Plus, ReceiptText } from 'lucide-react';
+import { BookCopy, Footprints, PenLine, Plus, ReceiptText } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { filterWalk, type WalkInspection, type WalkRow, type WalkStatus, walkResult } from '../../../shared/walk';
-import { api, type Asset, type PropertyDetail } from '../../api';
+import { api, type Asset, useMe, useProperty, type PropertyDetail } from '../../api';
 import { categoryLabel, defectsLabel, fmtDate, fmtDateTime, type Tone } from '../../format';
 import { StartWalkthrough } from '../../pages/Walkthroughs';
-
-import { AnnounceCard } from '../inspect/Announce';
 import { MappeDialog } from '../Mappe';
-import { useOnline } from '../../offline';
-import { Button, ButtonLink, Empty, ErrorBox, List, ListRow, Notice, ResultBadge, Section, Select, SkeletonList, StatusDot, StatusText, Surface, toneText } from '../ui';
+import { Button, Empty, ErrorBox, List, ListRow, ResultBadge, Section, Select, SkeletonList, StatusDot, StatusText, Surface, toneText } from '../ui';
 
 export interface PropertyWalk {
   date: string;
@@ -48,11 +39,19 @@ type Filter = (typeof FILTERS)[number];
 const n2 = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const dayLabel = (d: string, today: string) => {
   const [y, m, dd] = d.split('-').map(Number) as [number, number, number];
-  const text = new Date(y, m - 1, dd).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const text = new Date(y, m - 1, dd).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   return d === today ? `Heute, ${text}` : text;
 };
 
-export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: boolean }) {
+export function DailyReport({ id }: { id: string }) {
+  const { data: p, error, refetch } = useProperty(id);
+  const { data: me } = useMe();
+  if (error) return <ErrorBox error={error} onRetry={() => refetch()} />;
+  if (!p) return <SkeletonList rows={3} />;
+  return <DayResults p={p} canInspect={!!me && me.user.role !== 'viewer'} />;
+}
+
+function DayResults({ p, canInspect }: { p: PropertyDetail; canInspect: boolean }) {
   const [params, setParams] = useSearchParams();
   const tag = params.get('tag');
   const walk = usePropertyWalk(p.id, tag);
@@ -67,36 +66,18 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
     );
   const filter = (FILTERS as readonly string[]).includes(params.get('zeige') ?? '') ? (params.get('zeige') as Filter) : 'all';
   const [walkStart, setWalkStart] = useState(false);
-  const online = useOnline();
-  const offlineUrl = `/offline?objekt=${encodeURIComponent(p.id)}${online ? '' : '&ansage=weiter'}`;
   const w = walk.data;
   return (
     <>
       {walkStart && <StartWalkthrough propertyId={p.id} onClose={() => setWalkStart(false)} />}
       <Surface data-detail-surface>
-        {canInspect && !online && (
-          // ohne Netz: Ergebnisliste und Folgeschritte brauchen den Server – angesagt wird auf dem Gerät weiter
-          <Section aria-label="Ohne Netz">
-            <Notice tone="warn" icon={<CloudOff />} title="Kein Netz">
-              <span className="flex flex-col items-start gap-3">
-                Manuell prüfen. Deine Ergebnisse bleiben auf dem Gerät und werden übertragen, sobald du wieder Netz hast.
-                <ButtonLink to={offlineUrl} size="sm" variant="secondary">
-                  Ohne Netz weiterarbeiten
-                </ButtonLink>
-              </span>
-            </Notice>
-          </Section>
-        )}
-        {canInspect && online && p.buildings.length>0 && (
-          <AnnounceCard propertyId={p.id} title="Tür über Nummer erfassen" autoFocus={!tag} />
-        )}
-        {walk.isLoading && !online ? null : walk.isLoading ? (
+        {walk.isLoading ? (
           <Section>
             <SkeletonList rows={5} className="shadow-none" />
           </Section>
         ) : walk.error || !w ? (
           <Section>
-            <ErrorBox error={walk.error ?? new Error('Begehung nicht verfügbar')} onRetry={() => walk.refetch()} />
+            <ErrorBox error={walk.error ?? new Error('Tagesübersicht nicht verfügbar')} onRetry={() => walk.refetch()} />
           </Section>
         ) : (
           <Results p={p} w={w} filter={filter} canInspect={canInspect} onFilter={(f) => set({ zeige: f === 'all' ? null : f })} onDay={(d) => set({ tag: d === w.days[0]?.date ? null : d, zeige: null, start: null, ansage: null })} />
@@ -128,15 +109,16 @@ function Results({
   const days = w.days.some((d) => d.date === w.date) ? w.days : [{ date: w.date, count: 0 }, ...w.days];
   const [yy, mm, dd] = w.date.split('-');
   // Folgeschritte erst, wenn es im Objekt schon eine Begehung gibt oder etwas auf die Unterschrift wartet
-  const steps = w.days.length > 0 || w.pending > 0;
-  const title = r.done === 0 && !w.days.length ? 'Noch keine Begehung' : isToday ? 'Begehung heute' : `Begehung vom ${dd}.${mm}.${yy}`;
+  const steps = w.days.length > 0 || w.pending > 0 || !!p.openDefects;
+  const title = r.done === 0 && !w.days.length ? 'Noch keine Prüfungen' : isToday ? 'Prüfungen heute' : `Prüfungen vom ${dd}.${mm}.${yy}`;
   return (
     <Section
-      aria-label="Ergebnis der Begehung"
+      className="daily-results"
+      aria-label="Ergebnis der Wartung"
       title={title}
       action={
         days.length > 1 || !isToday ? (
-          <Select aria-label="Tag der Begehung" value={w.date} onChange={(e) => onDay(e.target.value)} className="!h-8 !w-auto max-w-48 !py-0 text-meta">
+          <Select aria-label="Tag der Wartung" value={w.date} onChange={(e) => onDay(e.target.value)} className="!w-auto max-w-full text-meta">
             {days.map((d) => (
               <option key={d.date} value={d.date}>
                 {dayLabel(d.date, w.today)}
@@ -151,7 +133,7 @@ function Results({
       <div
         className={clsx(
           'grid grid-cols-1 gap-x-10 gap-y-4 [grid-template-areas:"c"_"s"_"l"]',
-          steps && 'lg:grid-cols-[minmax(0,1fr)_16rem] lg:[grid-template-areas:"c_s"_"l_s"]',
+          steps && 'xl:grid-cols-[minmax(0,1fr)_16rem] xl:[grid-template-areas:"c_s"_"l_s"]',
         )}
       >
         <div className="min-w-0 [grid-area:c]">
@@ -165,12 +147,12 @@ function Results({
             </p>
           )}
           {!p.assets.length ? (
-            <Empty compact title="Noch keine Elemente" text={canInspect ? 'Angesagte Türen werden gleich angelegt – oder erfasse die Elemente vorab.' : undefined} />
+            <Empty compact title="Noch keine Elemente" text={canInspect ? 'Lege zuerst Elemente im Objekt an.' : undefined} />
           ) : shown.length === 0 ? (
             <p className="py-4 text-body text-ink-2">Keine Elemente mit diesem Stand.</p>
           ) : (
             <div className="-mx-(--row-px) mt-2">
-              <List plain aria-label="Elemente der Begehung">
+              <List plain aria-label="Elemente der Wartung">
                 {shown.map((row) => (
                   <ResultRow key={row.asset.id} row={row} pid={p.id} />
                 ))}
@@ -194,7 +176,7 @@ function Counters({ r, filter, onFilter }: { r: ReturnType<typeof walkResult>; f
     { key: 'open', label: STATUS.open.filter, n: r.counts.open },
   ];
   return (
-    <div role="group" aria-label="Stand der Begehung" className="-ml-2.5 flex flex-wrap gap-x-1">
+    <div role="group" aria-label="Stand der Wartung" className="-ml-2.5 flex flex-wrap gap-x-1">
       {items
         .filter((x) => x.key === 'all' || x.key === 'open' || x.n > 0 || x.key === filter)
         .map((x) => (
@@ -293,7 +275,7 @@ function NextSteps({ p, w, r }: { p: PropertyDetail; w: PropertyWalk; r: ReturnT
   // der nächste sinnvolle Schritt ist hervorgehoben
   const next = steps.find((s) => s.active)?.key;
   return (
-    <nav aria-label="Nach der Begehung" className="min-w-0 [grid-area:s]">
+    <nav aria-label="Nach der Wartung" className="min-w-0 [grid-area:s]">
       {mappe && <MappeDialog propertyId={p.id} day={w.date} onClose={() => setMappe(false)} />}
       <h3 className="mb-1 text-meta font-medium text-ink-3">Danach</h3>
       <ol className="flex flex-col border-t border-line">
@@ -339,7 +321,7 @@ function FireWalks({ p, canInspect, onStart }: { p: PropertyDetail; canInspect: 
     <Section
       id="brandschutzbegehungen"
       aria-label="Brandschutzbegehungen"
-      title="Brandschutzbegehungen"
+      title="Brandschutz"
       count={p.walkthroughs.length || undefined}
       flush
       action={

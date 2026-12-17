@@ -66,7 +66,7 @@ export function OffenMoved() {
 
 /**
  * /pruefen: mit ?tab= → ausführliche Liste /pruefungen?tab=…; sonst ins zuletzt geöffnete Objekt (ohne: das
- * dringendste), Reiter Begehung – ?ansage=weiter (Rückweg nach einer angesagten Tür) geht mit. Ohne Objekt: Objektliste.
+ * dringendste), Übersicht – ?ansage=weiter (Rückweg nach einer angesagten Tür) geht mit. Ohne Objekt: Objektliste.
  * Kennt der Browser ein zuletzt geöffnetes Objekt, wird nichts geladen (auch ohne Netz).
  */
 export function PruefenMoved() {
@@ -78,7 +78,7 @@ export function PruefenMoved() {
   if (q.get('tab')) return <Navigate to={withQuery('/pruefungen', q, loc.hash)} replace />;
   const target = (id: string) => {
     const n = new URLSearchParams(q);
-    n.set('tab', 'begehung');
+    n.set('tab', 'uebersicht');
     return withQuery(`/objekte/${id}`, n, loc.hash);
   };
   if (remembered) return <Navigate to={target(remembered)} replace />;

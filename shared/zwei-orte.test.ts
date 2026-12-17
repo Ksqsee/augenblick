@@ -89,9 +89,9 @@ describe('Kalender: Bündelung je Objekt und Tag', () => {
     );
     const sorted = sortEvents(ev);
     expect(sorted.map((e) => [e.date, e.title, e.count, e.link])).toEqual([
-      ['2026-12-03', 'Hotel X: 72 Türen fällig', 72, '/objekte/h?tab=begehung'],
-      ['2026-12-03', 'Schule: 2 Prüfungen fällig', 2, '/objekte/s?tab=begehung'],
-      ['2026-12-05', 'Hotel X: 1 Tür fällig', 1, '/objekte/h?tab=begehung'],
+      ['2026-12-03', 'Hotel X: 72 Türen fällig', 72, '/objekte/h?tab=uebersicht'],
+      ['2026-12-03', 'Schule: 2 Prüfungen fällig', 2, '/objekte/s?tab=uebersicht'],
+      ['2026-12-05', 'Hotel X: 1 Tür fällig', 1, '/objekte/h?tab=uebersicht'],
     ]);
     expect(ev.every((e) => !e.overdue)).toBe(true);
   });

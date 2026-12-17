@@ -213,7 +213,7 @@ export function FloorPlanUpload({ buildings, initialBuilding, onClose }: { initi
           <Field label="Bezeichnung">
             {(id) => <Input id={id} required value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Erdgeschoss" />}
           </Field>
-          <Field label="Ebene" hint="0 = EG">
+          <Field label="Etage" hint="−1 = UG, 0 = EG, 1 = 1. OG">
             {(id) => <Input id={id} type="number" inputMode="numeric" value={level} onChange={(e) => setLevel(Number(e.target.value))} />}
           </Field>
         </div>
@@ -232,7 +232,12 @@ const LEGEND: [Tone, string][] = [
   ['ok', 'Aktuell'],
 ];
 
+function floorName(level: number) {
+  return level === 0 ? 'EG' : level > 0 ? level + '. OG' : -level + '. UG';
+}
+
 export function FloorPlanPage() {
+  const [editing, setEditing] = useState(false);
   const { id = '' } = useParams();
   const { data: plan, isLoading, error, refetch } = useFloorPlan(id);
   const { data: me } = useMe();
@@ -247,6 +252,13 @@ export function FloorPlanPage() {
   const canEdit = me?.user.role !== 'viewer';
   const isAdmin = !!me && ['owner', 'admin'].includes(me.user.role);
 
+  const update = useAction(
+    (body: { name: string; level: number }) => api('/floor-plans/' + id, { method: 'PATCH', body }),
+    () => {
+      setEditing(false);
+      toast('Grundriss aktualisiert');
+    },
+  );
   const place = useAction(
     (v: { assetId: string; x: number | null; y: number | null }) =>
       api(`/assets/${v.assetId}/marker`, { method: 'PUT', body: { floorPlanId: v.x == null ? null : id, x: v.x, y: v.y } }),
@@ -281,18 +293,40 @@ export function FloorPlanPage() {
   return (
     <>
       {confirmEl}
+      {editing && (
+        <Modal title="Etage ändern" onClose={() => setEditing(false)}>
+          <form className="grid gap-4" onSubmit={event => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            update.mutate({ name: String(data.get('name')).trim(), level: Number(data.get('level')) });
+          }}>
+            <Field label="Bezeichnung">
+              {field => <Input id={field} name="name" required maxLength={120} defaultValue={plan.name} />}
+            </Field>
+            <Field label="Etage" hint="−1 = UG, 0 = EG, 1 = 1. OG">
+              {field => <Input id={field} name="level" type="number" min={-10} max={200} required defaultValue={plan.level} />}
+            </Field>
+            {update.error && <ErrorBox error={update.error} />}
+            <Button type="submit" loading={update.isPending}>Speichern</Button>
+          </form>
+        </Modal>
+      )}
       <PageHeader
         breadcrumbs={[
           { label: plan.propertyName, to: `/objekte/${plan.propertyId}` },
           { label: 'Grundrisse', to: `/objekte/${plan.propertyId}?tab=grundrisse` },
         ]}
         title={plan.name}
-        subtitle={`${plan.buildingName} · ${onPlan.length} ${onPlan.length === 1 ? 'Element' : 'Elemente'} platziert${unplaced.length ? ` · ${unplaced.length} offen` : ''}`}
+        subtitle={`${plan.buildingName} · ${floorName(plan.level)} · ${onPlan.length} ${onPlan.length === 1 ? 'Element' : 'Elemente'} platziert${unplaced.length ? ` · ${unplaced.length} offen` : ''}`}
         actions={
           isAdmin && (
             <Menu
               label="Weitere Aktionen zum Grundriss"
               items={[
+                {
+                  label: 'Etage ändern',
+                  onClick: () => { update.reset(); setEditing(true); },
+                },
                 {
                   label: 'Grundriss löschen',
                   icon: <Trash2 />,
@@ -329,7 +363,7 @@ export function FloorPlanPage() {
                 s.id === plan.id ? 'border-line-strong bg-selected text-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
               )}
             >
-              {s.name}
+              {floorName(s.level)} · {s.name}
             </Link>
           ))}
         </nav>

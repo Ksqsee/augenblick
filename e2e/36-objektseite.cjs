@@ -1,4 +1,4 @@
-// E2E 36-objektseite (Plan v8, Paket Z): die Objektseite mit vier Reitern – Übersicht · Elemente · Begehung · Mängel.
+// E2E 36-objektseite (Plan v8, Paket Z): die Objektseite mit drei Reitern – Übersicht · Elemente · Mängel.
 // Frischer Workspace. Objekt anlegen (API) → Übersicht mit Stammdaten, Grundriss (hochgeladen in der Übersicht) und Datei
 // (Objektbericht → „Abgelegte Dateien“) → Elemente (Tabelle, Filter) → Begehung starten → zwei Türen ansagen (eine mit
 // Mangel) → Ergebnisliste: bestanden / mit Mangel / offen mit richtigen Zählern, Filter → Unterschreiben aus dem Objekt
@@ -136,7 +136,7 @@ const record = {};
   await d.getByRole('tab',{name:'Übersicht'}).waitFor();
   step('Übersicht (1360 px): Stammdaten, Prüfstatus, Grundriss hochladen, Datei ablegen');
   check((await d.getByRole('tab', { selected: true }).innerText()).startsWith('Übersicht'), 'Standard-Reiter Übersicht');
-  check((await d.getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '')).join('|') === 'Übersicht|Elemente|Begehung|Mängel', 'vier Reiter in fester Reihenfolge');
+  check((await d.getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '')).join('|') === 'Übersicht|Elemente|Mängel', 'drei Reiter in fester Reihenfolge');
   const facts = d.getByRole('region', { name: 'Stammdaten' });
   check(/Lindenallee 4/.test(await facts.innerText()) && /Frau Brandt/.test(await facts.innerText()) && /Schlüssel an der Pforte/.test(await facts.innerText()), 'Stammdaten: Adresse, Ansprechperson, Zugang');
   const status = d.getByRole('region', { name: 'Prüfstatus' });
@@ -157,6 +157,27 @@ const record = {};
   await d.goto(BASE + `/objekte/${prop.id}?tab=uebersicht`);
   await d.getByRole('region', { name: 'Grundrisse' }).getByRole('link', { name: /Erdgeschoss/ }).waitFor();
   check(await d.getByRole('region', { name: 'Grundrisse' }).locator('img[alt="Erdgeschoss"]').isVisible(), 'Grundriss in der Übersicht');
+  const floors = d.getByRole('region', {name:'Grundrisse'});
+  await floors.getByRole('button', {name:'Grundriss hochladen'}).click();
+  await d.getByRole('dialog').locator('input[type=file]').setInputFiles(OUT + 'plan.png');
+  await d.getByLabel('Bezeichnung').fill('Station Nord');
+  await d.getByRole('spinbutton',{name:/Etage/}).fill('-1');
+  await d.getByRole('button', { name: 'Hochladen', exact: true }).click();
+  await d.waitForURL(/\/grundrisse\//);
+  await d.getByRole('button',{name:'Weitere Aktionen zum Grundriss'}).click();
+  await d.getByRole('menuitem',{name:'Etage ändern'}).click();
+  await d.getByRole('spinbutton',{name:/Etage/}).fill('1');
+  await d.getByRole('dialog').getByRole('button',{name:'Speichern'}).click();
+  await d.getByRole('dialog').waitFor({state:'hidden'});
+  await d.goto(BASE + '/objekte/'+prop.id+'?tab=uebersicht');
+  await floors.getByRole('heading',{name:'1. Obergeschoss'}).waitFor();
+  await floors.getByRole('heading',{name:'Erdgeschoss'}).waitFor();
+  check(await floors.locator('img').count()===2,'Zwei Etagen mit Vorschau');
+  for(const img of await floors.locator('img').all()){
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate(el=>el.decode());
+  }
+  await floors.locator('.floor-stack').evaluate(el=>el.scrollTop=0);
   await d.evaluate(()=>window.scrollTo(0,0)); await d.waitForTimeout(300);await d.screenshot({path:OUT+'desktop-objekt.png'});
   // Datei: Objektbericht erzeugen → im Archiv des Objekts
   const files = d.getByRole('region', { name: 'Dateien' });
@@ -218,8 +239,8 @@ const record = {};
   await m.waitForURL(u => u.pathname === '/objekte/'+prop.id);
   await m.getByRole('link',{name:'Objektdetails und Pläne'}).click();
   // Weg 1: Hauptaktion der Übersicht
-  await tap(m.getByRole('tab', { name: /^Begehung/ }));
-  await m.waitForURL(/tab=begehung/);
+  await tap(m.getByRole('button', { name: 'Türnummer eingeben' }));
+  await m.waitForURL(/ansage=weiter/);
   const card = m.getByRole('region', { name: 'Tür eingeben' });
   const field = card.getByRole('textbox', { name: 'Eingabe' });
   await field.waitFor();
@@ -236,7 +257,7 @@ const record = {};
   check(taps <= 2 && inputs === 1, `Öffnen → erste Tür über den Kopf: ${taps} Tipps, ${inputs} Eingabe`);
   await tap(m.getByRole('button', { name: 'Alles in Ordnung', exact: true }));
   await tap(m.getByRole('button', { name: 'Bereit · nächste Tür' }));
-  await m.waitForURL((u) => u.pathname === `/objekte/${prop.id}` && u.searchParams.get('tab') === 'begehung' && u.searchParams.get('ansage') === 'weiter');
+  await m.waitForURL((u) => u.pathname === `/objekte/${prop.id}` && u.searchParams.get('tab') === 'uebersicht' && u.searchParams.get('ansage') === 'weiter');
   await field.waitFor();
   check(await field.evaluate((e) => document.activeElement === e), 'zurück im Objekt, Eingabefeld hat den Fokus');
 
@@ -248,15 +269,16 @@ const record = {};
   check((await m.getByRole('textbox',{name:'Befund',exact:true}).inputValue()) === 'Obentürschließer defekt', 'Befund aus der Eingabe vorbelegt');
   await m.getByRole('button', { name: 'Alles andere in Ordnung' }).click();
   await m.getByRole('button', { name: 'Bereit · nächste Tür' }).click();
-  await m.waitForURL(/tab=begehung.*ansage=weiter/);
+  await m.waitForURL(/tab=uebersicht.*ansage=weiter/);
+  await m.getByRole('link', {name:'Tagesübersicht',exact:true}).click();
 
   step('Ergebnisliste: bestanden 1 · mit Mangel 1 · offen 1');
-  const res = m.getByRole('region', { name: 'Ergebnis der Begehung' });
-  await res.getByRole('heading', { name: 'Begehung heute' }).waitFor();
+  const res = m.getByRole('region', { name: 'Ergebnis der Wartung' });
+  await res.getByRole('heading', { name: 'Prüfungen heute' }).waitFor();
   const count = async (k) => (await res.locator(`[data-count=${k}]`).innerText()).replace(/\D+/g, ' ').trim().split(' ').pop();
   await m.waitForFunction(() => document.querySelector('[data-count=defects]'), null, { timeout: 8000 });
   check((await count('ok')) === '1' && (await count('defects')) === '1' && (await count('open')) === '1' && (await count('all')) === '3', `Zähler (ok ${await count('ok')}, Mangel ${await count('defects')}, offen ${await count('open')}, alle ${await count('all')})`);
-  const rows = res.getByRole('list', { name: 'Elemente der Begehung' }).getByRole('listitem');
+  const rows = res.getByRole('list', { name: 'Elemente der Wartung' }).getByRole('listitem');
   check((await rows.count()) === 3, 'drei Zeilen');
   const rowText = await rows.allInnerTexts();
   check(/bestanden/.test(rowText[0]) && /wartet auf Unterschrift/.test(rowText[0]), `Tür 101 bestanden, wartet auf Unterschrift (${rowText[0].replace(/\s+/g, ' ')})`);
@@ -266,11 +288,11 @@ const record = {};
   await m.waitForURL(/zeige=defects/);
   check((await rows.count()) === 1, 'Filter „Mit Mangel“: eine Zeile');
   await res.locator('[data-count=defects]').click();
-  const steps = m.getByRole('navigation', { name: 'Nach der Begehung' });
+  const steps = m.getByRole('navigation', { name: 'Nach der Wartung' });
   check((await steps.locator('[data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')))).join('>') === 'sign>mappe>offer', 'Folgeschritte in fester Reihenfolge');
   check((await steps.locator('[data-step=sign]').innerText()).includes('Unterschreiben (2)'), 'Unterschreiben (2)');
   check((await steps.locator('[data-step=mappe]').getAttribute('data-active')) === null, 'Sammelmappe erst nach dem Unterschreiben');
-  await m.getByRole('textbox', { name: 'Eingabe' }).evaluate((e) => e.blur());
+
   await noOverflow(m, '(Begehung 390)');
   await shot(m, 'm-objekt-begehung');
 
@@ -290,8 +312,8 @@ const record = {};
   await m.getByText('2 Prüfungen unterschrieben').waitFor();
   const ready = (await api('/inspections?status=ready')).json;
   check(ready.length === 1 && ready[0].id === oi.id, 'fremde Prüfung wartet weiter');
-  await m.getByRole('region', { name: 'Nacharbeit' }).or(m.getByLabel('Nacharbeit')).first().getByRole('link', { name: 'Zur Begehung' }).click();
-  await m.waitForURL(/tab=begehung/);
+  await m.getByRole('region', { name: 'Nacharbeit' }).or(m.getByLabel('Nacharbeit')).first().getByRole('link', { name: 'Zur Tagesübersicht' }).click();
+  await m.waitForURL(/tagansicht=1/);
 
   step('Sammelmappe des Tages, dann Angebotsliste');
   await m.waitForFunction(() => document.querySelector('[data-step=mappe][data-active]'), null, { timeout: 8000 });
@@ -311,7 +333,7 @@ const record = {};
   await m.locator('[data-offer-net]').waitFor();
   await noOverflow(m, '(Angebotsliste 390)');
 
-  step('Reiter Mängel: der Mangel der Begehung; Erledigtes einklappbar');
+  step('Reiter Mängel: der Mangel der Wartung; Erledigtes einklappbar');
   const defects = (await api('/defects?status=open')).json.filter((x) => x.propertyId === prop.id);
   check(defects.length === 1, `ein offener Mangel im Objekt (${defects.length})`);
   await m.getByRole('tab', { name: /^Offen/ }).click();
@@ -338,7 +360,7 @@ const record = {};
   await m.getByRole('heading', { name: 'Kita Sonnenschein (Test)' }).waitFor();
   taps = 0;
   inputs = 0;
-  await tap(m.getByRole('tab', { name: /^Begehung/ }));
+  await tap(m.getByRole('button', { name: 'Türnummer eingeben' }));
   check(await m.getByRole('link',{name:'Wartung starten'}).count()===1,'Ein Wartungseinstieg auch im Reiter');
   await noOverflow(m, '(Begehung vor dem Start 390)');
   await shot(m, 'm-objekt-begehung-start');
@@ -353,22 +375,22 @@ const record = {};
   step('Alte Reiter-Schlüssel leiten um');
   for (const [old, want] of [
     ['grundrisse', (u) => u.searchParams.get('tab')==='uebersicht'],
-    ['begehungen', (u) => u.searchParams.get('tab') === 'begehung'],
+    ['begehungen', (u) => u.pathname === '/berichte' && u.searchParams.get('objekt') === prop.id],
     ['angebot', (u) => u.searchParams.get('tab') === 'maengel' && u.searchParams.get('ansicht') === 'angebot'],
   ]) {
     await d.goto(BASE + `/objekte/${prop.id}?tab=${old}`);
     await d.waitForURL(want, { timeout: 5000 }).catch(() => {});
     check(want(new URL(d.url())), `?tab=${old} → ${new URL(d.url()).search || '(Übersicht)'}`);
   }
-  await d.getByRole('tab', { name: /^Begehung/ }).click();
+  await d.goto(BASE + '/berichte?objekt='+prop.id+'&tagansicht=1');
   await d.getByRole('region', { name: 'Brandschutzbegehungen' }).waitFor();
   check(true, 'Brandschutzbegehungen als eigener Abschnitt');
 
   step('Desktop 1360 px: Begehung und Mängel');
   await d.goto(BASE + `/objekte/${prop.id}?tab=begehung`);
-  await d.getByRole('region', { name: 'Ergebnis der Begehung' }).getByRole('heading', { name: 'Begehung heute' }).waitFor();
-  const days = await d.getByLabel('Tag der Begehung').count();
-  check(days === 0 || (await d.getByLabel('Tag der Begehung').inputValue()) !== '', 'Tagesauswahl, falls mehrere Tage');
+  await d.getByRole('region', { name: 'Ergebnis der Wartung' }).getByRole('heading', { name: 'Prüfungen heute' }).waitFor();
+  const days = await d.getByLabel('Tag der Wartung').count();
+  check(days === 0 || (await d.getByLabel('Tag der Wartung').inputValue()) !== '', 'Tagesauswahl, falls mehrere Tage');
   await noOverflow(d, '(Begehung 1360)');
   await shot(d, 'd-objekt-begehung');
   await d.goto(BASE + `/objekte/${prop.id}?tab=maengel`);
@@ -435,19 +457,19 @@ const record = {};
   const p3 = (await api('/properties', { data: { name: 'Sporthalle Nord (Test)', address: 'Sportweg 9', withBuilding: true } })).json;
   const b3 = (await api(`/properties/${p3.id}`)).json.buildings[0].id;
   for (const n of [1, 2, 3, 4]) await api('/assets', { data: { buildingId: b3, category: 'fire_door', number: n, location: `Halle ${n}`, attributes: defaults } });
-  await d.goto(BASE + `/objekte/${p3.id}?tab=begehung`);
+  await d.goto(BASE + `/objekte/${p3.id}?tab=uebersicht`);
   await d.getByRole('link', { name: 'Wartung starten', exact: true }).waitFor();
   await shot(d, 'd-objekt-begehung-start');
 
-  step('Ein früherer Tag ist wählbar (Begehung vom …)');
+  step('Ein früherer Tag ist wählbar (Prüfungen vom …)');
   const walk = (await api(`/properties/${prop.id}/walk`)).json;
   check(walk.days.length === 1 && walk.inspections.length === 2 && walk.pending === 0, `Endpunkt: 1 Tag, 2 Prüfungen, nichts wartet (${JSON.stringify({ d: walk.days, n: walk.inspections.length, p: walk.pending })})`);
   const past = (await api(`/properties/${prop.id}/walk?date=2020-01-01`)).json;
   check(past.date === '2020-01-01' && past.inspections.length === 0, 'früherer Tag ohne Prüfungen');
   check((await api(`/properties/${prop.id}/walk?date=2020-13-01`)).status === 400, 'ungültiger Tag → 400');
   await d.goto(BASE + `/objekte/${prop.id}?tab=begehung&tag=2020-01-01`);
-  await d.getByRole('heading', { name: 'Begehung vom 01.01.2020' }).waitFor();
-  check((await d.getByLabel('Tag der Begehung').inputValue()) === '2020-01-01', 'Auswahl zeigt den gewählten Tag');
+  await d.getByRole('heading', { name: 'Prüfungen vom 01.01.2020' }).waitFor();
+  check((await d.getByLabel('Tag der Wartung').inputValue()) === '2020-01-01', 'Auswahl zeigt den gewählten Tag');
 
   console.log('  Festgehalten:', JSON.stringify(record));
   fs.writeFileSync(OUT + 'zaehlung.json', JSON.stringify(record, null, 2));

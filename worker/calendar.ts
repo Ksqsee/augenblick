@@ -137,7 +137,7 @@ calendarPublic.get('/calendar/:file', async (c) => {
     );
   }
   for (const w of walks.results as { id: string; name: string; due: number }[]) {
-    lines.push(...event(`walk-${w.id}`, w.due < n ? today : ymd(w.due, tz), `${w.due < n ? 'Überfällig' : 'Fällig'}: Begehung ${w.name}`, `Brandschutzbegehung ${w.name}`, `${origin}/objekte/${w.id}?tab=begehung`, n));
+    lines.push(...event(`walk-${w.id}`, w.due < n ? today : ymd(w.due, tz), `${w.due < n ? 'Überfällig' : 'Fällig'}: Begehung ${w.name}`, `Brandschutzbegehung ${w.name}`, `${origin}/berichte?objekt=${w.id}&tagansicht=1`, n));
   }
   for (const t of tasks.results as { id: string; title: string; due: number; priority: string }[]) {
     lines.push(...event(`task-${t.id}`, ymd(t.due, tz), `Aufgabe: ${t.title}`, `Priorität ${t.priority === 'high' ? 'hoch' : t.priority === 'low' ? 'niedrig' : 'mittel'}`, `${origin}/maengel?art=aufgaben&aufgabe=${t.id}`, n));
@@ -232,7 +232,7 @@ calendarEvents.get('/calendar/events', async (c) => {
     const date = dayKey(w.due, tz);
     const overdue = date < today;
     if (!overdue && !inRange(date)) continue;
-    events.push({ date, kind: 'round', title: `${w.name}: Brandschutzbegehung ${overdue ? 'überfällig' : 'fällig'}`, propertyId: w.id, propertyName: w.name, link: `/objekte/${w.id}?tab=begehung`, ...(overdue ? { overdue } : {}) });
+    events.push({ date, kind: 'round', title: `${w.name}: Brandschutzbegehung ${overdue ? 'überfällig' : 'fällig'}`, propertyId: w.id, propertyName: w.name, link: `/berichte?objekt=${w.id}&tagansicht=1`, ...(overdue ? { overdue } : {}) });
   }
   type TaskRow = { id: string; title: string; kind: string; due: number; defectId: string | null; defectTitle: string | null; propertyId: string | null; propertyName: string | null };
   for (const t of tasks.results as TaskRow[]) {
@@ -244,7 +244,7 @@ calendarEvents.get('/calendar/events', async (c) => {
     const loose = `/maengel?art=aufgaben&aufgabe=${t.id}`;
     if (t.defectId)
       events.push({ ...base, kind: 'defect', title: `Mangel: ${t.defectTitle ?? t.title}`, link: t.propertyId ? `/objekte/${t.propertyId}?tab=maengel&mangel=${t.defectId}` : loose });
-    else if (t.kind === 'inspection') events.push({ ...base, kind: 'round', title: t.title, link: t.propertyId ? `/objekte/${t.propertyId}?tab=begehung` : loose });
+    else if (t.kind === 'inspection') events.push({ ...base, kind: 'round', title: t.title, link: t.propertyId ? `/objekte/${t.propertyId}?tab=uebersicht` : loose });
     else events.push({ ...base, kind: 'task', title: t.title, link: t.propertyId ? `/objekte/${t.propertyId}?tab=maengel&aufgabe=${t.id}` : loose });
   }
   for (const a of approvals.results as { id: string | null; manufacturer: string; model: string; until: string }[]) {

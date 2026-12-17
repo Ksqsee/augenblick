@@ -4,7 +4,7 @@
 // Kalender, kein horizontaler Überlauf. Weiterleitungen aller alten Adressen samt Query. Kalender: Monat, Liste,
 // Bündelung je Objekt und Tag, Sprung ins Objekt, Überfällig-Block, Aufgabe ohne Objekt, Zulassung und Nachweis.
 // Leerer Workspace → Ein-Feld-Einstieg. Zählt die API-Aufrufe beim Start von Objektliste und Kalender.
-// Die Reiter der Objektseite (?tab=begehung|maengel) baut Paket Z – hier wird nur die Ziel-Adresse geprüft.
+// Die Reiter der Objektseite (?tab=uebersicht|maengel) baut Paket Z – hier wird nur die Ziel-Adresse geprüft.
 // Bilder für docs/design/v3/v8 entstehen in e2e/.out/35-zwei-orte. Nur lokal.
 const { chromium } = require('playwright');
 if (!process.env.DEMO_PASSWORD) throw new Error('DEMO_PASSWORD fehlt');
@@ -162,8 +162,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   const withDefects = props2.filter((x) => x.openDefects > 0);
   const cases = [
     ['/', '/objekte', {}],
-    ['/pruefen', `/objekte/${target.id}`, { tab: 'begehung' }],
-    ['/pruefen?ansage=weiter', `/objekte/${target.id}`, { tab: 'begehung', ansage: 'weiter' }],
+    ['/pruefen', `/objekte/${target.id}`, { tab: 'uebersicht' }],
+    ['/pruefen?ansage=weiter', `/objekte/${target.id}`, { tab: 'uebersicht', ansage: 'weiter' }],
     ['/pruefen?tab=done&pruefart=main', '/pruefungen', { tab: 'done', pruefart: 'main' }, 'Prüfungen'],
     ['/pruefungen?tab=overdue', '/pruefungen', { tab: 'overdue' }, 'Prüfungen'],
     ['/pruefen/begehungen', '/begehungen', {}, 'Begehungen'],
@@ -245,8 +245,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   // Bündelung: je Objekt und Tag höchstens ein Eintrag „fällig“, Überfälliges je Objekt einer
   const dueKeys = evs.filter((e) => e.kind === 'due').map((e) => `${e.propertyId}|${e.overdue ? 'ü' : e.date}`);
   check(new Set(dueKeys).size === dueKeys.length, `fällige Prüfungen je Objekt und Tag gebündelt (${dueKeys.length})`);
-  const badDue = evs.filter((e) => e.kind === 'due').filter((e) => !(e.count >= 1 && /: \d+ (Tür|Türen|Prüfung|Prüfungen) (fällig|überfällig)$/.test(e.title) && e.link === `/objekte/${e.propertyId}?tab=begehung`));
-  check(!badDue.length, `Titel „Objekt: n Türen fällig“, Link auf Begehung (${JSON.stringify(badDue[0])})`);
+  const badDue = evs.filter((e) => e.kind === 'due').filter((e) => !(e.count >= 1 && /: \d+ (Tür|Türen|Prüfung|Prüfungen) (fällig|überfällig)$/.test(e.title) && e.link === `/objekte/${e.propertyId}?tab=uebersicht`));
+  check(!badDue.length, `Titel „Objekt: n Türen fällig“, Link auf Übersicht (${JSON.stringify(badDue[0])})`);
   const dash = (await api('/dashboard')).json;
   const overdueSum = evs.filter((e) => e.kind === 'due' && e.overdue).reduce((s, e) => s + e.count, 0);
   check(overdueSum === dash.counts.overdue, `Überfällig zusammen ${overdueSum} = überfällige Elemente ${dash.counts.overdue}`);
@@ -344,12 +344,12 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await p.getByRole('dialog').getByText('E2E Feuerlöscher verstellt').first().waitFor();
   check(true, 'Mangel im Reiter Mängel geöffnet');
   await p.keyboard.press('Escape');
-  // Begehungs-Einträge (fällig) öffnen den Reiter Begehung
+  // Begehungs-Einträge (fällig) öffnen die Wartung
   const dueEv = evs.find((e) => e.kind === 'due' && e.propertyId);
   await p.goto(BASE + dueEv.link);
-  await p.getByRole('tab', { name: /^Begehung/, selected: true }).waitFor();
-  await p.getByRole('region', { name: 'Ergebnis der Begehung' }).waitFor();
-  check(true, 'fällige Prüfungen öffnen den Reiter Begehung');
+  await p.getByRole('tab', { name: /^Übersicht/, selected: true }).waitFor();
+  await p.getByRole('region', { name: 'Prüfstatus' }).waitFor();
+  check(true, 'fällige Prüfungen öffnen die Wartung');
 
   step('Handy 390 px: Objektliste als Startseite, Objekte · Erfassen · Kalender');
   const m = await b.newContext({ ...MOBILE, storageState: await ctx.storageState() });

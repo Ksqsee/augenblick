@@ -6,6 +6,8 @@ import { ampelTier } from '../../shared/ampel';
 import { useMaintenance } from '../components/objects/useMaintenance';
 import { api, type PropertyDetail, type PropertyRow, type ReportRow, useMe, useProperties } from '../api';
 import { openCapture } from '../components/CaptureSheet';
+import { MaintenanceTools } from '../components/objects/MaintenanceTools';
+import { DailyReport } from '../components/objects/DailyReport';
 import { MaintenanceStart } from '../components/objects/PropertyStart';
 import { PropertyReportButton } from '../components/PropertyReportButton';
 import { ErrorBox, SkeletonList } from '../components/ui';
@@ -104,6 +106,7 @@ export function Maintain({ p }: { p: PropertyDetail }) {
         {p.assets.length > 6 && <SearchBox value={q} change={setQ} label="Element suchen" />}
         {canWork && p.assets.length > 0 && <MaintenanceStart selection={selection} element={q.trim() && hits.length === 1 ? hits[0].id : undefined} />}
       </div>
+      <MaintenanceTools id={p.id} entry={canWork && !!p.buildings.length} />
       <ul aria-label="Elemente" className="work-list elements">
         {hits.map((a) => {
           const title = categoryLabel(a.category) + (a.number != null ? ' ' + a.number : ' · ' + a.code);
@@ -142,11 +145,13 @@ export function Maintain({ p }: { p: PropertyDetail }) {
 
 export function ReportLibrary() {
   const [params, setParams] = useSearchParams();
+  const daily = params.get('tagansicht') === '1';
   const filter = params.get('objekt') ?? '';
   const properties = useProperties();
   const online = useOnline();
   const reports = useQuery({
     queryKey: ['reports', 'all'],
+    enabled: !(daily && filter && online),
     queryFn: async () => {
       const rows: ReportRow[] = [];
       for (;;) {
@@ -170,7 +175,7 @@ export function ReportLibrary() {
       <div className="work-title">
         <h1>Berichte</h1>
 
-        <select aria-label="Berichte nach Objekt" value={filter} onChange={(e) => setParams(e.target.value ? { objekt: e.target.value } : {})}>
+        <select aria-label="Berichte nach Objekt" value={filter} onChange={(e) => setParams(e.target.value ? { objekt: e.target.value, ...(daily ? { tagansicht: '1' } : {}) } : {})}>
           <option value="">Alle Objekte</option>
           {properties.data?.map((p) => (
             <option key={p.id} value={p.id}>
@@ -180,7 +185,15 @@ export function ReportLibrary() {
         </select>
       </div>
       {!online && <p role="status">Zum Herunterladen brauchst du eine Verbindung.</p>}
-      {reports.error || properties.error ? (
+      {filter && names.has(filter) && online && (
+        <nav className="report-views" aria-label="Berichtsansicht">
+          <Link aria-current={!daily ? 'page' : undefined} to={'/berichte?objekt=' + filter}>Archiv</Link>
+          <Link aria-current={daily ? 'page' : undefined} to={'/berichte?objekt=' + filter + '&tagansicht=1'}>Tagesübersicht</Link>
+        </nav>
+      )}
+      {daily && filter && online && names.has(filter) ? (
+        <DailyReport key={filter} id={filter} />
+      ) : reports.error || properties.error ? (
         <ErrorBox
           error={reports.error ?? properties.error!}
           onRetry={() => {

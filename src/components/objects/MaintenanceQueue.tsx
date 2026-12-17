@@ -1,3 +1,4 @@
+import { MaintenanceTools } from './MaintenanceTools';
 import { MaintenanceStart } from './PropertyStart';
 import { ArrowRight, CircleCheck, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -64,12 +65,14 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
           )}
         </div>
       )}
+      {!p.assets.length && <MaintenanceTools id={p.id} entry={canInspect && !!p.buildings.length} />}
       {p.assets.length > 0 && (
         <section className="desk-queue" aria-label="Prüfstatus">
           <div className="desk-heading">
             <h2>Wartung</h2>
             {showStart && <MaintenanceStart selection={selection} element={query.trim() && hits.length === 1 ? hits[0].a.id : undefined} />}
           </div>
+          <MaintenanceTools id={p.id} entry={canInspect} />
           {(p.assets.length > 5 || filter !== 'all' || query) && (
             <div className="desk-filter">
               <label>

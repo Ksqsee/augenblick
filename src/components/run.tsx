@@ -836,7 +836,7 @@ export function InspectionForm({
 
         {announce ? (
           <Section aria-label="Unterschrift">
-            <p className="text-meta text-ink-3">Unterschrieben wird gesammelt: Objekt → Begehung → Unterschreiben, alle angesagten Türen mit einem Tipp.</p>
+            <p className="text-meta text-ink-3">Du kannst die Prüfungen im Objekt unter „Tagesübersicht“ gemeinsam unterschreiben.</p>
           </Section>
         ) : (
           <SignatureSection

@@ -139,6 +139,7 @@ function PlansSection({
   const [failed, setFailed] = useState(new Set<string>());
   const building = p.buildings.find((b) => b.id === (selected ?? picked)) ?? p.buildings[0];
   const plans = p.floorPlans.filter((f) => f.buildingId === building?.id);
+  const levels = [...new Set(plans.map(f => f.level))].sort((a, b) => b - a);
   const upload = canUpload && building && (
     <button className="upload-plan" aria-label="Grundriss hochladen" onClick={() => onUpload(building.id)}>
       <Upload />
@@ -157,23 +158,30 @@ function PlansSection({
         </select>
       )}
       {plans.length ? (
-        <ul className="plan-gallery">
-          {plans.map((f, i) => (
-            <li key={f.id}>
-              <Link to={'/grundrisse/' + f.id}>
-                {i === 0 && !failed.has(f.id) && (
-                  <div>
-                    <img src={fileUrl(f.fileKey)} alt={f.name} onError={() => setFailed((prev) => new Set(prev).add(f.id))} />
-                  </div>
-                )}
-                <span>
-                  {f.name}
-                  <small>{f.markers ? f.markers + ' markiert' : 'Öffnen'} ›</small>
-                </span>
-              </Link>
-            </li>
+        <div className="floor-stack">
+          {levels.map(level => (
+            <section key={level}>
+              <h3>{level === 0 ? 'Erdgeschoss' : level > 0 ? level + '. Obergeschoss' : -level + '. Untergeschoss'}</h3>
+              <ul className="plan-gallery">
+                {plans.filter(f => f.level === level).map(f => (
+                  <li key={f.id}>
+                    <Link to={'/grundrisse/' + f.id}>
+                      <div>
+                        {failed.has(f.id) ? <span>Plan öffnen</span> : (
+                          <img loading="lazy" src={fileUrl(f.fileKey)} alt={f.name} onError={() => setFailed(prev => new Set(prev).add(f.id))} />
+                        )}
+                      </div>
+                      <span>
+                        {f.name}
+                        <small>{f.markers ? f.markers + ' markiert' : 'Öffnen'} ›</small>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : (
         <div className="plan-empty">{upload || (building ? 'Kein Grundriss hinterlegt' : 'Lege zuerst ein Gebäude an.')}</div>
       )}

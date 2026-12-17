@@ -598,3 +598,13 @@ body {
 @container (width < 9.5rem) {
   a[aria-label="Startseite"] > span > span { display: none; }
 }
+
+.maintenance-tools > div:first-child > *, .report-views a {
+  display:inline-flex; align-items:center; min-height:44px; color:#184cb8;
+}
+.maintenance-tools > div:first-child > *:hover { text-decoration:underline }
+.report-views { display:flex; flex-wrap:wrap; gap:1.5rem; border-bottom:1px solid var(--color-line) }
+.report-views a { border-bottom:2px solid transparent; font-weight:550; color:#465165 }
+.report-views a[aria-current] { color:#184cb8; border-color:currentColor }
+.library .daily-results > div:first-child, .library #brandschutzbegehungen > div:first-child { flex-wrap:wrap }
+.library .daily-results > div:first-child > * { min-width:0; max-width:100% }

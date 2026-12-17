@@ -1,9 +1,3 @@
-// Objekt (Plan v8 Z): „Ich lege ein Objekt an und sehe Stammdaten, Dateien, alle Elemente, Grundrisse. Dann kann ich
-// eine Begehung starten und am Ende sehe ich im Objekt alle bestandenen und durchgefallenen Elemente.“
-// Vier Reiter in der URL (?tab=uebersicht|elemente|begehung|maengel, Standard uebersicht) – je Reiter eine Fläche:
-// Übersicht (components/objects/Overview), Elemente (ElementsTab), Begehung (WalkTab), Mängel (PropertyWork).
-// Beim Öffnen nur GET /properties/:id; jeder Reiter lädt, was er zusätzlich braucht, erst wenn er offen ist.
-// Alte Reiter-Schlüssel (grundrisse, begehungen, angebot) leiten auf den passenden Reiter/Abschnitt.
 import { Building2, CloudDownload, Plus, Pencil, Trash2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -16,23 +10,21 @@ import { Overview } from '../components/objects/Overview';
 import { PropertyWork } from '../components/objects/PropertyWork';
 import { useIsDesktop } from '../components/PropertyNav';
 import { MaintenanceStart, useBuilding } from '../components/objects/PropertyStart';
-import { WalkTab } from '../components/objects/WalkTab';
 import { Breadcrumbs, Button, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
 
 import { prepareBuilding, useOnline } from '../offline';
 import { Maintain } from './Work';
 import { FloorPlanUpload } from './FloorPlan';
 
-export const PROPERTY_TABS = ['uebersicht', 'elemente', 'begehung', 'maengel'] as const;
+export const PROPERTY_TABS = ['uebersicht', 'elemente', 'maengel'] as const;
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
 /** Alte Reiter-Schlüssel → neuer Reiter (+ Abschnitt bzw. Ansicht). */
 const LEGACY: Record<string, { tab: PropertyTab; hash?: string; set?: Record<string, string> }> = {
   grundrisse: { tab: 'uebersicht', hash: 'grundrisse' },
-  begehungen: { tab: 'begehung', hash: 'brandschutzbegehungen' },
   angebot: { tab: 'maengel', set: { ansicht: 'angebot' } },
   offen: { tab: 'maengel' },
-  pruefen: { tab: 'begehung' },
+  pruefen: { tab: 'uebersicht' },
 };
 
 export function PropertyPage() {
@@ -92,6 +84,14 @@ export function PropertyPage() {
 
   // ohne Netz und ohne geladene Daten: Türen dieses Objekts auf dem Gerät weiter ansagen (Offline-Ansage des Objekts)
   if (!p && !online) return <Navigate to={`/offline?objekt=${encodeURIComponent(id)}${params.get('ansage') === 'weiter' ? '&ansage=weiter' : ''}`} replace />;
+  if (raw === 'begehung' || raw === 'begehungen') {
+    const next = new URLSearchParams(params);
+    next.delete('tab');
+    if (next.has('ansage')) return <Navigate replace to={`/objekte/${id}?tab=uebersicht&${next}`} />;
+    next.set('objekt', id);
+    next.set('tagansicht', '1');
+    return <Navigate replace to={'/berichte?' + next} />;
+  }
   if (isLoading) return <PageSkeleton />;
   if (error || !p) return <ErrorBox error={error ?? new Error('Objekt nicht gefunden')} onRetry={() => refetch()} />;
 
@@ -174,13 +174,11 @@ export function PropertyPage() {
           tabs={[
             { value: 'uebersicht', label: 'Übersicht' },
             { value: 'elemente', label: 'Elemente' },
-            { value: 'begehung', label: 'Begehung' },
             { value: 'maengel', label: 'Mängel', count: openDefects || undefined, tone: critical ? 'bad' : undefined },
           ]}
         />
         {tab === 'uebersicht' && <Overview p={p} isAdmin={isAdmin} canInspect={canInspect} onEdit={() => setEdit(true)} onUpload={id => setUpload(id ?? null)} />}
         {tab === 'elemente' && <ElementsTab p={p} isAdmin={isAdmin} canCreate={canCreate} />}
-        {tab === 'begehung' && <WalkTab p={p} canInspect={canInspect} />}
         {tab === 'maengel' && <PropertyWork p={p} canEdit={canInspect} canOffer={canInspect} />}
       </div>
     </>

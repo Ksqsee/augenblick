@@ -293,7 +293,7 @@ function WalkRunner({ w }: { w: Walkthrough }) {
 
   return (
     <RunFrame
-      back={`/objekte/${w.propertyId}?tab=begehung`}
+      back={`/berichte?objekt=${w.propertyId}&tagansicht=1`}
       icon={<Footprints className="size-4 text-ink-3" strokeWidth={1.75} />}
       title={
         <>
@@ -428,7 +428,7 @@ function WalkRunner({ w }: { w: Walkthrough }) {
         onDiscard={async () => {
           await api(`/walkthroughs/${w.id}`, { method: 'DELETE' });
           await queryClient.invalidateQueries();
-          navigate(`/objekte/${w.propertyId}?tab=begehung`, { replace: true });
+          navigate(`/berichte?objekt=${w.propertyId}&tagansicht=1`, { replace: true });
         }}
       />
     </RunFrame>
@@ -452,7 +452,7 @@ export function WalkthroughProtocol() {
   return (
     <PrintFrame
       title="Begehungsprotokoll"
-      back={`/objekte/${w.propertyId}?tab=begehung`}
+      back={`/berichte?objekt=${w.propertyId}&tagansicht=1`}
       actions={
         <>
           <FollowUpWalkButton w={w} />

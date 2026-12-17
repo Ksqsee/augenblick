@@ -83,7 +83,7 @@ export function bundleDue(rows: readonly DueRow[], timeZone: string, now: number
     count: g.n,
     propertyId: g.propertyId,
     propertyName: g.propertyName,
-    link: `/objekte/${g.propertyId}?tab=begehung`,
+    link: `/objekte/${g.propertyId}?tab=uebersicht`,
     ...(g.overdue ? { overdue: true } : {}),
   }));
 }

@@ -325,7 +325,7 @@ function PropertyAnnounce({ propertyId, bundles, online, autoFocus }: { property
   const mine = bundles.filter((b) => b.building.propertyId === propertyId);
   const name = mine[0]?.building.propertyName;
   const back = (
-    <ButtonLink to={`/objekte/${propertyId}?tab=begehung`} size="sm" variant="ghost" className="-mr-2">
+    <ButtonLink to={`/objekte/${propertyId}?tab=uebersicht`} size="sm" variant="ghost" className="-mr-2">
       Zum Objekt
     </ButtonLink>
   );
@@ -365,7 +365,7 @@ function PropertyAnnounce({ propertyId, bundles, online, autoFocus }: { property
         <p className="min-w-0 flex-1 truncate text-body text-ink">{name}</p>
         {online && back}
       </div>
-      <AnnounceCard propertyId={propertyId} title="Begehung · Tür eingeben" autoFocus={autoFocus} />
+      <AnnounceCard propertyId={propertyId} title="Tür eingeben" autoFocus={autoFocus} />
     </Surface>
   );
 }
@@ -800,7 +800,7 @@ export function OfflineRun() {
   const announceBack = (next: boolean) => {
     const pid = encodeURIComponent(bundle.building.propertyId);
     const more = next ? '&ansage=weiter' : '';
-    return navigator.onLine ? `/objekte/${pid}?tab=begehung${more}` : `/offline?objekt=${pid}${more}`;
+    return navigator.onLine ? `/objekte/${pid}?tab=uebersicht${more}` : `/offline?objekt=${pid}${more}`;
   };
   // Nur bei Einstieg über den Plan dorthin zurückkehren, auch nach Stationswechsel.
   const scope = (params.has('alle') ? '&alle=1' : '') + (params.has('einzeln') ? '&einzeln='+encodeURIComponent(asset.id) : '');

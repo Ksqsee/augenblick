@@ -46,7 +46,7 @@ function Online({ insp }: { insp: Inspection }) {
   // Plan v8 Z: aus dem Objekt angesagt → zurück in dessen Reiter „Begehung“
   const objekt = params.get('objekt');
   // ohne `objekt=` das Objekt des Elements – nie über die Weiterleitung von /pruefen (zuletzt geöffnetes Objekt)
-  const announceBack = `/objekte/${objekt && /^[A-Za-z0-9_-]{1,40}$/.test(objekt) ? objekt : insp.propertyId}?tab=begehung`;
+  const announceBack = `/objekte/${objekt && /^[A-Za-z0-9_-]{1,40}$/.test(objekt) ? objekt : insp.propertyId}?tab=uebersicht`;
   const finding = (useLocation().state as { finding?: string } | null)?.finding;
   const attrChain = useRef<Promise<void>>(Promise.resolve());
   return (

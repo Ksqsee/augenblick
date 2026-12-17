@@ -77,7 +77,7 @@ export function SignPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={objekt ? [{ label: objektName, to: `/objekte/${encodeURIComponent(objekt)}?tab=begehung` }, { label: 'Unterschreiben' }] : undefined}
+        breadcrumbs={objekt ? [{ label: objektName, to: `/berichte?objekt=${encodeURIComponent(objekt)}&tagansicht=1` }, { label: 'Unterschreiben' }] : undefined}
         title="Unterschreiben"
         subtitle={
           list.isLoading
@@ -111,8 +111,8 @@ export function SignPage() {
                 title="Keine Prüfung wartet auf deine Unterschrift."
                 action={
                   objekt ? (
-                    <ButtonLink to={`/objekte/${encodeURIComponent(objekt)}?tab=begehung`} variant="ghost">
-                      Zurück zur Begehung
+                    <ButtonLink to={`/berichte?objekt=${encodeURIComponent(objekt)}&tagansicht=1`} variant="ghost">
+                      Zurück zur Tagesübersicht
                     </ButtonLink>
                   ) : undefined
                 }
@@ -370,8 +370,8 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
               <Button size="sm" variant="secondary" icon={<BookCopy />} onClick={() => setMappe({ propertyId: pid, ids: g.ids })}>
                 Sammelmappe erzeugen
               </Button>
-              <ButtonLink size="sm" variant="ghost" to={`/objekte/${pid}?tab=begehung`}>
-                Zur Begehung
+              <ButtonLink size="sm" variant="ghost" to={`/berichte?objekt=${pid}&tagansicht=1`}>
+                Zur Tagesübersicht
               </ButtonLink>
               {g.defects > 0 && (
                 <ButtonLink size="sm" variant="ghost" icon={<ReceiptText />} to={`/objekte/${pid}?tab=maengel&ansicht=angebot`}>
