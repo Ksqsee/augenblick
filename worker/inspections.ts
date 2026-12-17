@@ -6,7 +6,7 @@ import { type Category, type Checkpoint, type CustomKind, INSPECTION_KINDS, type
 import { type Answer, addMonths, applyInspection, computeResult, DAY, finalResult, isComplete, type Result, type Schedules, summarizeSchedules } from '../shared/logic';
 import { describeProposal, effectiveInterval, type IntervalProposal, proposeInterval } from '../shared/intervals';
 import { getCategoryDef, getSchedule, listCategories } from './categories';
-import { assetQuery, mapAsset, severityEnum, str, tid } from './data';
+import { assertFileAccess, assetQuery, mapAsset, severityEnum, str, tid } from './data';
 import { type AppEnv, assertInScope, type Ctx, id, logActivity, notFound, now, parseJson, RANK, requireRole, requireStructure, scopeSql } from './lib';
 import { adaptMode, intervalHistory, logIntervalChange, writeSchedules } from './intervals';
 import { notify } from './notify';
@@ -115,7 +115,6 @@ async function kindsOf(c: Ctx, b: InspectionBody): Promise<string[]> {
   return list;
 }
 
-const isTenantKey = (c: Ctx, key: string) => key.startsWith(`${tid(c)}/`);
 
 inspections.get('/inspections', async (c) => {
   const q = c.req.query();
@@ -516,14 +515,14 @@ function storeDraft(c: Ctx, iid: string, b: InspectionBody, kinds: string[]) {
   );
 }
 
-function checkKeys(c: Ctx, b: InspectionBody) {
+async function checkKeys(c: Ctx, b: InspectionBody) {
   for (const k of [...b.photos.map((p) => p.key), ...b.defects.map((d) => d.photoKey).filter(Boolean)] as string[]) {
-    if (!isTenantKey(c, k)) throw new HTTPException(400, { message: 'Ungültige Datei' });
+    await assertFileAccess(c, k);
   }
 }
 
 async function saveDraft(c: Ctx, iid: string, b: InspectionBody) {
-  checkKeys(c, b);
+  await checkKeys(c, b);
   const kinds = await kindsOf(c, b);
   const insp = await loadInspection(c, iid);
   if (insp.status !== 'draft') throw new HTTPException(409, { message: 'Prüfung ist bereits abgeschlossen' });
@@ -879,7 +878,7 @@ export const offlineBody = inspectionBody
  */
 export async function submitOffline(c: Ctx, raw: unknown, inspectorId: string, receivedAt = now()) {
   const body = offlineBody.parse(raw);
-  checkKeys(c, body);
+  await checkKeys(c, body);
   const kinds = await kindsOf(c, body);
   const a = await loadAsset(c, body.assetId); // prüft auch den Zugriffsbereich
   const existing = await c.env.DB.prepare('SELECT id FROM inspections WHERE tenant_id = ? AND client_id = ? AND inspector_id = ?')
@@ -1172,7 +1171,7 @@ inspections.post('/assets/:id/attachments', async (c) => {
   const b = z
     .object({ key: z.string().max(200), name: str(200).default(''), contentType: z.string().max(80), size: z.number().int().min(0).default(0), caption: str(300).default('') })
     .parse(await c.req.json());
-  if (!isTenantKey(c, b.key)) throw new HTTPException(400, { message: 'Ungültige Datei' });
+  await assertFileAccess(c, b.key);
   const a = await loadAsset(c, c.req.param('id')); // prüft auch den Zugriffsbereich
   const aid = id();
   await c.env.DB.prepare(

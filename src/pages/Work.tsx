@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { useMaintenance } from '../components/objects/useMaintenance';
 import { api, type PropertyDetail, type PropertyRow, type ReportRow, useMe, useProperties } from '../api';
 import { openCapture } from '../components/CaptureSheet';
 import { MaintenanceTools } from '../components/objects/MaintenanceTools';
-import { dayKey } from '../../shared/calendar';
+import { addDays, isValidYmd, zonedTime } from '../../shared/dates';
 import { MaintenanceStart } from '../components/objects/PropertyStart';
 import { PropertyReportButton } from '../components/PropertyReportButton';
 import { ErrorBox, SkeletonList } from '../components/ui';
@@ -158,23 +158,28 @@ export function ReportLibrary() {
   const filter = params.get('objekt') ?? '';
   const properties = useProperties();
   const online = useOnline();
-  const reports = useQuery({
-    queryKey: ['reports', 'all'],
-    queryFn: async () => {
-      const rows: ReportRow[] = [];
-      for (;;) {
-        const page = await api<ReportRow[]>('/reports?offset=' + rows.length);
-        rows.push(...page);
-        if (page.length < 200) return rows;
-        if (rows.length > 200 && page[0].id === rows[rows.length - 400].id) throw new Error('Das Archiv konnte nicht vollständig geladen werden.');
+  const zone = me?.tenant.timeZone || 'Europe/Berlin';
+  const reports = useInfiniteQuery({
+    queryKey: ['reports', 'archive', filter, date, zone],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams({ offset: String(pageParam) });
+      if (filter) query.set('propertyId', filter);
+      if (date) {
+        const [y, m, d] = date.split('-').map(Number);
+        if (!isValidYmd(y, m, d)) return Promise.resolve([]);
+        const day = { y, m, d };
+        query.set('from', String(zonedTime(day, 0, 0, 0, zone)));
+        query.set('until', String(zonedTime(addDays(day, 1), 0, 0, 0, zone)));
       }
+      return api<ReportRow[]>('/reports?' + query);
     },
+    getNextPageParam: (page, _, offset) => page.length === 200 ? offset + page.length : undefined,
   });
   const groups = new Map<string, ReportRow[]>();
-  for (const row of reports.data ?? []) {
+  for (const row of reports.data?.pages.flat() ?? []) {
     const id = row.propertyId ?? '';
     if (filter && id !== filter) continue;
-    if (date && dayKey(row.createdAt, me?.tenant.timeZone || 'Europe/Berlin') !== date) continue;
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id)!.push(row);
   }
@@ -242,6 +247,11 @@ export function ReportLibrary() {
             </ul>
           </section>
         ))
+      )}
+      {reports.hasNextPage && (
+        <button className="work-back" disabled={reports.isFetchingNextPage} onClick={() => void reports.fetchNextPage()}>
+          Weitere Berichte laden
+        </button>
       )}
       {filter && names.has(filter) && (
         <Link className="work-back" to={'/objekte/' + filter}>

@@ -3,7 +3,7 @@
 // Wie alle Werkzeuge nur über die normale API – Rechte und Zugriffsbereich gelten unverändert.
 import { DateInputError, type DateInputOptions, dayIn, dayTimeIn, parseDateInput } from '../shared/dates';
 import { foldText } from '../shared/vocab';
-import { type Api, type Json, ToolError } from './mcp-tools';
+import { type Api, type Json, ToolError } from './mcp-core';
 
 type X = { api: Api };
 

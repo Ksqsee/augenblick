@@ -382,8 +382,7 @@ async function mcp(key, name, args = {}) {
   await m.locator('[data-offer-line]').first().waitFor();
   check((await overflow(m)) <= 0, `kein Überlauf: Angebot (${await overflow(m)})`);
   await shot(m, 'm-angebot', { fullPage: true });
-  // Plan v8 Z: Sammelmappe unter Übersicht → Dateien (und im Reiter Begehung als Folgeschritt)
-  await m.goto(BASE + `/objekte/${prop.id}`);
+  await m.goto(BASE + `/objekte/${prop.id}?tab=uebersicht`);
   await m.getByRole('region', { name: 'Dateien' }).getByRole('button', { name: 'Sammelmappe' }).click();
   await m.getByRole('dialog').getByText(/Protokolle im gewählten Zeitraum/).waitFor();
   check((await overflow(m)) <= 0, 'kein Überlauf: Sammelmappe-Dialog');

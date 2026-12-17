@@ -43,3 +43,17 @@ npm run e2e -- --serve 05 07 08 11 13 15 16 24 30 31 36 37 40
 ~~~
 
 Die übrigen historischen Browserreihen, reale Fremdgeräte, Lasttests, Backups, Cloud-Kontorechte und ein unabhängiger Penetrationstest waren nicht Teil dieses Checks. Die Bewertung ist keine Sicherheitszertifizierung.
+
+## Nachtrag zur technischen Bereinigung
+
+Die Befunde oben beschreiben den Ausgangsstand. Seit der Bereinigung gelten folgende Änderungen.
+
+- Sitzungskennungen, Einladungen und Passwortlinks verwenden SHA-256 über zufällige 256-Bit-Werte. Bei der Umstellung nach den D1-Migrationen 0029 und 0030 mit dem Wechsel des Workers einmalig `migrateTokenHashes` aus `scripts/migrate-token-hashes.mjs` innerhalb der vertrauten Datenbankverwaltung ausführen. Die Funktion erwartet eine gebundene D1-Abfrage. Keine Zeilen oder Parameter protokollieren. Nur die Anzahl verbleibender Werte mit Länge ungleich 64 kontrollieren. Die Umstellung lässt sich wiederholen. Ein Rückwechsel auf den alten Worker würde bestehende Sitzungen und Links unbrauchbar machen.
+- Die öffentliche Objektansicht und ihre Linkverwaltung sind entfernt. Die separaten Auftragslinks für Subunternehmer und Kalenderabos bleiben erhalten.
+- Fotos und Pläne prüfen bei eingeschränkten Konten die Zuordnung zum Gebäude oder Objekt. Ungebundene neue Uploads sind für diese Konten nur als eigene Uploads lesbar. Das gilt auch beim Verknüpfen und über MCP. Berichte werden über den eigenen Archivendpunkt geladen. Bei Teilzugriff sind eigene Berichte nur bei übereinstimmendem Berechtigungsstand verfügbar. Ältere Berichte ohne diesen Nachweis erfordern das ganze Objekt.
+- Meldungen ohne sichere Objektzuordnung sind für eingeschränkte Rollen ausgeblendet. Hinweise zur Kontosicherheit bleiben verfügbar.
+- Beim Kontoabgleich nach Rückkehr ins Netz oder Fensterwechsel wechselt der lokale Speicher mit dem Zugriffsbereich. Auf einem Gerät ohne Verbindung ist kein Fernentzug möglich. Vor Änderungen am Teamzugriff offene Entwürfe synchronisieren. Alte lokale Daten werden weder gelöscht noch in einen neuen Berechtigungsbereich übertragen. Web Locks koordinieren die Übertragung zwischen Tabs in unterstützten Browsern.
+- Das Archiv filtert serverseitig nach Objekt und Zeitfenster und lädt höchstens 200 Einträge pro Seite. MCP umfasst neun fachliche Module und einen gemeinsamen Kern. Die 17 Werkzeugdefinitionen wurden mit dem vorherigen Stand abgeglichen.
+- Die lokalen Reihen 41 und 42 prüfen Einmal-Links, Sitzungsentzug, Berechtigungswechsel und parallele Übertragungen. Reihe 16 prüft die Stilllegung der Kundenfreigabe und das Kalenderabo.
+
+Offen bleiben eine verbindliche Entscheidung über Löschfristen, eine Bewertung der Passwortableitung unter dem CPU-Limit der Produktivumgebung sowie die Überarbeitung historischer UI-Tests für frühere Bedienabläufe.

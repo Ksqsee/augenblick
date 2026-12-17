@@ -134,7 +134,7 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
        JOIN memberships m ON m.user_id = s.user_id AND m.tenant_id = s.tenant_id
       WHERE s.id = ?`,
   )
-    .bind(sid)
+    .bind(await sha256Hex(sid))
     .first<
       Omit<SessionUser, "scope" | "canCreate"> & {
         expires_at: number;
@@ -156,6 +156,10 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
     rawScope,
     canCreate,
   );
+  const access = c.req.header("x-pk-access");
+  if (access && access !== await accessRevision({ ...user, ...resolved })) {
+    throw new HTTPException(409, { message: "Berechtigungen geändert. Seite neu laden." });
+  }
   c.set("user", {
     ...user,
     ...resolved,
@@ -169,6 +173,14 @@ const bearer = (c: Ctx) => {
   const h = c.req.header("authorization") ?? "";
   return h.startsWith("Bearer ") ? h.slice(7).trim() : null;
 };
+
+/** Invalidate offline access when a membership or its resolved building list changes. */
+export async function accessRevision(user: Pick<SessionUser, "role" | "scope" | "canCreate">) {
+  const scope = user.scope;
+  if (!scope && user.role !== "viewer") return "full";
+  return sha256Hex(JSON.stringify([user.role, user.canCreate, scope && [...scope.buildings].sort(),
+    scope && [...scope.fullProperties].sort()]));
+}
 
 export async function sha256Hex(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));

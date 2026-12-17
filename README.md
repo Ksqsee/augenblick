@@ -259,7 +259,6 @@ API: [`docs/api.md`](docs/api.md)
 - **Mängel nach Dringlichkeit**: offene Mängel nach Schwere, darin zuerst die ohne (offene) Aufgabe, dann die ältesten
 - **Subunternehmer**: Aufgabe per Link teilen, Rückmeldung ohne Konto; **Partner-Zugang** je Firma mit widerrufbarem
   Einladungscode → Sammelseite `/partner/:code` mit allen offenen Aufträgen der Firma und Rückmeldung je Auftrag
-- **Kunden-Freigabe**: Link je Objekt für Auftraggeber – Prüfquote, Fälligkeiten, letzte Prüfungen, offene Mängel, „Zuletzt aktualisiert“; ohne Konto, widerrufbar
 - **Papierkorb**: gelöschte Elemente 30 Tage lang mit Historie wiederherstellbar
 - QR-Etiketten (auch Blanko-Etiketten, die beim ersten Scan zugeordnet werden), Suche (Strg+K)
 - **Import** aus Excel/CSV mit Vorschau

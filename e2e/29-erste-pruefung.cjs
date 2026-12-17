@@ -70,6 +70,7 @@ const SENTENCE = 'Im dritten OG Raum 306 eine Feuerschutztür von Westag und im 
   await tap(field, 'Feld Objektname');
   await type(field, 'Seehafer Elemente', 'Objektname');
   await tap(p.getByRole('button', { name: 'Anlegen', exact: true }), 'Anlegen');
+  await tap(p.getByRole('button', { name: 'Elemente hinzufügen' }), 'Elemente hinzufügen');
   phase = 'rest';
 
   step('Ein Satz: drei Zeilen in der Vorschau');

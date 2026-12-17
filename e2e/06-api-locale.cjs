@@ -83,6 +83,13 @@ const bearer = (key, path, opts = {}) =>
   step('Speicherverbrauch');
   await p.goto(BASE + '/einstellungen?tab=company');
   await p.getByRole('heading', { name: 'Speicher' }).or(p.getByText('Speicher', { exact: true })).first().waitFor();
+  if (!PROD) {
+    const file = await p.request.post(BASE + '/api/files', {
+      headers: { 'x-pk': '1', 'content-type': 'image/png' },
+      data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
+    });
+    check(file.ok(), 'Lokale Testdatei hochgeladen');
+  }
   const st = await api('/account/storage');
   console.log('  ', st.totalBytes, 'Bytes,', st.files, 'Dateien', JSON.stringify(st.groups));
   check(st.files >= 1 && (PROD ? st.groups.logo.files === 1 : true) && typeof st.groups.photos.bytes === 'number', 'Speicher-Auswertung');

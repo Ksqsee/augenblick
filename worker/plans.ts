@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { assetQuery, mapAsset, str, tid } from './data';
+import { assertFileAccess, assetQuery, mapAsset, str, tid } from './data';
 import { type AppEnv, assertInScope, id, logActivity, notFound, now, requireRole } from './lib';
 
 export const plans = new Hono<AppEnv>();
@@ -12,7 +12,7 @@ plans.post('/buildings/:id/floor-plans', async (c) => {
   const b = planBody
     .extend({ fileKey: z.string().max(200), width: z.number().int().min(50).max(20000), height: z.number().int().min(50).max(20000) })
     .parse(await c.req.json());
-  if (!b.fileKey.startsWith(`${tid(c)}/`)) notFound('Datei');
+  await assertFileAccess(c, b.fileKey);
   const building = await c.env.DB.prepare('SELECT id FROM buildings WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL')
     .bind(c.req.param('id'), tid(c))
     .first();

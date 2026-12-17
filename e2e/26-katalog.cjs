@@ -226,7 +226,7 @@ const check = (ok, m) => {
   await ip.goto(`${BASE}/einstellungen?tab=catalog`);
   await ip.getByRole('list', { name: 'Mängel' }).getByRole('listitem').first().waitFor();
   check((await ip.getByRole('button', { name: 'Neuer Mangel' }).count()) === 0, 'Prüfer: kein Anlegen');
-  check(await ip.getByText('Ändern können Admins.', { exact: false }).isVisible(), 'Prüfer: Hinweis auf Admins');
+  check(await ip.getByText('Änderungen sind für Admins freigeschaltet.', { exact: false }).isVisible(), 'Prüfer: Hinweis auf Admins');
   await ictx.close();
 
   step('Handy 390 px: Katalog und Elementformular ohne Überlauf');

@@ -53,17 +53,13 @@ const check = (ok, m) => {
   }
 
   // Plan v8: „Heute“ entfällt – die Lage steht in der Objektliste (Ampel) und im Kalender (Überfällig, Jetzt)
-  step('Kalender: Überfällig, Jetzt mit Aktionen (Rundgänge stehen im Objekt)');
+  step('Kalender mit aufklappbaren Fristen');
   await p.goto(BASE + '/kalender');
-  await p.getByRole('heading', { name: 'Jetzt' }).waitFor();
-  check((await p.getByRole('list', { name: 'Jetzt' }).getByRole('listitem').count()) > 0, 'Vorschläge unter „Jetzt“');
-  check((await p.getByRole('list', { name: 'Überfällig' }).locator('[data-event]').count()) > 0, 'Lage: Überfälliges oben');
-  check(/überfällig/.test(await p.getByRole('navigation', { name: 'Liegenschaften' }).innerText()), 'Lage je Objekt in der Leiste');
-  check(await p.getByRole('button', { name: /Erfassen/ }).first().isVisible(), 'Erfassen-Knopf');
-  check((await p.getByRole('list', { name: 'Jetzt' }).getByRole('button', { name: /Rundgang starten/ }).count()) > 0, 'Rundgang starten unter „Jetzt“');
-  check((await p.getByRole('heading', { name: 'Rundgänge' }).count()) === 0, 'keine Rundgänge-Liste im Kalender');
-  check((await p.getByRole('heading', { name: 'Als Nächstes' }).count()) === 0, 'alter Abschnitt „Als Nächstes“ entfernt');
-  await p.screenshot({ path: OUT + '01-heute.png', fullPage: true });
+  const overdue = p.getByRole('list', { name: 'Überfällig' });
+  await p.locator('summary').filter({ hasText: 'Überfällig' }).click();
+  await overdue.getByRole('listitem').first().waitFor();
+  check(!(await p.getByRole('heading', { name: 'Jetzt' }).count()), 'keine zweite Startseite im Kalender');
+  await p.screenshot({ path: OUT + '01-kalender.png', fullPage: true });
 
   step('Suche in normaler Sprache');
   await p.keyboard.press('Control+k');

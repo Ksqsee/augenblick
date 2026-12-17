@@ -27,7 +27,7 @@ const check = (ok, m) => { if (!ok) { fail.push(m); console.log('  ✗', m); } }
   };
   const dl = async (fn) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), fn()]); const f = OUT + d.suggestedFilename(); await d.saveAs(f); return { name: d.suggestedFilename(), size: fs.statSync(f).size }; };
 
-  step('login + Glocke');
+  step('Login und Benachrichtigungen');
   await p.goto(BASE + '/login');
   await p.getByLabel('E-Mail').fill('demo@example.com');
   await p.getByLabel('Passwort').fill(PW);
@@ -35,10 +35,7 @@ const check = (ok, m) => { if (!ok) { fail.push(m); console.log('  ✗', m); } }
   await p.waitForURL((u) => u.pathname.startsWith('/objekte'));
   const notes = await api('/notifications');
   check(PROD || (notes.items ?? notes).length >= 6, 'Benachrichtigungen geseedet');
-  await p.getByRole('button', { name: /Benachrichtigungen/ }).first().click();
-  if (!PROD) await p.getByText('Kritischer Mangel festgestellt').waitFor();
-  await shot('01-bell', false);
-  await p.keyboard.press('Escape');
+  check(await p.getByRole('button', { name: /^Benachrichtigungen/ }).count() === 0, 'keine Glocke am Einstieg');
 
   step('Einstellungen');
   for (const tab of ['profile', 'notifications', 'privacy', 'company', 'templates', 'tasks', 'activity']) {
@@ -101,9 +98,7 @@ if (!PROD) {
   }
 
   step('Prüfungen: Auswahl als ZIP');
-  // Plan v8: Einstellungen → Berichte → „Zu den Prüfungen“ (= /pruefungen, Reiter „Durchgeführt“)
-  await p.goto(BASE + '/einstellungen/berichte');
-  await p.getByRole('link', { name: 'Zu den Prüfungen' }).click();
+  await p.goto(BASE + '/pruefungen?tab=done');
   await p.getByRole('tab', { name: 'Durchgeführt', selected: true }).waitFor();
   const boxes = p.locator('input[type=checkbox][aria-label$="auswählen"]');
   await boxes.first().waitFor();
@@ -114,7 +109,7 @@ if (!PROD) {
   check(zip.size > 5000 && zip.name.endsWith('.zip'), 'ZIP-Export');
 
   step('Berichte: Compliance-PDF + Backup');
-  await p.goto(BASE + '/berichte');
+  await p.goto(BASE + '/wartung/berichte');
   const comp = await dl(() => p.getByRole('button', { name: 'PDF', exact: true }).first().click());
   check(comp.size > 2000, 'Compliance-PDF');
   const backup = await api('/export/backup.json');
@@ -142,7 +137,7 @@ if (!PROD) {
 
   step('Objekt: Brandschutzbeauftragte');
   await p.goto(BASE + '/objekte');
-  await p.getByRole('link', { name: 'Grundschule Am Stadtpark' }).click();
+  await p.locator('a[data-property][href*="tab=uebersicht"]').filter({ hasText: 'Grundschule Am Stadtpark' }).click();
   await p.getByText('Sabine Kröger').first().waitFor();
   await shot('09-property-officers');
 

@@ -1166,8 +1166,7 @@ data.post("/defects", async (c) => {
       force: z.boolean().default(false),
     })
     .parse(await c.req.json());
-  if (b.photoKey && !b.photoKey.startsWith(`${tid(c)}/`))
-    throw new HTTPException(400, { message: "Ungültige Datei" });
+  if (b.photoKey) await assertFileAccess(c, b.photoKey);
   let propertyId = b.propertyId;
   let code: string | null = null;
   let category: string | null = null;
@@ -1272,8 +1271,7 @@ data.patch("/defects/:id", async (c) => {
     })
     .refine((x) => x.status !== "invalid" || x.reason.length >= 3, { message: "Bitte einen Grund angeben, warum der Mangel ungültig ist (z. B. „Duplikat von …“ oder „Fehleintrag“)", path: ["reason"] })
     .parse(await c.req.json());
-  if (b.photoKey && !b.photoKey.startsWith(`${tid(c)}/`))
-    throw new HTTPException(400, { message: "Ungültige Datei" });
+  if (b.photoKey) await assertFileAccess(c, b.photoKey);
   const t = now();
   const resolved = b.status === "resolved";
   const invalid = b.status === "invalid";
@@ -1384,19 +1382,46 @@ data.post("/files", async (c) => {
   const type = c.req.header("content-type") ?? "";
   if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(type))
     throw new HTTPException(415, { message: "Nur JPEG, PNG, WebP oder PDF" });
+  if (Number(c.req.header("content-length")) > MAX_UPLOAD)
+    throw new HTTPException(413, { message: "Datei zu groß (max. 10 MB)" });
   const buf = await c.req.arrayBuffer();
   if (buf.byteLength > MAX_UPLOAD)
     throw new HTTPException(413, { message: "Datei zu groß (max. 10 MB)" });
   const key = `${tid(c)}/${id(24)}`;
-  await c.env.FILES.put(key, buf, { httpMetadata: { contentType: type } });
+  await c.env.FILES.put(key, buf, { customMetadata: { uploaderId: c.get("user").userId }, httpMetadata: { contentType: type } });
   return c.json({ key });
 });
 
+/** Reports have a dedicated endpoint. Only an unlinked upload may use uploader ownership. */
+export async function assertFileAccess(c: Ctx, key: string, reading = false) {
+  if (!reading && !key.startsWith(`${tid(c)}/`)) throw new HTTPException(400, { message: "Ungültige Datei" });
+  const [tenant, name, extra] = key.split("/");
+  if (tenant !== tid(c) || !name || extra !== undefined || name.startsWith("report-")) notFound("Datei");
+  const user = c.get("user");
+  if (!user.scope) return;
+  const allowed = await c.env.DB.prepare(`
+    SELECT MAX(permitted) AS allowed FROM (
+      SELECT 1 AS permitted FROM tenants WHERE id = ?1 AND logo_key = ?2
+      UNION ALL
+      SELECT f.deleted_at IS NULL AND ${scopeSql(c, "f.building_id", "building")}
+        FROM floor_plans f WHERE f.tenant_id = ?1 AND f.file_key = ?2
+      UNION ALL
+      SELECT a.deleted_at IS NULL AND ${scopeSql(c, "a.building_id", "building")}
+        FROM attachments t JOIN assets a ON a.id = t.asset_id AND a.tenant_id = t.tenant_id
+        WHERE t.tenant_id = ?1 AND t.file_key = ?2
+      UNION ALL
+      SELECT d.hidden_at IS NULL AND ${defectScope(c, "d")}
+        FROM defects d WHERE d.tenant_id = ?1 AND (d.photo_key = ?2 OR d.resolution_photo_key = ?2)
+    )`).bind(tenant, key).first<number | null>("allowed");
+  if (allowed === 1) return;
+  if (allowed === null && (await c.env.FILES.head(key))?.customMetadata?.uploaderId === user.userId) return;
+  notFound("Datei");
+}
+
 data.get("/files/:tenant/:name", async (c) => {
-  if (c.req.param("tenant") !== tid(c)) notFound("Datei");
-  const obj = await c.env.FILES.get(
-    `${c.req.param("tenant")}/${c.req.param("name")}`,
-  );
+  const key = `${c.req.param("tenant")}/${c.req.param("name")}`;
+  await assertFileAccess(c, key, true);
+  const obj = await c.env.FILES.get(key);
   if (!obj) notFound("Datei");
   return new Response(obj.body, {
     headers: {

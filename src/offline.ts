@@ -266,11 +266,17 @@ export async function removeFromOutbox(clientId: string) {
   bump();
 }
 
+// Serialize the read/send/remove cycle across tabs sharing this offline store.
+async function withQueueLock<T>(queue: string, send: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return send();
+  return await navigator.locks.request('pk:' + offlineScope() + ':' + queue, send);
+}
+
 let syncing: Promise<{ sent: number; failed: number; stored: number }> | null = null;
 
 /** Alle wartenden Prüfungen übertragen. Fotos werden vorher hochgeladen. */
 export function syncOutbox() {
-  syncing ??= (async () => {
+  syncing ??= withQueueLock('inspections', async () => {
     let sent = 0;
     let failed = 0;
     /** vom Server abgelehnt und dort unter „Übertragungen prüfen“ aufbewahrt */
@@ -331,7 +337,7 @@ export function syncOutbox() {
     if (sent) await queryClient.invalidateQueries();
     if (stored) await queryClient.invalidateQueries({ queryKey: ['offline-failures'] });
     return { sent, failed, stored };
-  })().finally(() => {
+  }).finally(() => {
     syncing = null;
   });
   return syncing;
@@ -413,7 +419,7 @@ let syncingCaptures: Promise<{ sent: number; duplicates: number; failed: number 
 
 /** Wartendes Erfasstes übertragen; Duplikate (409) bleiben zur Entscheidung auf der Offline-Seite stehen. */
 export function syncCaptures() {
-  syncingCaptures ??= (async () => {
+  syncingCaptures ??= withQueueLock('captures', async () => {
     let sent = 0;
     let duplicates = 0;
     let failed = 0;
@@ -427,7 +433,7 @@ export function syncCaptures() {
     }
     if (sent) for (const k of ['defects', 'tasks', 'dashboard', 'smart', 'asset', 'assets', 'now']) void queryClient.invalidateQueries({ queryKey: [k] });
     return { sent, duplicates, failed };
-  })().finally(() => {
+  }).finally(() => {
     syncingCaptures = null;
   });
   return syncingCaptures;

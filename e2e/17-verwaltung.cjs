@@ -86,19 +86,10 @@ const check = (ok, m) => {
   check(await p.getByRole('menuitem', { name: 'Aus dem Workspace entfernen' }).isVisible(), 'Entfernen im Menü');
   await p.keyboard.press('Escape');
 
-  step('Glocke: Ungelesen-Filter und Leerzustand');
-  await p.getByRole('button', { name: /^Benachrichtigungen/ }).first().click();
-  const panel = p.getByRole('dialog', { name: 'Benachrichtigungen' });
-  await panel.waitFor();
-  const unread = (await api('/notifications')).json.unread;
-  if (unread > 0) {
-    await panel.getByRole('button', { name: 'Alle gelesen' }).click();
-    await panel.getByRole('tab', { name: /Ungelesen/ }).click();
-    await panel.getByText('Alles gelesen').waitFor();
-    check((await api('/notifications')).json.unread === 0, 'alle gelesen');
-  }
-  await p.keyboard.press('Escape');
-  await panel.waitFor({ state: 'detached' });
+  step('Lesestatus ohne alte Glocke');
+  check(await p.getByRole('button', { name: /^Benachrichtigungen/ }).count() === 0, 'keine Glocke');
+  const read = await api('/notifications/read', { data: {} });
+  check(read.status === 200 && (await api('/notifications')).json.unread === 0, 'alle gelesen');
 
   step('Hilfe: Leerzustand mit Aktion');
   await p.goto(BASE + '/hilfe');

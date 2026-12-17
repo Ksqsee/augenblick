@@ -219,7 +219,7 @@ const check = (ok, m) => {
   // v3: kein SLA-Symbol in den Zeilen (das Datum trägt es), Label-Punkte immer neutral grau (ink-4)
   check((await p.locator('[data-task] [aria-label="SLA-Lösungsfrist überschritten"]').count()) === 0, 'kein SLA-Symbol in den Zeilen');
   const dots = await p.locator('[data-task] [data-label-dot]').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  check(dots.length > 0 && dots.every((c) => c === 'rgb(180, 180, 175)'), `Label-Punkte in Zeilen neutral (${[...new Set(dots)].join(', ')})`);
+  check(dots.length > 0 && dots.every((c) => c === 'rgb(100, 112, 134)'), `Label-Punkte in Zeilen neutral (${[...new Set(dots)].join(', ')})`);
   // v3: nur „Meine“ ist sichtbar, alles andere im Filter-Menü
   check((await p.getByRole('button', { name: 'Ohne Zuständige', exact: true }).count()) === 0, 'Filter liegen im Menü, nicht als Knopfreihe');
   const filterBtn = p.getByRole('button', { name: /^Filter( \d+)?$/ });

@@ -377,7 +377,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await mp.goto(BASE+'/objekte');
   await mrows.first().click();
   await mp.waitForURL((u) => /^\/objekte\/[a-z0-9]+$/.test(u.pathname));
-  check(await mp.getByRole('link',{name:'Zurück zur Objektauswahl'}).isVisible(),'im Objekt direkt zurück zur Auswahl');
+  await mp.getByRole('link',{name:'Zurück zur Objektauswahl'}).waitFor();
   // Konto-Menü: Einstellungen und Seiten ohne Ort
   await mp.getByRole('button', { name: 'Menü und Einstellungen' }).click();
   const mmenu = mp.getByRole('menu', { name: 'Konto' });

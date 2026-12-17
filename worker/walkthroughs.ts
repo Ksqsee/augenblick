@@ -5,7 +5,7 @@ import { WALK_PURPOSES, type WalkPurpose } from '../shared/catalog';
 import { type Answer, addMonths, computeResult, isComplete } from '../shared/logic';
 import { BUILDING_TYPES, type BuildingType, questionsFor, WALK_INTERVAL_MONTHS, type WalkQuestion } from '../shared/walkthrough';
 import { autoDefectTasks } from './automation';
-import { severityEnum, str, tid } from './data';
+import { assertFileAccess, severityEnum, str, tid } from './data';
 import { notify } from './notify';
 import { type AppEnv, assertInScope, type Ctx, id, logActivity, notFound, now, parseJson, requireRole, walkScope } from './lib';
 
@@ -152,7 +152,7 @@ async function save(c: Ctx, wid: string, b: Body) {
     throw new HTTPException(403, { message: 'Nur die prüfende Person kann diesen Entwurf bearbeiten' });
   }
   // Fotos nur aus dem eigenen Workspace
-  if (b.findings.some((f) => f.photoKey && !f.photoKey.startsWith(`${tid(c)}/`))) throw new HTTPException(400, { message: 'Ungültige Datei' });
+  for (const f of b.findings) if (f.photoKey) await assertFileAccess(c, f.photoKey);
   await c.env.DB.prepare('UPDATE walkthroughs SET answers=?, findings=?, notes=?, participants=?, signature=?, signer_name=?, updated_at=? WHERE id=?')
     .bind(JSON.stringify(b.answers), JSON.stringify(b.findings), b.notes, b.participants, b.signature, b.signerName, now(), wid)
     .run();

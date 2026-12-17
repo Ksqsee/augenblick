@@ -45,7 +45,6 @@ import {
   ReportsPage,
 } from "./pages/Reports";
 import { OAuthAuthorize } from "./pages/OAuthAuthorize";
-import { CustomerView } from "./pages/CustomerView";
 import { RoundPage } from "./pages/Round";
 
 import { SettingsFrame, SettingsPage } from "./pages/Settings";
@@ -106,7 +105,6 @@ export function App() {
         <Route path="/partner/:code" element={<PartnerPage />} />
         <Route path="/passwort/:token" element={<ResetPassword />} />
         <Route path="/oauth/authorize" element={<OAuthAuthorize />} />
-        <Route path="/kunde/:token" element={<CustomerView />} />
         <Route path="/rechtliches" element={<LegalPage />} />
         <Route path="/rechtliches/:doc" element={<LegalPage />} />
         <Route

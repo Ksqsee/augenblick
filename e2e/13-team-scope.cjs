@@ -79,6 +79,8 @@ function client(bearer) {
   const me = (await a('/account/me')).json.user;
   check(me.scoped === true && me.canCreate === false, `me: eingeschränkt, ohne Anlegerecht (${JSON.stringify(me)})`);
 
+  check((await a('/files/' + ePlan.fileKey)).status === 404, 'fremder Plan gesperrt');
+  check((await a('/defects', { body: { assetId: sAssets[0].id, title: 'Testfoto', severity: 'low', photoKey: ePlan.fileKey } })).status === 404, 'fremde Datei nicht zuordenbar');
   step('Listen zeigen nur den Bereich');
   const lp = (await a('/properties')).json;
   check(lp.length === 1 && lp[0].id === S.id, `Objekte (${lp.map((p) => p.name)})`);

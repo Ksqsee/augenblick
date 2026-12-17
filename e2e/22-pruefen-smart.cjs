@@ -271,11 +271,11 @@ const check = (ok, m) => {
   await mp.goto(BASE + '/elemente?neu=1');
   await mp.getByRole('dialog').getByRole('button', { name: /Foto hinzufügen/ }).waitFor();
   await wide('Neues Element (mit optionalem Foto)');
-  await mp.goto(BASE + '/');
-  await mp.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Erfassen' }).click();
+  await mp.goto(BASE + '/objekte');
+  await mp.locator('.work-choice[data-property]').first().click();
+  await mp.getByRole('button', { name: 'Elemente hinzufügen' }).click();
   await mp.getByRole('dialog').getByLabel('Erfasster Text').fill('fünf Feuerlöscher im 2. OG Treppenhaus Nord');
-  await mp.getByRole('dialog').getByRole('button', { name: 'Auswerten' }).click();
-  await mp.locator('[data-asset-item]').waitFor();
+  await mp.getByRole('list', { name: 'Erkannt' }).getByText('5 × Feuerlöscher').waitFor();
   await wide('Erfassen mit Sammelanlage');
   await mp.screenshot({ path: OUT + 'm2-sammelanlage.png' });
   await mp.keyboard.press('Escape');

@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { defectScope, tid } from './data';
-import { type AppEnv, assertInScope, type Ctx, id, notFound, now, requireRole, scopeSql, walkScope } from './lib';
+import { type AppEnv, accessRevision, assertInScope, type Ctx, id, notFound, now, requireRole, scopeSql, walkScope } from './lib';
 
 export const REPORT_KINDS = {
   compliance: 'Compliance-Übersicht',
@@ -19,11 +19,11 @@ export const REPORT_KINDS = {
  * Berichte im Zugriffsbereich: eingeschränkte Mitglieder sehen Berichte zu vollständig freigegebenen Objekten
  * und ihre eigenen (diese enthalten nur Daten aus ihrem Bereich). Workspace-weite Berichte nie.
  */
-function reportScope(c: Ctx) {
+async function reportScope(c: Ctx) {
   const u = c.get('user');
   if (!u.scope) return '1=1';
   const me = /^[a-z0-9]{1,40}$/.test(u.userId) ? `'${u.userId}'` : "''";
-  return `r.property_id IS NOT NULL AND (${scopeSql(c, 'r.property_id', 'fullProperty')} OR (r.created_by = ${me} AND ${scopeSql(c, 'r.property_id', 'property')}))`;
+  return `r.property_id IS NOT NULL AND (${scopeSql(c, 'r.property_id', 'fullProperty')} OR (r.created_by = ${me} AND r.access_revision = '${await accessRevision(u)}' AND ${scopeSql(c, 'r.property_id', 'property')}))`;
 }
 const MAX_REPORT = 25 * 1024 * 1024;
 const TYPES = ['application/pdf', 'application/zip'];
@@ -31,14 +31,28 @@ const TYPES = ['application/pdf', 'application/zip'];
 export const reports = new Hono<AppEnv>();
 
 reports.get('/reports', async (c) => {
+  const filters: string[] = [];
+  const values: (string | number)[] = [];
+  const property = c.req.query('propertyId');
+  if (property) {
+    filters.push('AND r.property_id = ?');
+    values.push(property);
+  }
+  for (const [param, operator] of [['from', '>='], ['until', '<']] as const) {
+    const value = c.req.query(param);
+    if (value) {
+      filters.push('AND r.created_at ' + operator + ' ?');
+      values.push(z.coerce.number().int().parse(value));
+    }
+  }
   const offset = z.coerce.number().int().min(0).parse(c.req.query('offset') ?? 0);
   const rows = await c.env.DB.prepare(
     `SELECT r.id, r.kind, r.title, r.file_name AS fileName, r.content_type AS contentType, r.size, r.property_id AS propertyId,
             r.created_at AS createdAt, u.name AS createdBy, r.created_by AS createdById
        FROM reports r LEFT JOIN users u ON u.id = r.created_by
-      WHERE r.tenant_id = ? AND ${reportScope(c)} ORDER BY r.created_at DESC, r.id DESC LIMIT 200 OFFSET ?`,
+      WHERE r.tenant_id = ? AND ${await reportScope(c)} ${filters.join(' ')} ORDER BY r.created_at DESC, r.id DESC LIMIT 200 OFFSET ?`,
   )
-    .bind(tid(c), offset)
+    .bind(tid(c), ...values, offset)
     .all();
   return c.json(rows.results);
 });
@@ -136,6 +150,7 @@ reports.post('/reports', async (c) => {
   if (c.get('user').scope) assertInScope(c, 'property', meta.propertyId);
   const type = (c.req.header('content-type') ?? '').split(';')[0];
   if (!TYPES.includes(type)) throw new HTTPException(415, { message: 'Nur PDF oder ZIP' });
+  if (Number(c.req.header('content-length')) > MAX_REPORT) throw new HTTPException(413, { message: 'Bericht zu groß (max. 25 MB)' });
   const buf = await c.req.arrayBuffer();
   if (!buf.byteLength) throw new HTTPException(400, { message: 'Leere Datei' });
   if (buf.byteLength > MAX_REPORT) throw new HTTPException(413, { message: 'Bericht zu groß (max. 25 MB)' });
@@ -143,15 +158,15 @@ reports.post('/reports', async (c) => {
   const key = `${tid(c)}/report-${rid}`;
   await c.env.FILES.put(key, buf, { httpMetadata: { contentType: type } });
   await c.env.DB.prepare(
-    'INSERT INTO reports (id, tenant_id, kind, title, file_name, file_key, content_type, size, property_id, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO reports (id, tenant_id, kind, title, file_name, file_key, content_type, size, property_id, created_by, created_at, access_revision) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
   )
-    .bind(rid, tid(c), meta.kind, meta.title, meta.fileName, key, type, buf.byteLength, meta.propertyId ?? null, c.get('user').userId, now())
+    .bind(rid, tid(c), meta.kind, meta.title, meta.fileName, key, type, buf.byteLength, meta.propertyId ?? null, c.get('user').userId, now(), await accessRevision(c.get('user')))
     .run();
   return c.json({ id: rid });
 });
 
 reports.get('/reports/:id/file', async (c) => {
-  const r = await c.env.DB.prepare(`SELECT file_key, file_name, content_type FROM reports r WHERE id = ? AND tenant_id = ? AND ${reportScope(c)}`)
+  const r = await c.env.DB.prepare(`SELECT file_key, file_name, content_type FROM reports r WHERE id = ? AND tenant_id = ? AND ${await reportScope(c)}`)
     .bind(c.req.param('id'), tid(c))
     .first<{ file_key: string; file_name: string; content_type: string }>();
   if (!r) notFound('Bericht');
@@ -170,7 +185,7 @@ reports.get('/reports/:id/file', async (c) => {
 reports.delete('/reports/:id', async (c) => {
   requireRole(c, 'inspector');
   const u = c.get('user');
-  const r = await c.env.DB.prepare(`SELECT file_key, created_by FROM reports r WHERE id = ? AND tenant_id = ? AND ${reportScope(c)}`)
+  const r = await c.env.DB.prepare(`SELECT file_key, created_by FROM reports r WHERE id = ? AND tenant_id = ? AND ${await reportScope(c)}`)
     .bind(c.req.param('id'), tid(c))
     .first<{ file_key: string; created_by: string | null }>();
   if (!r) notFound('Bericht');

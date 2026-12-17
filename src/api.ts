@@ -23,6 +23,7 @@ export class ApiError extends Error {
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; raw?: BodyInit; type?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { 'x-pk': '1' };
   if (activeScope && !path.startsWith('/auth/') && path !== '/account/me') headers['x-pk-account'] = activeScope;
+  if (headers['x-pk-account'] && activeAccess) headers['x-pk-access'] = activeAccess;
   let body: BodyInit | undefined;
   if (init.raw) {
     body = init.raw;
@@ -80,6 +81,7 @@ export interface Tenant {
 }
 
 export interface Me {
+  accessRevision?: string;
   user: { id: string; name: string; email: string; role: Role; scoped?: boolean; canCreate?: boolean };
   tenant: Tenant;
   workspaces: { id: string; name: string; role: Role }[];
@@ -611,17 +613,23 @@ export interface Dashboard {
 const ME_CACHE = 'pk:me';
 // A document owns one identity. Never redirect an in-flight write to another user's store.
 let activeScope: string | undefined;
+let activeAccess: string | undefined;
+function revision(me: Me) {
+  return me.accessRevision ?? (me.user.scoped || me.user.role === 'viewer' ? 'unverified' : 'full');
+}
 export function offlineScope() {
   if (!activeScope) throw new Error('Zuerst anmelden.');
-  return activeScope;
+  return activeAccess === 'full' ? activeScope : activeScope + ':' + activeAccess;
 }
 function bindAccount(me: Me) {
   const scope = accountScope(me.user.id, me.tenant.id);
-  if (activeScope && activeScope !== scope) {
+  if (activeScope && (activeScope !== scope || activeAccess !== revision(me))) {
+    localStorage.removeItem(ME_CACHE);
     window.location.replace('/objekte');
     throw new ApiError(409, 'Konto wurde gewechselt.');
   }
   activeScope = scope;
+  activeAccess = revision(me);
   return me;
 }
 window.addEventListener('storage', event => {
@@ -629,7 +637,7 @@ window.addEventListener('storage', event => {
   if (event.newValue) {
     try {
       const me: Me = JSON.parse(event.newValue);
-      if (accountScope(me.user.id, me.tenant.id) === activeScope) return;
+      if (accountScope(me.user.id, me.tenant.id) === activeScope && revision(me) === activeAccess) return;
     } catch { /* Invalid cache also requires a fresh session. */ }
   }
   window.location.replace(event.newValue ? '/objekte' : '/login');
@@ -655,6 +663,8 @@ export const useMe = () =>
     },
     retry: false,
     staleTime: 60_000,
+    refetchOnReconnect: 'always',
+    refetchOnWindowFocus: 'always',
   });
 export const clearMeCache = () => localStorage.removeItem(ME_CACHE);
 export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('/dashboard') });
@@ -687,7 +697,7 @@ export const useTasks = () => useQuery({ queryKey: ['tasks'], queryFn: () => api
 export const useMembers = () =>
   useQuery({
     queryKey: ['members'],
-    queryFn: () => api<{ members: Member[]; invites: { id: string; email: string; role: Role; token: string; createdAt: number }[] }>('/account/members'),
+    queryFn: () => api<{ members: Member[]; invites: { id: string; email: string; role: Role; createdAt: number }[] }>('/account/members'),
   });
 export const useBuildings = (enabled = true) => useQuery({ queryKey: ['buildings'], queryFn: () => api<BuildingRow[]>('/buildings'), enabled });
 export const useFlagHistory = (userId: string) =>

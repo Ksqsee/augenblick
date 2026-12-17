@@ -51,8 +51,11 @@ export async function notifyTenant(env: Env, tenantId: string, n: NotifyInput, c
     args.push(...n.roles);
   }
   if (!parts.length) return;
+  // Legacy messages have no object ID. Avoid sending unrestricted details to scoped users.
+  const requiresFull = n.type !== 'account_security' && !n.ignoreQuiet;
+  const audience = requiresFull ? "AND (m.scope IS NULL OR m.role IN ('owner', 'admin'))" : '';
   const members = (
-    await env.DB.prepare(`SELECT m.user_id, m.notify_prefs FROM memberships m WHERE m.tenant_id = ? AND (${parts.join(' OR ')})`)
+    await env.DB.prepare(`SELECT m.user_id, m.notify_prefs FROM memberships m WHERE m.tenant_id = ? ${audience} AND (${parts.join(' OR ')})`)
       .bind(...args)
       .all<{ user_id: string; notify_prefs: string }>()
   ).results.filter((m) => m.user_id !== n.exceptUserId);
@@ -112,12 +115,13 @@ for (const path of ['/notifications', '/notifications/*', '/push/*']) notificati
 
 notifications.get('/notifications', async (c) => {
   const u = c.get('user');
+  const visible = u.scope ? "AND type = 'account_security'" : '';
   const [items, unread] = await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT id, type, title, body, link, read_at AS readAt, created_at AS createdAt FROM notifications
-        WHERE user_id = ? AND tenant_id = ? ORDER BY created_at DESC LIMIT 60`,
+        WHERE user_id = ? AND tenant_id = ? ${visible} ORDER BY created_at DESC LIMIT 60`,
     ).bind(u.userId, u.tenantId),
-    c.env.DB.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND tenant_id = ? AND read_at IS NULL').bind(u.userId, u.tenantId),
+    c.env.DB.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND tenant_id = ? AND read_at IS NULL ${visible}`).bind(u.userId, u.tenantId),
   ]);
   return c.json({ items: items.results, unread: (unread.results[0] as { n: number }).n });
 });

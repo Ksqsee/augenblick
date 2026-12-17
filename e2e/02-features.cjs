@@ -35,7 +35,7 @@ const step = (m) => console.log('·', m);
 
   step('property + plan');
   await p.goto(BASE + '/objekte');
-  await p.getByRole('link', { name: 'Grundschule Am Stadtpark' }).click();
+  await p.locator('a[data-property][href*="tab=uebersicht"]').filter({ hasText: 'Grundschule Am Stadtpark' }).click();
   await p.getByRole('region', { name: 'Grundrisse' }).waitFor(); // Plan v8 Z: Grundrisse in der Übersicht
   await shot('03-property-plans');
   await p.getByRole('link', { name: /Erdgeschoss/ }).first().click();
@@ -59,7 +59,7 @@ const step = (m) => console.log('·', m);
   await pdfPage.pdf({ path: OUT + 'plan.pdf', format: 'A4', landscape: true });
   await pdfPage.close();
   await p.goto(BASE + '/objekte');
-  await p.getByRole('link', { name: 'Verwaltungsgebäude Hafenstraße' }).click();
+  await p.locator('a[data-property][href*="tab=uebersicht"]').filter({ hasText: 'Verwaltungsgebäude Hafenstraße' }).click();
   await p.getByRole('region', { name: 'Grundrisse' }).waitFor(); // Plan v8 Z: Grundrisse in der Übersicht
   await p.getByRole('button', { name: 'Grundriss hochladen' }).click();
   await p.locator('input[type=file]').setInputFiles(OUT + 'plan.pdf');

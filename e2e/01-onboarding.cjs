@@ -26,9 +26,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await p.getByText('Wie heißt dein erstes Objekt?').waitFor();
   await shot('02-dashboard-empty');
 
-  // Objekt: ein Feld auf der leeren Objektliste; danach öffnet „Erfassen“ im Modus Elemente mit dem Objekt als Ort
+  // Objekt: ein Feld auf der leeren Objektliste; danach „Elemente hinzufügen“ im Modus Elemente mit dem Objekt als Ort
   await p.getByLabel('Name des Objekts').fill('Grundschule Am Park');
   await p.getByRole('button', { name: 'Anlegen', exact: true }).click();
+  await p.getByRole('button', { name: 'Elemente hinzufügen' }).click();
   const sheet = p.getByRole('dialog');
   await sheet.getByRole('tab', { name: 'Elemente', selected: true }).waitFor();
   await sheet.getByLabel('Erfasster Text').fill('Feuerschutztür Treppenhaus Nord von Hörmann T30');
@@ -109,7 +110,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await p.goto(BASE + '/team'); await p.getByRole('button', { name: 'Einladen' }).click();
   await p.getByLabel('E-Mail').fill('kollege@example.com');
   await p.getByRole('button', { name: 'Einladung erstellen' }).click();
-  await p.getByText('Er kann einmal verwendet werden').waitFor();
+  await p.getByText('nur hier sichtbar und einmal verwendbar').waitFor();
   await shot('15-invite');
   await p.goto(BASE + '/einstellungen'); await p.getByRole('link', { name: 'Prüfvorlagen' }).click(); await p.getByText('Tür', { exact: true }).first().click(); await p.waitForTimeout(300); await shot('16-templates');
 
@@ -122,7 +123,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await mp.locator('[data-group] > button').first().click();
   await mp.getByRole('radio', { name: 'In Ordnung' }).nth(0).click(); await mp.getByRole('radio', { name: 'In Ordnung' }).nth(1).click();
   await mp.waitForTimeout(500); await mp.screenshot({ path: OUT + 'm2-inspection.png' });
-  await mp.goto(BASE + '/scan'); await mp.waitForTimeout(500); await mp.screenshot({ path: OUT + 'm3-scan.png' });
+  await mp.goto(BASE + '/scan'); await mp.waitForURL(BASE + '/objekte');
 
   console.log(errors.length ? 'ERRORS\n' + errors.join('\n') : 'OK no errors');
   if (errors.length) process.exitCode = 1;

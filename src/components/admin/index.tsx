@@ -239,7 +239,7 @@ export function MeterBar({ parts, label, className }: { parts: { value: number; 
 }
 
 /**
- * Rahmen für öffentliche Seiten (Kunden-Link, Auftrag für Subunternehmer, Partner-Seite, OAuth-Freigabe,
+ * Rahmen für öffentliche Seiten (Auftrag für Subunternehmer, Partner-Seite, OAuth-Freigabe,
  * Rechtstexte) im Stil der Anmeldung: Beton-Grund, Logo oben links, Inhalt linksbündig im Raster, ganz unten
  * Rechtslinks. Die eine weiße Fläche (Surface) setzt die Seite selbst.
  * width: narrow = 400 px (wie Anmeldung), text = 640 px, wide = 768 px.

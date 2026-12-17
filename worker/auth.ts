@@ -20,7 +20,7 @@ import {
   now,
   parseJson,
   requireSession,
-  sha256Hex,
+  sha256Hex, accessRevision,
   API_KEY_PREFIX,
   requireRole,
   token,
@@ -32,7 +32,7 @@ const password = z.string().min(10, 'Passwort braucht mindestens 10 Zeichen').ma
 async function startSession(c: Ctx, userId: string, tenantId: string) {
   const sid = token();
   await c.env.DB.prepare('INSERT INTO sessions (id, user_id, tenant_id, expires_at, created_at, last_seen_at, user_agent) VALUES (?,?,?,?,?,?,?)')
-    .bind(sid, userId, tenantId, now() + SESSION_TTL_MS, now(), now(), (c.req.header('user-agent') ?? '').slice(0, 300))
+    .bind(await sha256Hex(sid), userId, tenantId, now() + SESSION_TTL_MS, now(), now(), (c.req.header('user-agent') ?? '').slice(0, 300))
     .run();
   setCookie(c, SESSION_COOKIE, sid, {
     httpOnly: true,
@@ -161,7 +161,7 @@ async function checkDevice(c: Ctx, userId: string, tenantId: string) {
 
 auth.post('/logout', async (c) => {
   const sid = getCookie(c, SESSION_COOKIE);
-  if (sid) await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(sid).run();
+  if (sid) await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(await sha256Hex(sid)).run();
   deleteCookie(c, SESSION_COOKIE, { path: '/' });
   return c.json({ ok: true });
 });
@@ -172,7 +172,7 @@ auth.get('/reset/:token', async (c) => {
   const r = await c.env.DB.prepare(
     'SELECT u.email, u.name FROM password_resets pr JOIN users u ON u.id = pr.user_id WHERE pr.token = ? AND pr.used_at IS NULL AND pr.expires_at > ?',
   )
-    .bind(c.req.param('token'), now())
+    .bind(await sha256Hex(c.req.param('token')), now())
     .first();
   if (!r) await invalidToken(c, 'Link ungültig oder abgelaufen');
   return c.json(r);
@@ -182,16 +182,21 @@ auth.post('/reset/:token', async (c) => {
   const { password: pw } = z.object({ password }).parse(await c.req.json());
   await assertNotThrottled(c, 'token-ip', clientIp(c));
   const r = await c.env.DB.prepare('SELECT user_id FROM password_resets WHERE token = ? AND used_at IS NULL AND expires_at > ?')
-    .bind(c.req.param('token'), now())
+    .bind(await sha256Hex(c.req.param('token')), now())
     .first<{ user_id: string }>();
   if (!r) return invalidToken(c, 'Link ungültig oder abgelaufen');
-  await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(pw), r.user_id),
-    c.env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE token = ?').bind(now(), c.req.param('token')),
-    // weitere offene Links dieser Person ungültig machen
-    c.env.DB.prepare('DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL').bind(r.user_id),
-    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(r.user_id),
+  const passwordHash = await hashPassword(pw);
+  // The random receipt ties every follow-up statement to this single successful claim.
+  const receipt = await sha256Hex(token());
+  const claimed = 'EXISTS (SELECT 1 FROM password_resets WHERE token = ? AND user_id = ?)';
+  const [changed] = await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE password_resets SET used_at = ?, token = ? WHERE token = ? AND used_at IS NULL AND expires_at > ?')
+      .bind(now(), receipt, await sha256Hex(c.req.param('token')), now()),
+    c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND ' + claimed).bind(passwordHash, r.user_id, receipt, r.user_id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND ' + claimed).bind(r.user_id, receipt, r.user_id),
+    c.env.DB.prepare('DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL AND ' + claimed).bind(r.user_id, receipt, r.user_id),
   ]);
+  if (!changed.meta.changes) return invalidToken(c, 'Link ungültig oder abgelaufen');
   return c.json({ ok: true });
 });
 
@@ -203,7 +208,7 @@ auth.get('/invite/:token', async (c) => {
     `SELECT i.email, i.role, t.name AS company FROM invites i JOIN tenants t ON t.id = i.tenant_id
       WHERE i.token = ? AND i.accepted_at IS NULL AND i.created_at > ?`,
   )
-    .bind(c.req.param('token'), now() - INVITE_TTL_MS)
+    .bind(await sha256Hex(c.req.param('token')), now() - INVITE_TTL_MS)
     .first();
   if (!inv) return invalidToken(c, 'Einladung ungültig, abgelaufen oder bereits verwendet');
   const known = await c.env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(inv.email).first();
@@ -213,7 +218,7 @@ auth.get('/invite/:token', async (c) => {
 auth.post('/invite/:token', async (c) => {
   await assertNotThrottled(c, 'token-ip', clientIp(c));
   const inv = await c.env.DB.prepare('SELECT id, tenant_id, email, role FROM invites WHERE token = ? AND accepted_at IS NULL AND created_at > ?')
-    .bind(c.req.param('token'), now() - INVITE_TTL_MS)
+    .bind(await sha256Hex(c.req.param('token')), now() - INVITE_TTL_MS)
     .first<{ id: string; tenant_id: string; email: string; role: string }>();
   if (!inv) return invalidToken(c, 'Einladung ungültig, abgelaufen oder bereits verwendet');
   const body = z.object({ name: z.string().trim().min(2).max(120).optional(), password }).parse(await c.req.json());
@@ -221,6 +226,7 @@ auth.post('/invite/:token', async (c) => {
   let user = await c.env.DB.prepare('SELECT id, password_hash FROM users WHERE email = ?')
     .bind(inv.email)
     .first<{ id: string; password_hash: string }>();
+  const isNew = !user;
   if (user) {
     await assertNotThrottled(c, 'password-user', inv.email);
     if (!(await verifyPassword(body.password, user.password_hash))) {
@@ -230,19 +236,18 @@ auth.post('/invite/:token', async (c) => {
   } else {
     if (!body.name) throw new HTTPException(400, { message: 'Name fehlt' });
     user = { id: id(), password_hash: await hashPassword(body.password) };
-    await c.env.DB.prepare('INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?,?,?,?,?)')
-      .bind(user.id, inv.email, body.name, user.password_hash, t)
-      .run();
   }
-  await c.env.DB.batch([
-    c.env.DB.prepare('INSERT OR IGNORE INTO memberships (tenant_id, user_id, role, created_at) VALUES (?,?,?,?)').bind(
-      inv.tenant_id,
-      user.id,
-      inv.role,
-      t,
-    ),
-    c.env.DB.prepare('UPDATE invites SET accepted_at = ? WHERE id = ?').bind(t, inv.id),
+  const receipt = await sha256Hex(token());
+  const claimed = 'EXISTS (SELECT 1 FROM invites WHERE id = ? AND token = ?)';
+  const [accepted] = await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE invites SET accepted_at = ?, token = ? WHERE id = ? AND accepted_at IS NULL AND created_at > ?')
+      .bind(t, receipt, inv.id, now() - INVITE_TTL_MS),
+    ...(isNew ? [c.env.DB.prepare('INSERT INTO users (id, email, name, password_hash, created_at) SELECT ?,?,?,?,? WHERE ' + claimed)
+      .bind(user.id, inv.email, body.name!, user.password_hash, t, inv.id, receipt)] : []),
+    c.env.DB.prepare('INSERT OR IGNORE INTO memberships (tenant_id, user_id, role, created_at) SELECT ?,?,?,? WHERE ' + claimed)
+      .bind(inv.tenant_id, user.id, inv.role, t, inv.id, receipt),
   ]);
+  if (!accepted.meta.changes) return invalidToken(c, 'Einladung ungültig oder bereits verwendet');
   const who = await c.env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(user.id).first<string>('name');
   await notifyTenant(c.env, inv.tenant_id, { roles: ['owner', 'admin'], type: 'member_joined', title: `${who} ist dem Team beigetreten`, link: '/einstellungen/team' }, c.executionCtx);
   await startSession(c, user.id, inv.tenant_id);
@@ -283,6 +288,7 @@ account.get('/me', async (c) => {
   return c.json({
     user: { id: u.userId, name: u.name, email: u.email, role: u.role, scoped: !!u.scope, canCreate: u.canCreate !== false },
     tenant,
+    accessRevision: await accessRevision(u),
     workspaces: workspaces.results,
     pendingLegal,
   });
@@ -509,7 +515,7 @@ account.get('/members', async (c) => {
     m.fireOfficer = !!m.fireOfficer;
   }
   const invites = await c.env.DB.prepare(
-    'SELECT id, email, role, token, created_at AS createdAt FROM invites WHERE tenant_id = ? AND accepted_at IS NULL ORDER BY created_at DESC',
+    'SELECT id, email, role, created_at AS createdAt FROM invites WHERE tenant_id = ? AND accepted_at IS NULL ORDER BY created_at DESC',
   )
     .bind(u.tenantId)
     .all();
@@ -531,7 +537,7 @@ account.post('/members/invite', async (c) => {
   if (already) throw new HTTPException(409, { message: 'Person ist bereits Mitglied' });
   const tok = token();
   await c.env.DB.prepare('INSERT INTO invites (id, tenant_id, email, role, token, created_by, created_at) VALUES (?,?,?,?,?,?,?)')
-    .bind(id(), u.tenantId, body.email, body.role, tok, u.userId, now())
+    .bind(id(), u.tenantId, body.email, body.role, await sha256Hex(tok), u.userId, now())
     .run();
   await logActivity(c, 'invite', 'member', null, `${body.email} eingeladen (${ROLES[body.role]})`);
   return c.json({ token: tok });
@@ -686,7 +692,7 @@ account.post('/members/:userId/reset-link', async (c) => {
   }
   const tok = token();
   await c.env.DB.prepare('INSERT INTO password_resets (token, user_id, created_by, expires_at) VALUES (?,?,?,?)')
-    .bind(tok, c.req.param('userId'), u.userId, now() + 86_400_000)
+    .bind(await sha256Hex(tok), c.req.param('userId'), u.userId, now() + 86_400_000)
     .run();
   await logActivity(c, 'reset', 'member', c.req.param('userId'), 'Link zum Zurücksetzen des Passworts erzeugt');
   return c.json({ token: tok });

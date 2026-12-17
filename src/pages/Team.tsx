@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { ChevronRight, Crown, KeyRound, Link2, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { ChevronRight, Crown, KeyRound, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { ROLES, type Role } from '../../shared/catalog';
 import { api, type Member, queryClient, useAction, useBuildings, useFlagHistory, useMe, useMembers, useProperties } from '../api';
@@ -59,10 +59,6 @@ export function TeamPage() {
       toast('Inhaberschaft übertragen');
     },
   );
-  const copy = async (token: string) => {
-    await navigator.clipboard.writeText(inviteLink(token)).catch(() => {});
-    toast('Einladungslink kopiert');
-  };
   const actionError = remove.error ?? revoke.error ?? resetLink.error ?? transfer.error;
 
   return (
@@ -170,7 +166,7 @@ export function TeamPage() {
           </Section>
 
           {isAdmin && (
-            <Section title="Offene Einladungen" count={data.invites.length} action={<span className="text-meta text-ink-3">Einmal und 14 Tage gültig</span>} flush={data.invites.length > 0}>
+            <Section title="Offene Einladungen" count={data.invites.length} action={<span className="text-meta text-ink-3">14 Tage gültig</span>} flush={data.invites.length > 0}>
               {!data.invites.length ? (
                 <p className="text-body text-ink-2">Keine offenen Einladungen. Eingeladene Personen erscheinen hier, bis sie den Link genutzt haben.</p>
               ) : (
@@ -183,9 +179,6 @@ export function TeamPage() {
                           {ROLES[i.role]} · eingeladen {fmtDate(i.createdAt)}
                         </p>
                       </div>
-                      <Button size="sm" variant="ghost" icon={<Link2 />} onClick={() => copy(i.token)}>
-                        <span className="max-sm:sr-only">Link kopieren</span>
-                      </Button>
                       <IconButton label={`Einladung an ${i.email} zurückziehen`} icon={<Trash2 />} onClick={() => revoke.mutate(i.id)} />
                     </li>
                   ))}
@@ -478,7 +471,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
     >
       {link ? (
         <div className="flex flex-col gap-3">
-          <p className="text-body text-ink-2">Schicke diesen Link an {email}. Er kann einmal verwendet werden.</p>
+          <p className="text-body text-ink-2">Kopiere den Link für {email} jetzt. Er ist nur hier sichtbar und einmal verwendbar.</p>
           <CopyField label="Einladungslink" value={link} />
         </div>
       ) : (

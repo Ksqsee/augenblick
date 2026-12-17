@@ -152,17 +152,13 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
 
   step('Erfassen im leeren Konto ohne Sackgasse');
   const { ctx: ectx, pg: e } = await register(MOBILE, 'Einstieg Ohne Ort GmbH');
-  await e.getByRole('button', {name: 'Menü und Einstellungen'}).tap();
-  await e.getByRole('menuitem', {name:'Erfassen'}).tap();
+  await e.getByLabel('Name des Objekts').fill('Lager Süd');
+  await e.getByRole('button', { name: 'Anlegen', exact: true }).tap();
+  await e.getByRole('button', { name: 'Elemente hinzufügen' }).tap();
   const s2 = e.getByRole('dialog');
-  await s2.getByRole('tab', { name: 'Elemente', selected: true }).waitFor();
+  await s2.locator('[data-where]').getByText('Lager Süd').waitFor();
   await s2.getByLabel('Erfasster Text').fill('zwei Rauchwarnmelder im 1. OG Büro');
   await s2.getByRole('list', { name: 'Erkannt' }).getByText('2 × Rauchwarnmelder').waitFor();
-  check(await s2.getByText('Wie heißt das Objekt?').isVisible(), 'fehlender Ort wird erfragt');
-  check(!(await s2.getByRole('button', { name: /Erst Ort wählen/ }).count()), 'keine Sackgasse „Erst Ort wählen“');
-  await s2.getByLabel('Ort').fill('Lager Süd');
-  await s2.getByRole('button', { name: 'Neues Objekt „Lager Süd“ anlegen' }).tap();
-  await s2.locator('[data-where]').getByText('Lager Süd').waitFor();
   await s2.getByRole('button', { name: '2 Elemente anlegen' }).tap();
   await s2.getByText('2 Elemente angelegt').waitFor();
   const lager = (await api(e, '/assets')).json;

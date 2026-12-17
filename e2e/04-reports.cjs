@@ -57,7 +57,7 @@ const check = (ok, m) => { if (!ok) { fail.push(m); console.log('  ✗', m); } }
   await shot('03-filter-inner');
 
   step('Excel-Export');
-  await p.goto(BASE + '/berichte');
+  await p.goto(BASE + '/wartung/berichte');
   const x = await dl(() => p.getByRole('button', { name: 'Excel', exact: true }).click());
   console.log('  ', x.name, x.size);
   const sheets = await readXlsx(fs.readFileSync(x.file));
@@ -76,14 +76,14 @@ const check = (ok, m) => { if (!ok) { fail.push(m); console.log('  ✗', m); } }
 
   step('Objektbericht');
   await p.goto(BASE + '/objekte');
-  await p.getByRole('link', { name: 'Grundschule Am Stadtpark' }).click();
+  await p.locator('a[data-property][href*="tab=uebersicht"]').filter({ hasText: 'Grundschule Am Stadtpark' }).click();
   const pr = await dl(() => p.getByRole('button', { name: 'Objektbericht' }).click());
   console.log('  ', pr.name, pr.size);
   check(pr.size > 5000 && pr.name.startsWith('Objektbericht_Grundschule'), 'Objektbericht-PDF');
   await p.getByText('Im Berichtsarchiv gespeichert').waitFor();
 
   step('Berichtsarchiv');
-  await p.goto(BASE + '/berichte');
+  await p.goto(BASE + '/wartung/berichte');
   const comp = await dl(() => p.getByRole('button', { name: 'PDF', exact: true }).first().click());
   check(comp.size > 2000, 'Compliance-PDF');
   await p.getByText('Im Berichtsarchiv gespeichert').waitFor();
