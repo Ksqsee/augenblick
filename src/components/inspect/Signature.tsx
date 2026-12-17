@@ -251,7 +251,7 @@ export function SignatureSection({
             <span>
               Unterschrift auf diesem Gerät merken
               <span className="block text-meta text-ink-3">
-                Wird nur in diesem Browser gespeichert, nicht auf dem Server – nur als Teil einer abgeschlossenen Prüfung. Vergessen unter Einstellungen → Konto.
+                Wird nur in diesem Browser gespeichert, nicht auf dem Server – nur als Teil einer abgeschlossenen Prüfung. Vergessen unter Einstellungen → Mein Konto.
               </span>
             </span>
           </label>

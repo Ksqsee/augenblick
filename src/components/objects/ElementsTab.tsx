@@ -162,7 +162,7 @@ export function ElementsTab({ p, isAdmin, canCreate }: { p: PropertyDetail; isAd
                   </Button>
                 )}
                 {isAdmin && (
-                  <ButtonLink size="sm" variant="ghost" icon={<Upload />} to="/einstellungen/import">
+                  <ButtonLink size="sm" variant="ghost" icon={<Upload />} to="/elemente/import">
                     Import
                   </ButtonLink>
                 )}

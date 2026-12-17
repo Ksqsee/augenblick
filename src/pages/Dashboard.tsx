@@ -164,7 +164,7 @@ export function DoneForYou({ isAdmin }: { isAdmin: boolean }) {
     }
   };
   return (
-    // Das ganze Protokoll steht unter Einstellungen → Automatik (nur Admins)
+    // Das ganze Protokoll steht unter Einstellungen → Erweiterte Einstellungen → Automatik (nur Admins)
     <Section id="erledigt" title="Erledigt für dich" action={isAdmin ? <SectionLink to="/einstellungen?tab=automation">Alle</SectionLink> : undefined} flush>
       <ul className="pk-list" aria-label="Erledigt für dich">
         {items.map((e) => {

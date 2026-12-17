@@ -26,7 +26,7 @@ export function AssetCodes({ id = 'task-asset-codes' }: { id?: string }) {
 
 /**
  * Labelfarbe als Punkt, gemappt auf die gedämpften Status-Töne (keine Rohfarben).
- * Nur in Einstellungen → Aufgaben, wo Labels gepflegt werden; in Listen und Panels ist der Punkt immer grau.
+ * Nur in Einstellungen → Erweiterte Einstellungen → Aufgaben, wo Labels gepflegt werden; in Listen und Panels ist der Punkt immer grau.
  */
 const LABEL_DOT: Record<string, string> = {
   red: 'bg-shu',

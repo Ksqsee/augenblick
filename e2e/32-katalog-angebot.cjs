@@ -62,7 +62,7 @@ const check = (ok, m) => {
   const before = (await api('/catalog')).json;
   check(Array.isArray(before.services) && before.services.length === 0, `ohne Datei keine Leistungen (keine Grundausstattung, ${before.services?.length})`);
   await p.goto(`${BASE}/einstellungen?tab=catalog`);
-  await p.getByRole('heading', { name: 'Katalog', level: 1 }).waitFor();
+  await p.getByRole('heading', { name: 'Produkt- und Mängelkatalog', level: 1 }).waitFor();
   await p.getByRole('button', { name: 'Aus Datei laden' }).click();
   const fd = p.getByRole('dialog', { name: 'Katalog aus Datei laden' });
   await fd.getByLabel('Katalog-Datei wählen').setInputFiles(FILE);

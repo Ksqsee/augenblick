@@ -111,7 +111,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await p.getByRole('button', { name: 'Einladung erstellen' }).click();
   await p.getByText('Er kann einmal verwendet werden').waitFor();
   await shot('15-invite');
-  await p.goto(BASE + '/einstellungen'); await p.getByRole('tab', { name: 'Prüfvorlagen' }).click(); await p.getByText('Tür', { exact: true }).first().click(); await p.waitForTimeout(300); await shot('16-templates');
+  await p.goto(BASE + '/einstellungen'); await p.getByRole('link', { name: 'Prüfvorlagen' }).click(); await p.getByText('Tür', { exact: true }).first().click(); await p.waitForTimeout(300); await shot('16-templates');
 
   // Mobile
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });

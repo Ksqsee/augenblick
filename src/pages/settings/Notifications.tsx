@@ -1,4 +1,4 @@
-// Einstellungen → Benachrichtigungen: Push, Ereignisse, Nicht stören, Kalender-Abo.
+// Einstellungen → Mein Konto → Benachrichtigungen: Push, Ereignisse, Nicht stören, Kalender-Abo.
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Bell, CalendarPlus } from 'lucide-react';

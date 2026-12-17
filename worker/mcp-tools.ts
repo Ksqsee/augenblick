@@ -2118,7 +2118,7 @@ export const TOOLS: Tool[] = [
     name: "update_asset",
     title: "Stammdaten nachtragen",
     description:
-      'Stammdaten eines Elements ergänzen oder korrigieren – typischerweise nach dem Lesen eines Typenschilds mit get_photo. `archive: true` (allein, optional mit `reason`) archiviert das Element statt dessen – nur mit einer Admin-Verbindung (Schlüssel bzw. Anmeldung einer Admin- oder Inhaber-Person), in der App 30 Tage im Papierkorb wiederherstellbar (Einstellungen → Unternehmen → Papierkorb). Nur genannte Felder ändern sich; Werte werden geprüft (Auswahllisten nur mit erlaubten Werten, Zahlen, Baujahr 1950 bis nächstes Jahr, Ja/Nein) – bei einem Fehler wird nichts gespeichert. Felder: manufacturer, model, year (Baujahr), serial (Seriennummer), approval (Zulassungsnummer), location, floor, label (Etikett/QR-Code); weitere Felder der Elementart über `fields` (Schlüssel aus search(type: "categories"), z. B. {rating: "T30"}). Antwort nennt jede Änderung „vorher → nachher“. Beispiel: {asset: "FL-3MX9", manufacturer: "Gloria", model: "PD 6 GA", year: 2019, serial: "A1234567"}.',
+      'Stammdaten eines Elements ergänzen oder korrigieren – typischerweise nach dem Lesen eines Typenschilds mit get_photo. `archive: true` (allein, optional mit `reason`) archiviert das Element statt dessen – nur mit einer Admin-Verbindung (Schlüssel bzw. Anmeldung einer Admin- oder Inhaber-Person), in der App 30 Tage im Papierkorb wiederherstellbar (Einstellungen → Firmendaten & Logo → Papierkorb). Nur genannte Felder ändern sich; Werte werden geprüft (Auswahllisten nur mit erlaubten Werten, Zahlen, Baujahr 1950 bis nächstes Jahr, Ja/Nein) – bei einem Fehler wird nichts gespeichert. Felder: manufacturer, model, year (Baujahr), serial (Seriennummer), approval (Zulassungsnummer), location, floor, label (Etikett/QR-Code); weitere Felder der Elementart über `fields` (Schlüssel aus search(type: "categories"), z. B. {rating: "T30"}). Antwort nennt jede Änderung „vorher → nachher“. Beispiel: {asset: "FL-3MX9", manufacturer: "Gloria", model: "PD 6 GA", year: 2019, serial: "A1234567"}.',
     inputSchema: obj(
       {
         asset: str(
@@ -2161,7 +2161,7 @@ export const TOOLS: Tool[] = [
           return {
             asset: r.code,
             archived: true,
-            restore: "In der App 30 Tage wiederherstellbar: Einstellungen → Unternehmen → Papierkorb (Admins).",
+            restore: "In der App 30 Tage wiederherstellbar: Einstellungen → Firmendaten & Logo → Papierkorb (Admins).",
           };
         } catch (e) {
           if (e instanceof ApiError && e.status === 403)
@@ -3710,7 +3710,7 @@ export const TOOLS: Tool[] = [
     name: "catalog",
     title: "Katalog",
     description:
-      'Fachwissen des Workspaces: Produkte (Hersteller, Typ, Art, Aliasse = so, wie der Typ in Listen und Ansagen heißt, Anforderung der Tür keine/RS/T30/T30-RS/T90/T90-RS, Vorgabewerte der Stammdaten wie {closer: true, dropSeal: true}, Zulassung und gültig bis), typische Mängel (Titel, Synonyme, Schwere, Maßnahme, Art, zugeordnete Leistungen `serviceKeys` mit Menge `quantity`), Leistungen (Kürzel `key`, Bezeichnung, Einheit, Preis netto, Art maintenance|repair|labor, Bedingung auf Stammdaten wie {requirement: ["T30-RS"], leaves: "1-flügelig"}) und Begriffe (Abkürzung → Bedeutung, z. B. OTS → Obentürschließer). Aus Mängeln und Leistungen rechnet die App die Angebotsliste eines Objekts. `action: "search"` mit `list` (products|defects|services|terms, ohne = alle) und optional `query`/`category`. `action: "suggest"` mit `text` (z. B. ein Befund „OTS zieht nicht zu“ – mehrere Befunde in einem Satz werden einzeln unter `findings` zugeordnet): passende Katalog-Mängel mit Schwere und Maßnahme und ausgeschriebene Begriffe; mit `manufacturer`/`model` passende Produkte. `action: "upsert"` mit `list` und `items` (höchstens 200): legt neu an oder ändert vorhandene Einträge mit gleichem Schlüssel (Hersteller+Typ, Art+Titel, Kürzel, Begriff); nur genannte Felder ändern sich – so baust du den Katalog aus Datenblättern, Prüfprotokollen oder Preislisten auf (Leistungen vor den Mängeln anlegen, die auf sie verweisen). Immer zuerst mit `preview: true` (Standard) aufrufen und die Vorschau zeigen, nach Bestätigung mit `preview: false`. Unbekannte Felder und unbekannte Stammdaten in `defaults` werden je Eintrag als Fehler gemeldet. Anlegen/Ändern darf nur ein Schreib-Schlüssel einer Admin- oder Inhaber-Person; Löschen: Das können nur Admins in der App (Einstellungen → Katalog). Beispiel: {action: "upsert", list: "defects", preview: true, items: [{title: "Haftmagnet brummt", severity: "low", measure: "Netzteil prüfen", category: "Feststellanlage"}]}.',
+      'Fachwissen des Workspaces: Produkte (Hersteller, Typ, Art, Aliasse = so, wie der Typ in Listen und Ansagen heißt, Anforderung der Tür keine/RS/T30/T30-RS/T90/T90-RS, Vorgabewerte der Stammdaten wie {closer: true, dropSeal: true}, Zulassung und gültig bis), typische Mängel (Titel, Synonyme, Schwere, Maßnahme, Art, zugeordnete Leistungen `serviceKeys` mit Menge `quantity`), Leistungen (Kürzel `key`, Bezeichnung, Einheit, Preis netto, Art maintenance|repair|labor, Bedingung auf Stammdaten wie {requirement: ["T30-RS"], leaves: "1-flügelig"}) und Begriffe (Abkürzung → Bedeutung, z. B. OTS → Obentürschließer). Aus Mängeln und Leistungen rechnet die App die Angebotsliste eines Objekts. `action: "search"` mit `list` (products|defects|services|terms, ohne = alle) und optional `query`/`category`. `action: "suggest"` mit `text` (z. B. ein Befund „OTS zieht nicht zu“ – mehrere Befunde in einem Satz werden einzeln unter `findings` zugeordnet): passende Katalog-Mängel mit Schwere und Maßnahme und ausgeschriebene Begriffe; mit `manufacturer`/`model` passende Produkte. `action: "upsert"` mit `list` und `items` (höchstens 200): legt neu an oder ändert vorhandene Einträge mit gleichem Schlüssel (Hersteller+Typ, Art+Titel, Kürzel, Begriff); nur genannte Felder ändern sich – so baust du den Katalog aus Datenblättern, Prüfprotokollen oder Preislisten auf (Leistungen vor den Mängeln anlegen, die auf sie verweisen). Immer zuerst mit `preview: true` (Standard) aufrufen und die Vorschau zeigen, nach Bestätigung mit `preview: false`. Unbekannte Felder und unbekannte Stammdaten in `defaults` werden je Eintrag als Fehler gemeldet. Anlegen/Ändern darf nur ein Schreib-Schlüssel einer Admin- oder Inhaber-Person; Löschen: Das können nur Admins in der App (Einstellungen → Produkt- und Mängelkatalog). Beispiel: {action: "upsert", list: "defects", preview: true, items: [{title: "Haftmagnet brummt", severity: "low", measure: "Netzteil prüfen", category: "Feststellanlage"}]}.',
     inputSchema: obj(
       {
         action: str("search, suggest oder upsert", {
@@ -3993,7 +3993,7 @@ export const TOOLS: Tool[] = [
         } catch (e) {
           if (e instanceof ApiError && e.status === 403)
             throw new ToolError(
-              `Katalog ändern: ${ADMIN_ONLY} (Einstellungen → Katalog) – oder über einen Schreib-Schlüssel einer Admin- bzw. Inhaber-Person. Lesen und suggest gehen weiterhin.`,
+              `Katalog ändern: ${ADMIN_ONLY} (Einstellungen → Produkt- und Mängelkatalog) – oder über einen Schreib-Schlüssel einer Admin- bzw. Inhaber-Person. Lesen und suggest gehen weiterhin.`,
             );
           throw e;
         }
@@ -4005,7 +4005,7 @@ export const TOOLS: Tool[] = [
     name: "autopilot",
     title: "Autopilot",
     description:
-      'Den Autopiloten (Kreislauf aus Schritten wie Planen, Zuweisen, Nachhalten) ansehen und bedienen. `action: "view"`: Schritte mit Stufe (Aus, Vorschlagen, Automatisch) und letzter Ausführung, dazu das Protokoll (neueste zuerst). `action: "run"` mit `step` (Schlüssel aus view): den Schritt jetzt einmal ausführen. `action: "undo"` mit `entry` (ID aus dem Protokoll, nur wenn undoable): einen Eintrag rückgängig machen (z. B. angelegte, noch unbearbeitete Aufgaben wieder entfernen). Je Protokolleintrag `id` und `undoable`. Stufen ändern: Das können nur Admins in der App (Einstellungen → Automatik) – über diesen Zugang nie.',
+      'Den Autopiloten (Kreislauf aus Schritten wie Planen, Zuweisen, Nachhalten) ansehen und bedienen. `action: "view"`: Schritte mit Stufe (Aus, Vorschlagen, Automatisch) und letzter Ausführung, dazu das Protokoll (neueste zuerst). `action: "run"` mit `step` (Schlüssel aus view): den Schritt jetzt einmal ausführen. `action: "undo"` mit `entry` (ID aus dem Protokoll, nur wenn undoable): einen Eintrag rückgängig machen (z. B. angelegte, noch unbearbeitete Aufgaben wieder entfernen). Je Protokolleintrag `id` und `undoable`. Stufen ändern: Das können nur Admins in der App (Einstellungen → Erweiterte Einstellungen → Automatik) – über diesen Zugang nie.',
     inputSchema: obj(
       {
         action: str("view, run oder undo", { enum: ["view", "run", "undo"] }),
@@ -4112,7 +4112,7 @@ export const TOOLS: Tool[] = [
             undoable: !!e.undoable,
           }),
         ),
-        note: `Stufen ändern: ${ADMIN_ONLY} (Einstellungen → Automatik)`,
+        note: `Stufen ändern: ${ADMIN_ONLY} (Einstellungen → Erweiterte Einstellungen → Automatik)`,
       };
     },
   },
@@ -4288,7 +4288,7 @@ export function errorText(e: unknown): string {
   if (e instanceof ToolError) return e.message;
   if (e instanceof ApiError) {
     if (e.status === 403)
-      return `Keine Berechtigung: ${e.message}. Dieser Zugang darf das nicht (z. B. Schlüssel „Nur lesen“, kein Recht zum Anlegen oder Admin-Funktion). Schreiben geht mit einem Schlüssel „Lesen und schreiben“ (Prüfkompass → Einstellungen → API). Admin-Funktionen: Das können nur Admins in der App.`;
+      return `Keine Berechtigung: ${e.message}. Dieser Zugang darf das nicht (z. B. Schlüssel „Nur lesen“, kein Recht zum Anlegen oder Admin-Funktion). Schreiben geht mit einem Schlüssel „Lesen und schreiben“ (Prüfkompass → Einstellungen → KI verbinden). Admin-Funktionen: Das können nur Admins in der App.`;
     if (e.status === 404)
       return `${e.message} – nicht vorhanden oder außerhalb deines Zugriffsbereichs. Mit search oder list nachsehen.`;
     if (e.status === 409) return `${e.message}.`;

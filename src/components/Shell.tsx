@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, PenLine, Plug, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, PencilLine, Plus, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
+import { CircleHelp, Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, PenLine, Plug, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, PencilLine, Plus, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ROLES } from '../../shared/catalog';
@@ -122,6 +122,7 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
           <Link role="menuitem" to="/einstellungen" className={item}>
             <Settings /> Einstellungen
           </Link>
+          <Link role="menuitem" to="/hilfe" className={item}><CircleHelp /> Anleitung &amp; Hilfe</Link>
           {me.workspaces.length > 1 && (
             <>
               <div className="my-1 h-px bg-line" />
@@ -290,7 +291,7 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
 
         <nav aria-label="Orte" className="flex flex-col gap-px">
           <NavItem to="/objekte" label="Zur Objektauswahl" icon={<Building2/>} active={false}/>
-          <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={false}/>
+          <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={location.pathname.startsWith('/berichte')}/>
           <NavItem to="/kalender" label="Kalender" icon={<CalendarDays />} active={place === 'kalender'} />
           <NavItem to="/einstellungen" label="Einstellungen" icon={<Settings />} active={place === 'einstellungen'} />
         </nav>

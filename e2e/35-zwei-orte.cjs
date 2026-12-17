@@ -178,8 +178,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
     ['/berichte?jahr=2026', '/berichte', { jahr: '2026' }, 'Berichte'],
     ['/team', '/einstellungen/team', {}, 'Team'],
     ['/subunternehmer', '/einstellungen/subunternehmer', {}],
-    ['/import', '/einstellungen/import', {}],
-    ['/hilfe?q=Rundgang', '/einstellungen/hilfe', { q: 'Rundgang' }],
+    ['/import', '/elemente/import', {}],
+    ['/einstellungen/hilfe?q=Rundgang', '/hilfe', { q: 'Rundgang' }],
     ['/elemente?status=overdue', '/elemente', { status: 'overdue' }],
     ['/unterschreiben', '/unterschreiben', {}],
     ['/kalender', '/kalender', {}, 'Kalender'],
@@ -209,11 +209,12 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await p.getByRole('dialog').getByTestId('watchers').waitFor();
   await p.keyboard.press('Escape');
 
-  step('Einstellungen: Berichte im Rahmen, Konto-Menü mit den Seiten ohne Ort');
+  step('Berichtswerkzeuge außerhalb der Einstellungen');
   await p.goto(BASE + '/einstellungen/berichte');
-  const settingsNav = p.getByRole('navigation', { name: 'Einstellungen' });
-  check((await settingsNav.getByRole('tab', { name: 'Berichte', exact: true }).getAttribute('aria-selected')) === 'true', 'Berichte in der Einstellungs-Spalte aktiv');
-  check((await p.getByRole('navigation', { name: 'Orte' }).getByRole('link', { name: 'Einstellungen' }).getAttribute('aria-current')) === 'page', 'Einstellungen hervorgehoben');
+  await p.waitForURL(BASE + '/berichte/werkzeuge');
+  await p.getByRole('heading', { name: 'Bericht erstellen', level: 1 }).waitFor();
+  check(!(await p.getByRole('navigation', { name: 'Einstellungen' }).count()), 'Kein Einstellungsmenü in den Berichten');
+  check((await p.getByRole('navigation', { name: 'Orte' }).getByRole('link', { name: 'Berichte' }).getAttribute('aria-current')) === 'page', 'Berichte hervorgehoben');
   await p.getByRole('complementary').getByRole('button', { name: /Nordlicht|Krüger/ }).first().click();
   const menu = p.getByRole('menu', { name: 'Konto' });
   for (const n of ['Alle Elemente', 'Mängel und Aufgaben', 'Offline-Modus', 'Einstellungen', 'Abmelden']) check(await menu.getByRole('menuitem', { name: n }).isVisible(), `Konto-Menü: ${n}`);

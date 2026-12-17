@@ -1,4 +1,4 @@
-// Einstellungen → Katalog (v5 Paket P, v7 Paket V): vier schlichte Listen – typische Mängel (mit Zuordnung zu
+// Einstellungen → Produkt- und Mängelkatalog (v5 Paket P, v7 Paket V): vier schlichte Listen – typische Mängel (mit Zuordnung zu
 // Leistungen), Produkte (Hersteller/Typ mit Aliassen, Anforderung, Vorgaben, Zulassung bis), Leistungen (Kürzel, Preis,
 // Bedingung auf Stammdaten) und Begriffe. Dazu „Aus Datei laden“ (Katalog-Datei mit Vorschau, derselbe Stapel-Endpunkt
 // wie MCP `catalog upsert`). Lesen ab Prüfer, Anlegen/Ändern/Löschen nur Admins (Server prüft, worker/catalog.ts).
@@ -62,30 +62,31 @@ export function CatalogTab() {
     return all.filter((e) => foldText(Object.values(e).flat().filter((v) => typeof v === 'string').join(' ') + ('category' in e && e.category ? ` ${artLabel(e.category)}` : '')).includes(f));
   }, [catalog.data, kind, q]);
   return (
-    <Surface>
-      <div className="flex flex-col gap-3 border-b border-line px-(--row-px) py-4 lg:flex-row lg:items-center">
-        <Segmented value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k], count: catalog.data?.[k]?.length }))} />
-        <SearchField value={q} onChange={setQ} placeholder={`${KIND_LABEL[kind]} durchsuchen`} label={`${KIND_LABEL[kind]} durchsuchen`} className="lg:ml-auto" />
+    <Surface className="catalog-panel" bleed={false}>
+      <Segmented
+        className="catalog-kinds"
+        value={kind}
+        onChange={next => { setKind(next); setQ(''); }}
+        options={KINDS.map(k => ({ value: k, label: KIND_LABEL[k] }))}
+      />
+      <div className="catalog-toolbar">
+        <SearchField value={q} onChange={setQ} placeholder="Suchen …" label={`${KIND_LABEL[kind]} durchsuchen`} />
         {canEdit && (
-          <div className="flex gap-2 max-sm:[&>*]:flex-1">
-            <Button variant="ghost" icon={<FileUp />} onClick={() => setLoading(true)} className="shrink-0">
-              Aus Datei laden
-            </Button>
-            <Button variant="secondary" icon={<Plus />} onClick={() => setEditing({ kind, entry: null })} className="shrink-0">
-              {NEW_LABEL[kind]}
-            </Button>
+          <div className="catalog-actions">
+            <Button variant="secondary" onClick={() => setLoading(true)}>Aus Datei laden</Button>
+            <Button icon={<Plus />} onClick={() => setEditing({ kind, entry: null })}>{NEW_LABEL[kind]}</Button>
           </div>
         )}
       </div>
-      <p className="px-(--row-px) pt-4 text-meta text-ink-3">
+      <p className="catalog-hint">
         {kind === 'defects'
-          ? 'Typische Mängel mit Schwere, Maßnahme und Leistungen – erscheinen als Vorschlag, wenn ein Befund ähnlich klingt, und ergeben die Angebotsliste.'
+          ? 'Vorschläge für Schweregrad und Maßnahmen bei der Wartung.'
           : kind === 'products'
-            ? 'Hersteller und Typen mit Aliassen, Anforderung und Vorgabewerten – im Elementformular füllt ein Tipp Hersteller, Typ und Stammdaten; beim Import und beim Ansagen wird der Typ über die Aliasse erkannt.'
+            ? 'Hersteller und Typen für die automatische Zuordnung von Elementen.'
             : kind === 'services'
-              ? 'Leistungen mit Preis netto. Die Bedingung auf die Stammdaten entscheidet, welche Position zu einer Tür passt (z. B. Dichtung mit oder ohne Brandschutz).'
-              : 'Abkürzungen, die bei der Eingabe ausgeschrieben werden, z. B. OTS → Obentürschließer.'}
-        {!canEdit && ' Ändern können Admins.'}
+              ? 'Leistungen und Nettopreise für die Angebotsliste.'
+              : 'Abkürzungen wie OTS werden bei der Eingabe ausgeschrieben.'}
+        {!canEdit && ' Änderungen sind für Admins freigeschaltet.'}
       </p>
       {catalog.error ? (
         <ErrorBox error={catalog.error} className="m-(--row-px)" />
@@ -94,7 +95,7 @@ export function CatalogTab() {
       ) : !rows.length ? (
         <Empty compact title={q ? 'Nichts gefunden' : `Noch keine ${KIND_LABEL[kind]}`} text={q ? 'Anderen Begriff versuchen.' : canEdit ? 'Lege oben den ersten Eintrag an oder lade eine Katalog-Datei.' : undefined} />
       ) : (
-        <List plain aria-label={KIND_LABEL[kind]} className="pt-2 pb-3">
+        <List plain aria-label={KIND_LABEL[kind]} className="catalog-rows">
           {rows.map((e) => (
             <ListRow key={e.id} {...rowProps(kind, e)} onClick={canEdit ? () => setEditing({ kind, entry: e }) : undefined} />
           ))}
@@ -138,8 +139,8 @@ function rowProps(kind: Kind, e: Entry) {
     const s = e as CatalogService;
     return {
       title: `${s.key} · ${s.title}`,
-      subtitle: [`${euro(s.price)} je ${s.unit}`, SERVICE_KINDS[s.kind], artLabel(s.category), conditionText(s.condition, s.category)].filter(Boolean).join(' · '),
-      meta: euro(s.price),
+      subtitle: [ SERVICE_KINDS[s.kind], artLabel(s.category), conditionText(s.condition, s.category)].filter(Boolean).join(' · '),
+      meta: `${euro(s.price)} je ${s.unit}`,
       'aria-label': `${s.key} ${s.title}`,
     };
   }

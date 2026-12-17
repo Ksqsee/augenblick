@@ -1,4 +1,4 @@
-// Einstellungen → Unternehmen: ein Formular (Firmenprofil, Prüfungen, Dokumente) mit
+// Einstellungen → Firmendaten & Logo: ein Formular (Firmenprofil, Prüfungen, Dokumente) mit
 // Speichern-Leiste, darunter sofort wirksame Bereiche (Speicher, Sicherung, Papierkorb).
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';

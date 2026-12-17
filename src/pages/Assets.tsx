@@ -79,7 +79,7 @@ export function AssetsPage() {
         subtitle="Alle prüfpflichtigen Elemente über alle Objekte"
         actions={
           <>
-            {canCreate && <ButtonLink variant="secondary" to="/einstellungen/import">Excel/CSV importieren</ButtonLink>}
+            {canCreate && <ButtonLink variant="secondary" to="/elemente/import">Excel/CSV importieren</ButtonLink>}
             {newButton('Neues Element')}
           </>
         }

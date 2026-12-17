@@ -1,5 +1,5 @@
 // Befähigungsnachweise (Plan v7, Paket X): Liste je Mitglied mit Art, Aussteller, Nummer, gültig bis und Elementarten.
-// Pflege im eigenen Konto (Einstellungen → Konto) und für Admins im Team (Mitglied öffnen). Das Prüfprotokoll druckt
+// Pflege im eigenen Konto (Einstellungen → Mein Konto) und für Admins im Team (Mitglied öffnen). Das Prüfprotokoll druckt
 // je Elementart den passenden gültigen Nachweis; fehlt er, weist CredentialHint beim Abschließen darauf hin.
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';

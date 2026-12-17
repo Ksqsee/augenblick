@@ -213,30 +213,9 @@ export function App() {
               </SettingsFrame>
             }
           />
-          <Route
-            path="einstellungen/berichte"
-            element={
-              <SettingsFrame current="berichte">
-                <ReportsPage />
-              </SettingsFrame>
-            }
-          />
-          <Route
-            path="einstellungen/import"
-            element={
-              <SettingsFrame current="import">
-                <ImportPage />
-              </SettingsFrame>
-            }
-          />
-          <Route
-            path="einstellungen/hilfe"
-            element={
-              <SettingsFrame current="hilfe">
-                <HelpPage />
-              </SettingsFrame>
-            }
-          />
+          <Route path="berichte/werkzeuge" element={<ReportsPage />} />
+          <Route path="elemente/import" element={<ImportPage />} />
+          <Route path="hilfe" element={<HelpPage />} />
           <Route path="scan" element={<Navigate to="/objekte" replace />} />
           <Route path="rundgang/:id" element={<RoundPage />} />
           {/* alte Adressen (Lesezeichen, Benachrichtigungen, Mails, PDFs, Connector) – Query-Parameter bleiben erhalten */}

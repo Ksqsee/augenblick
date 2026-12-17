@@ -1,4 +1,4 @@
-// Einstellungen → API: Zugangsschlüssel, Verbindung mit Claude (MCP) in zwei Schritten, REST-Kurzreferenz.
+// Einstellungen → KI verbinden: Zugangsschlüssel, Verbindung mit Claude (MCP) in zwei Schritten, REST-Kurzreferenz.
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -66,7 +66,10 @@ export function ApiTab() {
     <Surface>
       <McpSection />
       <KeysSection />
-      <RestSection />
+      <details className="border-t border-line">
+        <summary className="cursor-pointer px-(--row-px) py-4 font-medium">Technische Referenz zur REST-API</summary>
+        <RestSection />
+      </details>
     </Surface>
   );
 }

@@ -58,7 +58,7 @@ export function ReportsPage() {
   const pid = propId || props?.[0]?.id;
   return (
     <>
-      <PageHeader title="Berichte" subtitle="Nachweise für Betreiber, Behörden und Versicherer" />
+      <PageHeader title="Bericht erstellen" breadcrumbs={[{ label: 'Berichte', to: '/berichte' }, { label: 'Weitere Berichtsfunktionen' }]} subtitle="Nachweise für Betreiber, Behörden und Versicherer" />
       <Surface className="report-tools">
         <ReportBuilder />
 
@@ -122,7 +122,7 @@ export function ReportsPage() {
                 </a>
               </ReportRowItem>
               <ReportRowItem title="Import" text="Bestandslisten aus Excel oder CSV übernehmen – mit Objekten und Gebäuden.">
-                <LinkButton to="/einstellungen/import">Import öffnen</LinkButton>
+                <LinkButton to="/elemente/import">Import öffnen</LinkButton>
               </ReportRowItem>
             </ul>
         </Section>
@@ -233,7 +233,7 @@ function ReportBuilder() {
 
 /**
  * Monatsberichte (Autopilot monthly_report): je Objekt den Objektbericht erzeugen und archivieren – nur Admins ohne Einschränkung.
- * Der Vorschlag „Monatsberichte bereit“ verlinkt auf /einstellungen/berichte?monatsbericht=1; dann startet die Erzeugung sofort.
+ * Der Vorschlag „Monatsberichte bereit“ verlinkt auf /berichte/werkzeuge?monatsbericht=1; dann startet die Erzeugung sofort.
  */
 function MonthlyReportsRow() {
   const { data: me } = useMe();
@@ -504,7 +504,7 @@ export function ComplianceReport() {
   const od = overdue.data ?? [];
   const sn = soon.data ?? [];
   return (
-    <PrintFrame title="Compliance-Übersicht" back="/einstellungen/berichte">
+    <PrintFrame title="Compliance-Übersicht" back="/berichte/werkzeuge">
       <ReportHead title="Compliance-Übersicht" subtitle={`${rows.length} Objekte · ${total} Elemente`} />
       <table className="w-full border-collapse">
         <thead>
@@ -568,7 +568,7 @@ export function DefectReport() {
   if (error) return <ErrorBox error={error} />;
   const rows = data ?? [];
   return (
-    <PrintFrame title="Mängelbericht" back="/einstellungen/berichte">
+    <PrintFrame title="Mängelbericht" back="/berichte/werkzeuge">
       <ReportHead title="Mängelbericht" subtitle={`${rows.length} offene Mängel`} />
       {rows.length === 0 ? (
         <p>Keine offenen Mängel.</p>

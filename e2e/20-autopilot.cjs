@@ -424,7 +424,7 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
   r = await api(`/automation/log/${eSug.id}/undo`, { data: {} });
   check(r.status === 200 && (await sched(I2.id)).intervalMonths == null, `übernommener Vorschlag zurückgenommen (${r.text})`);
   await done.getByRole('link', { name: 'Alle', exact: true }).click();
-  await p.getByRole('tab', { name: 'Automatik', selected: true }).waitFor();
+  await p.locator('.settings-sub a[aria-current]').filter({hasText:'Automatik'}).waitFor();
   await viewer.p.goto(BASE + '/kalender');
   await viewer.p.locator('#erledigt').getByRole('heading', { name: 'Erledigt für dich' }).waitFor();
   check((await viewer.p.locator('#erledigt').getByRole('link', { name: 'Alle', exact: true }).count()) === 0, 'Lesezugriff: kein Link zur Automatik');
@@ -432,7 +432,7 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
 
   step('Einstellungen → Automatik');
   await p.goto(BASE + '/einstellungen?tab=automation');
-  await p.getByRole('tab', { name: 'Automatik', selected: true }).waitFor();
+  await p.locator('.settings-sub a[aria-current]').filter({hasText:'Automatik'}).waitFor();
   const cycle = p.getByRole('list', { name: 'Kreislauf' });
   await cycle.waitFor();
   check((await cycle.locator(':scope > li').count()) === 6, 'Kreislauf mit sechs Schritten');
@@ -481,8 +481,8 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
   await p.screenshot({ path: OUT + '01-automatik.png', fullPage: true });
   check((await viewer.api('/automation/log')).status === 200, 'Protokoll für alle Rollen lesbar');
   await viewer.p.goto(BASE + '/einstellungen?tab=automation');
-  await viewer.p.getByRole('tab', { name: 'Konto', selected: true }).waitFor();
-  check((await viewer.p.getByRole('tab', { name: 'Automatik' }).count()) === 0, 'Reiter nur für Admins');
+  await viewer.p.locator('.settings-rail a[aria-current]').filter({hasText:'Mein Konto'}).waitFor();
+  check((await viewer.p.getByRole('link', { name: 'Automatik' }).count()) === 0, 'Reiter nur für Admins');
 
   step('Aufgabenformular: Wiederholung');
   await p.goto(BASE + '/aufgaben');

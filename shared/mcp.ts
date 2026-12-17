@@ -1,4 +1,4 @@
-// Werkzeuge des MCP-Servers zur Anzeige in Einstellungen → API (Reihenfolge wie in worker/mcp-tools.ts).
+// Werkzeuge des MCP-Servers zur Anzeige in Einstellungen → KI verbinden (Reihenfolge wie in worker/mcp-tools.ts).
 // Ein Test (worker/mcp.test.ts) prüft, dass die Liste zu den Werkzeugen des Servers passt.
 export const MCP_TOOLS: [name: string, purpose: string][] = [
   ['briefing', 'Lage, „Jetzt“-Liste, Autopilot seit dem letzten Mal'],

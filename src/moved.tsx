@@ -26,12 +26,13 @@ export const MOVED: { from: string; to: string; query?: (q: URLSearchParams) => 
   },
   // „Prüfen“ als Ort entfällt: ausführliche Listen unter /pruefungen, Begehungen unter /begehungen
   { from: 'pruefen/begehungen', to: '/begehungen' },
-  // Berichte liegen unter Einstellungen
+  { from: 'einstellungen/berichte', to: '/berichte/werkzeuge' },
   // Verwaltung liegt unter Einstellungen
   { from: 'team', to: '/einstellungen/team' },
   { from: 'subunternehmer', to: '/einstellungen/subunternehmer' },
-  { from: 'import', to: '/einstellungen/import' },
-  { from: 'hilfe', to: '/einstellungen/hilfe' },
+  { from: 'import', to: '/elemente/import' },
+  { from: 'einstellungen/import', to: '/elemente/import' },
+  { from: 'einstellungen/hilfe', to: '/hilfe' },
 ];
 
 /** Neue Adresse für einen alten Pfad samt Query – auch für Links im Code nutzbar. */

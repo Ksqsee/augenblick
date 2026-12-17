@@ -1,4 +1,4 @@
-// Einstellungen → Automatik: der Autopilot als Ablauf. Oben der Hauptschalter, darunter der Kreislauf als senkrechte
+// Einstellungen → Erweiterte Einstellungen → Automatik: der Autopilot als Ablauf. Oben der Hauptschalter, darunter der Kreislauf als senkrechte
 // Folge von sechs nummerierten Schritten (je ein Satz, Stufe, „zuletzt …“), durch eine dünne Tintenlinie verbunden –
 // bewusst kein Knoten-Editor. Die Zuweisungsregeln stehen in Schritt 2, das Protokoll darunter. Eine Surface.
 import clsx from 'clsx';

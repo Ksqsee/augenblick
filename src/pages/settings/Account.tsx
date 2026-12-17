@@ -1,4 +1,4 @@
-// Einstellungen → Konto: Profil, Passwort, Geräte, Anmeldeverlauf, Daten und Rechtstexte, Konto löschen.
+// Einstellungen → Mein Konto: Profil, Passwort, Geräte, Anmeldeverlauf, Daten und Rechtstexte, Konto löschen.
 import { useQuery } from '@tanstack/react-query';
 import { Download, ExternalLink, Laptop, LogOut, Smartphone, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';

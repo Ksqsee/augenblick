@@ -246,7 +246,7 @@ export function ReportLibrary() {
           Zurück zu {names.get(filter)}
         </Link>
       )}
-      <Link className="work-back" to="/einstellungen/berichte">
+      <Link className="work-back" to="/berichte/werkzeuge">
         Weitere Berichtsfunktionen <ChevronRight />
       </Link>
     </div>
