@@ -56,7 +56,15 @@ async function invalidToken(c: Ctx, message: string): Promise<never> {
   throw new HTTPException(404, { message });
 }
 
+function requireLocalSetup(c: Ctx) {
+  if (!import.meta.env.DEV || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(c.req.url).hostname)) {
+    throw new HTTPException(403, { message: 'Zugang nur mit Einladung.' });
+  }
+}
+
+// Only local Vite fixtures bootstrap tenants. Production uses /invite/:token.
 auth.post('/register', async (c) => {
+  requireLocalSetup(c);
   const body = z
     .object({ company: z.string().trim().min(2).max(120), name: z.string().trim().min(2).max(120), email: z.string().trim().email(), password })
     .parse(await c.req.json());
@@ -383,6 +391,7 @@ account.patch('/company', async (c) => {
 
 /** Weiteren Workspace anlegen (eigene Firma/Mandant). */
 account.post('/workspaces', async (c) => {
+  requireLocalSetup(c);
   const { name } = z.object({ name: z.string().trim().min(2).max(120) }).parse(await c.req.json());
   const u = c.get('user');
   const tenantId = id();

@@ -27,6 +27,7 @@ export async function dueRounds(c: Ctx, days: number) {
     await c.env.DB.prepare(
       `SELECT a.id, a.code, a.category, a.location, a.floor, a.next_due_at AS nextDueAt,
               a.sort_index AS sortIndex, a.number, a.created_at AS createdAt,
+              a.floor_plan_id AS floorPlanId, a.marker_x AS markerX, a.marker_y AS markerY,
               b.id AS buildingId, b.name AS buildingName, p.id AS propertyId, p.name AS propertyName
          FROM assets a JOIN buildings b ON b.id = a.building_id JOIN properties p ON p.id = b.property_id
         WHERE a.tenant_id = ?1 AND a.deleted_at IS NULL AND b.deleted_at IS NULL AND p.deleted_at IS NULL
@@ -57,7 +58,7 @@ export async function dueRounds(c: Ctx, days: number) {
     g.assets.push(r);
     by.set(r.buildingId, g);
   }
-  // Laufreihenfolge: Etagen von unten nach oben, dann Anlage-Reihenfolge (shared/walk-order.ts, Plan v6 A3)
+  // Laufreihenfolge: Etagen von unten nach oben, dann Planpositionen (shared/walk-order.ts, Plan v6 A3)
   for (const g of by.values()) g.assets = walkSort(g.assets);
   return [...by.values()].sort(
     (a, b) =>
@@ -67,6 +68,9 @@ export async function dueRounds(c: Ctx, days: number) {
   );
 }
 interface DueAsset {
+  floorPlanId: string | null;
+  markerX: number | null;
+  markerY: number | null;
   id: string;
   code: string;
   category: string;

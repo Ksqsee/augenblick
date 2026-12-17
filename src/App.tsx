@@ -99,7 +99,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/registrieren" element={<Register />} />
+        <Route path="/registrieren" element={import.meta.env.DEV ? <Register /> : <Navigate to="/login" replace />} />
         <Route path="/einladung/:token" element={<InviteAccept />} />
         <Route path="/extern/:token" element={<ExternalTaskPage />} />
         <Route path="/partner/:code" element={<PartnerPage />} />

@@ -2,7 +2,7 @@
 // Frischer Workspace mit Inhaberin, Prüfer und Lesezugriff; ein Objekt mit sieben Türen und einer Feststellanlage.
 // - Nachweise: Inhaberin (Sachkunde Tür gültig, Hersteller-Zertifikat FSA abgelaufen), Admin pflegt für den Prüfer,
 //   Prüfer pflegt nur eigene (Konto, 390 px), Rechte per API, abgelaufener Nachweis → Hinweis beim Unterschreiben.
-// - Unterschreiben → „Bericht erstellen“ → PDF: Deckblatt (Zahlen, Nachweis-Hinweis), Inhaltsliste mit richtigen
+// - Unterschreiben → „PDF herunterladen“ → PDF: Deckblatt (Zahlen, Nachweis-Hinweis), Inhaltsliste mit richtigen
 //   Seiten, erst ohne Mangel, dann Gruppen gleicher Mängel mit Zwischenblatt, nicht prüfbar am Ende, Dateiname.
 // - Protokoll: Abnahme-Zeile, Befähigungsnachweis je Elementart, gesetzte Stammdaten.
 // - ZIP: Dateinamen Ident_Datum_Art.pdf.
@@ -154,7 +154,7 @@ async function mcp(key, name, args = {}) {
   await ready(FSA.id, { defects: ['Prüfbuch fehlt'] });
   await ready(D[107].id, { notInspectable: true });
 
-  step('Unterschreiben: Hinweis auf abgelaufenen Nachweis, dann „Bericht erstellen“');
+  step('Unterschreiben: Hinweis auf abgelaufenen Nachweis, dann „PDF herunterladen“');
   await p.goto(BASE + '/');
   await p.evaluate(([k, v]) => localStorage.setItem(k, v), [`pk:signature:${ownerId}`, SIG]);
   await p.goto(BASE + '/unterschreiben');
@@ -164,7 +164,9 @@ async function mcp(key, name, args = {}) {
   check(/abgelaufen/.test(hintText) && /Feststellanlage/.test(hintText) && !/Tür[^:]*: /.test(hintText.replace(/Feststellanlage: \w+/, '')), `Hinweis nur für die Feststellanlage (${hintText})`);
   await p.getByRole('button', { name: 'Alle 8 unterschreiben' }).click();
   await p.getByText('8 Prüfungen unterschrieben').waitFor({ timeout: 20000 });
-  const mappe = await download(p, () => p.getByRole("button", {name:"Bericht erstellen"}).click());
+  await p.getByText('Im Archiv gespeichert').waitFor();
+  check((await p.getByRole('link', {name:'Angebotsliste'}).getAttribute('href')) === '/objekte/'+prop.id+'?tab=maengel&ansicht=angebot', 'Angebotsliste des unterschriebenen Objekts');
+  const mappe = await download(p, () => p.getByRole("button", {name:"PDF herunterladen"}).click());
   await p.waitForURL(u=>u.pathname==="/berichte" && u.searchParams.get("objekt")===prop.id);
   check(/^Sammelmappe_Hotel-Seeblick-Test_\d{4}-\d{2}-\d{2}\.pdf$/.test(mappe.name), `Dateiname der Mappe (${mappe.name})`);
 

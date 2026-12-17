@@ -1,5 +1,7 @@
 # Türwartung im Prüfkompass
 
+Neue Mitarbeitende erhalten unter „Einstellungen → Team“ eine Einladung. Die öffentliche Registrierung und das Anlegen zusätzlicher Firmen sind im Produktivbetrieb gesperrt.
+
 ## Vorbereiten
 
 1. Im Objekt unter „Grundrisse“ die richtige Gebäudeebene wählen. Bei mehrseitigen PDFs die gewünschte Seite auswählen, Vorschau prüfen und gegebenenfalls drehen. Jede Ebene einzeln speichern.
@@ -21,6 +23,14 @@ In der vorbereiteten Tour einen Marker oder eine Listenzeile antippen und „Man
 
 Die App speichert die Eingaben auf dem Gerät. Sie nimmt offline kein Audio auf. Die Warteschlange überträgt abgeschlossene Prüfungen bei aktiver App und wiederhergestellter Verbindung. Vor dem Wechsel zurück zu MCP die Warteschlange und „Übertragungen prüfen“ kontrollieren. Danach den Stand über `tour` neu abfragen. Keine Tür parallel in beiden Wegen bearbeiten. Vor einem neuen Einsatz das Paket aktualisieren.
 
+Bei vorübergehendem Ausfall des Servers versucht die geöffnete App nach 15 Sekunden erneut, Prüfungen zu übertragen. Die Wartezeit steigt bis auf fünf Minuten.
+
+## Abschluss
+
+Nach der letzten Station liefert MCP die Links zur Unterschrift und zur Angebotsliste des Objekts. Auch andere unterschriftsbereite Prüfungen dieses Objekts können in der Auswahl stehen. Die Auswahl vor der Unterschrift prüfen.
+
+Bei einer vollständig erfolgreichen Sammelunterschrift für ein Objekt erstellt die App automatisch einen PDF-Bericht. Die Seite geöffnet lassen, bis „Im Archiv gespeichert“ erscheint. Bei einem Speicherfehler das PDF herunterladen und die Archivierung wiederholen. Bei mehreren Objekten oder Teilabschlüssen die Berichte einzeln erstellen. Die Angebotsliste umfasst die offenen Mängel des Objekts.
+
 ## Grenzen
 
-Die Karte zeigt eine vorgegebene Reihenfolge nach Etage und Anlagefolge. Sie berechnet keine Wege durch Räume. Bei fehlendem Planbild bleibt die Liste verfügbar. Der Ausdruck hängt vom Druckdialog des Geräts ab. Vor dem ersten Außeneinsatz auf dem Zielgerät im Flugmodus testen, ob die App nach erneutem Öffnen den Plan und alle Checklisten zeigt.
+Die Tour folgt den Etagen. Bei aufeinanderfolgenden Markierungen auf einem Plan verkürzt sie die geschätzte Luftlinie ab der ersten Station. Stationen ohne Position behalten ihren Platz. Sie berechnet keine Wege durch Räume. Bei fehlendem Planbild bleibt die Liste verfügbar. Der Ausdruck hängt vom Druckdialog des Geräts ab. Vor dem ersten Außeneinsatz auf dem Zielgerät im Flugmodus testen, ob die App nach erneutem Öffnen den Plan und alle Checklisten zeigt.

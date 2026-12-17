@@ -274,14 +274,17 @@ async function withQueueLock<T>(queue: string, send: () => Promise<T>): Promise<
 
 let syncing: Promise<{ sent: number; failed: number; stored: number }> | null = null;
 
+const temporary = (e: unknown) => !(e instanceof ApiError) || e.status === 408 || e.status === 429 || e.status >= 500;
+
 /** Alle wartenden Prüfungen übertragen. Fotos werden vorher hochgeladen. */
-export function syncOutbox() {
+export function syncOutbox(manual = true) {
   syncing ??= withQueueLock('inspections', async () => {
     let sent = 0;
     let failed = 0;
     /** vom Server abgelehnt und dort unter „Übertragungen prüfen“ aufbewahrt */
     let stored = 0;
     for (const item of await getOutbox()) {
+      if (!manual && item.error) continue;
       try {
         const upload = async (key?: string) => {
           if (!key?.startsWith('local:')) return key;
@@ -321,7 +324,8 @@ export function syncOutbox() {
         await removeFromOutbox(item.clientId);
         sent++;
       } catch (e) {
-        if (!(e instanceof ApiError)) break; // kein Netz: später erneut
+        if (temporary(e) && !(e instanceof ApiError && e.data?.failureId)) break; // beim nächsten Versuch erneut
+        if (!(e instanceof ApiError)) throw e;
         failed++;
         if (typeof e.data?.failureId === 'string') {
           // Der Server bewahrt die Prüfung auf (erneut versuchen oder löschen auf der Offline-Seite)
@@ -353,12 +357,29 @@ export function useOutbox() {
     getOutbox().then(setItems);
     getCaptures().then(setCaptures);
   }, [v]);
+  const pending = items.some(i => !i.error);
   useEffect(() => {
-    if (online && items.some((i) => !i.error)) void syncOutbox();
-  }, [online, items]);
-  useEffect(() => {
-    if (online && captures.some((i) => !i.error && !i.duplicate)) void syncCaptures();
+    if (online && captures.some(i => !i.error && !i.duplicate)) void syncCaptures();
   }, [online, captures]);
+  useEffect(() => {
+    if (!online || !pending) return;
+    // Captive portals and server outages can clear without a browser online event.
+    let stopped = false;
+    let delay = 15_000;
+    let timer: ReturnType<typeof setTimeout>;
+    async function flush() {
+      try {
+        await syncOutbox(false);
+      } catch (error) {
+        console.warn('Lokale Übertragung wird erneut versucht', error instanceof Error ? error.name : '');
+      } finally {
+        if (!stopped) timer = setTimeout(flush, delay);
+        delay = Math.min(delay * 2, 300_000);
+      }
+    }
+    void flush();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [online, pending]);
   return items;
 }
 
@@ -465,7 +486,7 @@ export const isNetworkError = (e: unknown) => !(e instanceof ApiError);
 const DAY = 86_400_000;
 /** Fällige Elemente eines geladenen Gebäudes (überfällig, nie geprüft oder in 14 Tagen fällig) in Laufreihenfolge (shared/walk-order.ts). */
 export function walkOrder(bundle: Bundle, now = Date.now(), days = 14): Asset[] {
-  // dieselbe Laufreihenfolge wie Rundgang-API und Claude (tour): Etagen von unten nach oben, dann Anlage-Reihenfolge
+  // dieselbe Laufreihenfolge wie Rundgang-API und Claude (tour): Etagen von unten nach oben, dann Planpositionen
   const ready = new Set(bundle.readyIds);
   return walkSort(bundle.assets.filter((a) => !ready.has(a.id) && (a.nextDueAt == null || a.nextDueAt < now + days * DAY)));
 }

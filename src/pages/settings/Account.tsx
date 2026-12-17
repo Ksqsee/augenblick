@@ -26,7 +26,7 @@ export function AccountTab({ focus }: { focus?: 'privacy' }) {
       <DeviceSignatureSection />
       <LoginHistorySection />
       <DataSection />
-      <WorkspaceSection />
+      {import.meta.env.DEV && <WorkspaceSection />}
       <DeleteSection />
     </Surface>
   );

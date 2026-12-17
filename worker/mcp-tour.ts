@@ -120,7 +120,7 @@ export const tourTools: Tool[] = [
     name: "tour",
     title: "Rundgang führen",
     description:
-      'Führt durch einen Rundgang vor Ort, Element für Element. Beim Start den Link tourUrl zur digitalen Tour und druckbaren Laufkarte anbieten. Planpositionen mit get_photo(ref: plan) lesen. Für inspect immer den Elementcode nutzen, nie die Stationsnummer. Nur ausdrücklich bestätigte Punkte als i. O. werten. Bei Netzverlust in der vorbereiteten Tour manuell prüfen und vor dem Fortsetzen synchronisieren. Laufreihenfolge: Etagen von unten nach oben (TG/UG, EG, 1. OG … DG), innerhalb der Etage in der Reihenfolge, in der die Elemente angelegt wurden. `action: "start"` mit `building` (Gebäude- oder Objektname): nennt Zugang und Ansprechperson des Objekts und das erste fällige Element mit Standort, den Prüfpunkten als Gruppen-Kurzfassung (Volltext mit `detail: true`), was nach den Stammdaten entfällt, Rückfragen bei fehlenden Stammdaten (`askFirst`) und bekannte offene Mängel. Nach jeder Prüfung (inspect) `action: "next"`; mit `after` (Code) wird ein Element übersprungen. `action: "status"`: x von y erledigt und was noch offen ist. Ein Element gilt als erledigt, sobald seine Prüfung zur Unterschrift bereitliegt oder abgeschlossen ist. Nur lesend.',
+      'Führt durch einen Rundgang vor Ort, Element für Element. Beim Start den Link tourUrl zur digitalen Tour und druckbaren Laufkarte anbieten. Planpositionen mit get_photo(ref: plan) lesen. Für inspect immer den Elementcode nutzen, nie die Stationsnummer. Nur ausdrücklich bestätigte Punkte als i. O. werten. Bei Netzverlust in der vorbereiteten Tour manuell prüfen und vor dem Fortsetzen synchronisieren. Laufreihenfolge: Etagen von unten nach oben (TG/UG, EG, 1. OG … DG), je Grundriss möglichst kurze Wege zwischen markierten Stationen (Luftlinie, keine Aussage über begehbare Wege). `action: "start"` mit `building` (Gebäude- oder Objektname): nennt Zugang und Ansprechperson des Objekts und das erste fällige Element mit Standort, den Prüfpunkten als Gruppen-Kurzfassung (Volltext mit `detail: true`), was nach den Stammdaten entfällt, Rückfragen bei fehlenden Stammdaten (`askFirst`) und bekannte offene Mängel. Nach jeder Prüfung (inspect) `action: "next"`; mit `after` (Code) wird ein Element übersprungen. `action: "status"`: x von y erledigt und was noch offen ist. Ein Element gilt als erledigt, sobald seine Prüfung zur Unterschrift bereitliegt oder abgeschlossen ist. Nur lesend.',
     inputSchema: obj(
       {
         action: str("start, next oder status", {
@@ -153,8 +153,7 @@ export const tourTools: Tool[] = [
           Json[]
         >,
         x
-          .api({ method: "GET", path: "/inspections?status=ready" })
-          .catch(() => []) as Promise<Json[]>,
+          .api({ method: "GET", path: "/inspections?status=ready" }) as Promise<Json[]>,
       ]);
       const include = (e: Json) => a.doorsOnly !== true || e.category === "fire_door";
       const due = list(rounds.find((r) => r.buildingId === b.id)?.assets).filter(include);
@@ -165,7 +164,15 @@ export const tourTools: Tool[] = [
       const progress = `${readyHere.length} von ${total} bereit zur Unterschrift`;
       const where = `${b.name} (${b.propertyName})`;
       const tourUrl = `${x.origin ?? ""}/offline?tour=${enc(b.id)}&tage=${days}${a.doorsOnly === true ? "&tueren=1" : ""}`;
-      const pending = { building: where, progress, tourUrl };
+      const objectUrl = b.propertyId ? `${x.origin ?? ""}/objekte/${enc(b.propertyId)}` : undefined;
+      const pending = {
+        building: where, progress, tourUrl,
+        ...(objectUrl && readyHere.length && !open.length ? {
+          signUrl: `${x.origin ?? ""}/unterschreiben?objekt=${enc(b.propertyId)}`,
+          offerUrl: `${objectUrl}?tab=maengel&ansicht=angebot`,
+          scope: "Unterschrift und Angebotsliste gelten für das Objekt. Vor dem Unterschreiben die Auswahl prüfen.",
+        } : {}),
+      };
       if (a.action === "status") {
         return compact({
           ...pending,

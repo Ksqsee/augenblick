@@ -5,7 +5,7 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Check, ChevronDown, PenLine } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { computeResult, finalResult, type Result } from '../../shared/logic';
 import { api, type Inspection, type InspectionRow, type PropertyDetail, useInspections, useMe } from '../api';
@@ -315,7 +315,7 @@ function OutcomeSection({ outcome }: { outcome: Outcome }) {
           )}
         </div>
       </Section>
-      {s > 0 && <AfterSign outcome={outcome} />}
+      {s > 0 && <AfterSign key={outcome.signed.map(x => x.id).join()} outcome={outcome} />}
       {outcome.failed.length > 0 && (
         <Section title="Nicht unterschrieben" count={outcome.failed.length} flush>
           <ul className="pk-list" aria-label="Nicht unterschrieben">
@@ -342,22 +342,29 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState('');
+  const [reports, setReports] = useState<Record<string, { bytes: Uint8Array; fileName: string; saved: boolean }>>({});
+  const started = useRef(false);
   async function create(propertyId: string, ids: string[], name: string) {
     if (!me || busy) return;
     setBusy(propertyId);
     try {
-      const {buildMappe} = await import('../pdf/nacharbeit');
-      const {bytes, fileName} = await buildMappe({propertyId, ids}, me);
-      const {download} = await import('../pdf/reports');
-      download(bytes, fileName);
+      const {bytes, fileName} = reports[propertyId] ?? await (await import('../pdf/nacharbeit')).buildMappe({propertyId, ids}, me);
       const saved = await archiveReport(me, bytes, {kind:'mappe', title:'Wartungsbericht '+name, fileName, propertyId}).catch(()=>false);
-      if (!saved) return toast('PDF heruntergeladen. Speichern im Archiv fehlgeschlagen.', 'bad');
-      toast('Bericht gespeichert');
-      if (byProperty.size === 1 && !outcome.failed.length) navigate('/berichte?objekt='+propertyId);
+      setReports(prev => ({...prev, [propertyId]: {bytes, fileName, saved}}));
     } catch (e) {
       toast(e instanceof Error ? e.message : 'PDF fehlgeschlagen', 'bad');
     } finally {
       setBusy('');
+    }
+  }
+  async function downloadReport(propertyId: string) {
+    const report = reports[propertyId];
+    try {
+      const {download} = await import('../pdf/reports');
+      download(report.bytes, report.fileName);
+      if (report.saved && byProperty.size === 1 && !outcome.failed.length) navigate('/berichte?objekt='+propertyId);
+    } catch {
+      toast('Download fehlgeschlagen', 'bad');
     }
   }
   const byProperty = new Map<string, { name: string; ids: string[]; defects: number }>();
@@ -369,6 +376,13 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
     if (x.result === 'defects' || x.result === 'critical') g.defects++;
     byProperty.set(place.propertyId, g);
   }
+  // Auto-archive only a complete signature batch for a single property.
+  useEffect(() => {
+    if (!me || started.current || byProperty.size !== 1 || outcome.failed.length) return;
+    started.current = true;
+    const [pid, group] = [...byProperty][0];
+    void create(pid, group.ids, group.name);
+  }, [me, outcome]);
   if (!byProperty.size) return null;
   return (
     <Section title="Wartungsbericht" flush>
@@ -380,10 +394,15 @@ function AfterSign({ outcome }: { outcome: Outcome }) {
               <span className="mt-0.5 block text-meta text-ink-3">
                 {n2(g.ids.length, 'Protokoll', 'Protokolle')}
                 {g.defects ? `, ${g.defects} mit Mängeln` : ''}
+                <span className="block" role="status">{busy === pid ? 'Bericht wird gespeichert …' : reports[pid]?.saved ? 'Im Archiv gespeichert' : reports[pid] ? 'PDF erstellt, Archivierung fehlgeschlagen' : ''}</span>
               </span>
             </span>
             <span className="flex flex-wrap gap-2">
-              <Button disabled={!me || !!busy} loading={busy===pid} onClick={()=>create(pid,g.ids,g.name)}>Bericht erstellen</Button>
+              {reports[pid] && <Button onClick={() => downloadReport(pid)}>PDF herunterladen</Button>}
+              {!reports[pid]?.saved && <Button disabled={!me || !!busy} loading={busy===pid} onClick={()=>create(pid,g.ids,g.name)}>
+                {reports[pid] ? 'Archivierung wiederholen' : 'Bericht erstellen'}
+              </Button>}
+              {g.defects > 0 && <ButtonLink variant="secondary" to={'/objekte/'+pid+'?tab=maengel&ansicht=angebot'}>Angebotsliste</ButtonLink>}
               <ButtonLink variant="ghost" to={'/objekte/'+pid}>Zum Objekt</ButtonLink>
             </span>
           </li>

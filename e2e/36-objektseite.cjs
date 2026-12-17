@@ -288,7 +288,7 @@ const record = {};
   await m.getByText('2 Prüfungen unterschrieben').waitFor();
   const ready = (await api('/inspections?status=ready')).json;
   check(ready.length === 1 && ready[0].id === oi.id, 'fremde Prüfung wartet weiter');
-  const [mp]=await Promise.all([m.waitForEvent('download'),m.getByRole('button',{name:'Bericht erstellen'}).click()]);
+  const [mp]=await Promise.all([m.waitForEvent('download'),m.getByRole('button',{name:'PDF herunterladen'}).click()]);
   check(mp.suggestedFilename().endsWith('.pdf'),'PDF nach der Unterschrift');
   await m.waitForURL(u=>u.pathname==='/berichte'&&u.searchParams.get('objekt')===prop.id);
   await m.getByLabel('Erstellt am').waitFor();
@@ -438,7 +438,7 @@ const record = {};
   check(await d.locator('[data-ready]').count()===4,'Nur die vier Tourstationen sind ausgewählt');
   await d.getByRole('button',{name:'Alle 4 unterschreiben'}).click();
   await d.getByText('4 Prüfungen unterschrieben').waitFor();
-  await d.getByRole('button',{name:'Bericht erstellen'}).click();
+  await d.getByRole('button',{name:'PDF herunterladen'}).click();
   await d.waitForURL(u=>u.pathname==='/berichte'&&u.searchParams.get('objekt')===p3.id);
 
   step('Ein früherer Tag ist wählbar (Prüfungen vom …)');

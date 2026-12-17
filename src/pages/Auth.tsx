@@ -72,15 +72,8 @@ export function Login() {
   return (
     <AuthLayout
       title="Anmelden"
-      subtitle="Mit dem Konto deines Workspaces."
-      footer={
-        <>
-          Noch kein Konto?{' '}
-          <Link to="/registrieren" className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-            Workspace anlegen
-          </Link>
-        </>
-      }
+      subtitle="Interner Zugang für Mitarbeitende"
+      footer="Noch kein Konto? Bitte deine Teamleitung um eine Einladung."
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {!!error && <ErrorBox error={error} />}

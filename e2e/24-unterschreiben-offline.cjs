@@ -231,6 +231,9 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   for (const [i,a] of [walk[0],...doors].entries()) {
     check((await api('/assets/'+a.id+'/marker',{method:'PUT',body:{floorPlanId:planId,x:positions[i][0],y:positions[i][1]}})).status===200,'Marker setzen');
   }
+  const planned = (await api('/smart/rounds?days=14')).json.find(r => r.buildingId === r2.buildingId);
+  const plannedDoors = planned.assets.filter(a => a.category === 'fire_door');
+  check(plannedDoors[1].id === doors[3].id, 'Plan führt zuerst zur näheren Tür gegenüber');
   const dupAsset = walk[1];
   check((await api('/defects', { body: { assetId: dupAsset.id, title: 'Dichtung fehlt oben', severity: 'medium', force: true } })).status === 200, 'offener Mangel für Duplikat');
   await m.goto(BASE + '/offline');
@@ -273,7 +276,10 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
   check(!await m.getByRole('button',{name:'Alle i. O.'}).count(),'Bekannte Mängel vor Sammelbestätigung klären');
   await m.getByRole('link',{name:'Zurück'}).click();
   await m.getByRole('button',{name:'Station wählen'}).click();
-  await m.getByRole('button',{name:new RegExp('^2 .*'+doors[1].code)}).click();
+  await m.getByRole('button',{name:new RegExp('^2 .*'+plannedDoors[1].code)}).waitFor();
+  // Für die Schalter eine Tür ohne offene Bestandsmängel auswählen.
+  const cleanStation = plannedDoors.findIndex(a => a.id === doors[1].id) + 1;
+  await m.getByRole('button',{name:new RegExp('^'+cleanStation+' .*'+doors[1].code)}).click();
   await m.getByRole('link',{name:'Prüfen · '+doors[1].code}).click();
   await m.getByRole('button',{name:'Alle i. O.'}).waitFor();
   const firstSwitch = m.getByRole('region',{name:'Mängelschalter'}).getByRole('switch').first();

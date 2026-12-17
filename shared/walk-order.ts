@@ -33,6 +33,9 @@ export function floorRank(floor: string | null | undefined): number {
 
 export interface WalkItem {
   code: string;
+  floorPlanId?: string | null;
+  markerX?: number | null;
+  markerY?: number | null;
   floor?: string | null;
   sortIndex?: number | null;
   number?: number | null;
@@ -56,5 +59,38 @@ export function compareWalk(a: WalkItem, b: WalkItem): number {
   return nullsLast(a.sortIndex, b.sortIndex) || nullsLast(a.number, b.number) || nullsLast(a.createdAt, b.createdAt) || cmpStr(a.code, b.code);
 }
 
-/** Kopie in Laufreihenfolge. */
-export const walkSort = <T extends WalkItem>(items: T[]): T[] => [...items].sort(compareWalk);
+// Keep the first station and every unplaced stop fixed. Only shorten continuous
+// runs on one sheet. Coordinates are normalized, so distances are estimates.
+function placed(a: WalkItem) {
+  return !!a.floorPlanId && [a.markerX, a.markerY].every(v => v != null && v >= 0 && v <= 1);
+}
+const distance = (a: WalkItem, b: WalkItem) => Math.hypot(a.markerX! - b.markerX!, a.markerY! - b.markerY!);
+const length = (items: WalkItem[]) => items.reduce((d, item, i) => i ? d + distance(items[i-1], item) : 0, 0);
+
+export function walkSort<T extends WalkItem>(items: T[]): T[] {
+  const ordered = [...items].sort(compareWalk);
+  for (let start = 0; start < ordered.length;) {
+    const first = ordered[start];
+    let end = start + 1;
+    if (placed(first)) {
+      while (end < ordered.length && ordered[end].floorPlanId === first.floorPlanId &&
+        ordered[end].floor === first.floor && placed(ordered[end])) end++;
+    }
+    if (end - start >= 3) {
+      const group = ordered.slice(start, end);
+      const rest = group.slice(1);
+      const route = [first];
+      while (rest.length) {
+        const last = route[route.length - 1];
+        let best = 0;
+        for (let j = 1; j < rest.length; j++) {
+          if (distance(last, rest[j]) < distance(last, rest[best])) best = j;
+        }
+        route.push(rest.splice(best, 1)[0]);
+      }
+      if (length(route) < length(group)) route.forEach((item, i) => { ordered[start+i] = item; });
+    }
+    start = end;
+  }
+  return ordered;
+}

@@ -106,6 +106,11 @@ async function mcp(key, name, args = {}) {
   const insp354 = m.data?.inspectionId;
   check(!m.isError && insp354 && m.data.status === 'ready', 'Prüfung mit Mangel zur Unterschrift bereit');
   check((await assetByNumber(354))?.model === 'SK32', 'Modell übernommen');
+  const tour = await mcp(key, 'tour', { action: 'status', building: building.id, doorsOnly: true });
+  check(tour.data?.signUrl?.endsWith('/unterschreiben?objekt=' + prop.id), 'Abschluss führt zur Unterschrift im richtigen Objekt');
+  check(tour.data?.offerUrl?.endsWith('/objekte/' + prop.id + '?tab=maengel&ansicht=angebot'), 'Angebotsliste im richtigen Objekt');
+  const mixed = await mcp(key, 'tour', { action: 'status', building: building.id });
+  check(mixed.data?.remaining?.length === 1 && !mixed.data.signUrl, 'Feuerlöscher noch offen, keine vorzeitige Unterschrift');
   step('MCP: Tür ansagen (number + type), unbekannter und mehrdeutiger Typ');
   m = await mcp(key, 'inspect', { number: 370, type: 'Novo Premio T30 RS', property: 'Hotel Seeblick', allOk: true });
   check(!m.isError && /angelegt/.test(m.data?.created ?? '') && m.data?.status === 'ready', `Tür 370 per MCP angelegt und bereit (${m.text.slice(0, 300)})`);
