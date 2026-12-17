@@ -16,7 +16,7 @@ const GUIDE: Topic[] = [
     id: 'orte',
     title: 'Objekte und Berichte',
     steps: [
-      'Wähle unter „Objekte“ das Gebäude oder die Liegenschaft. Tippe beim gewünschten Element auf „Warten“.',
+      'Wähle unter „Objekte“ das Gebäude oder die Liegenschaft. Wähle „Wartung starten“. Du kannst jede Station über die Liste oder im Plan auswählen.',
       'Nach dem Unterschreiben kannst du weitere Elemente warten oder mit „Bericht erstellen“ den Objektbericht als PDF herunterladen.',
       'Unter „Berichte“ findest du gespeicherte Berichte nach Objekt geordnet.',
       'Im Menü findest du den Kalender, den Offline-Modus und „Objekte verwalten“.',
@@ -38,7 +38,7 @@ const GUIDE: Topic[] = [
     id: 'pruefen',
     title: 'Eine Prüfung durchführen',
     steps: [
-      'Öffne das Objekt und wähle am Element „Warten“.',
+      'Öffne das Objekt und wähle „Wartung starten“. Für eine Einzelprüfung wähle die Station und aktiviere „Nur diese Station prüfen“.',
       'Prüfe jeden Punkt und tippe die festgestellten Mängel an. Bestätige erst danach die übrigen Punkte als in Ordnung.',
       'Bei einem Mangel Schweregrad wählen, kurz beschreiben, die nötige Maßnahme eintragen und optional ein Foto aufnehmen.',
       'Durchgeführte Arbeiten antippen, allgemeine Fotos und Bemerkungen ergänzen.',
@@ -62,7 +62,7 @@ const GUIDE: Topic[] = [
     id: 'offline',
     title: 'Ohne Netz prüfen (Offline-Modus)',
     steps: [
-      'Öffne vor dem Termin mit Netz das Objekt und wähle „Türwartung mit Plan“. Wähle bei mehreren Gebäuden zuerst das richtige Gebäude.',
+      'Öffne vor dem Termin mit Netz das Objekt und wähle „Wartung starten“. Wähle bei mehreren Gebäuden zuerst das richtige Gebäude.',
       'Warte, bis die Tour geladen ist. Unter „Tourdetails“ kannst du die gespeicherten Daten aktualisieren. Über „Laufkarte / PDF“ druckst du die Reihenfolge aus.',
       'Öffne vor Ort über Menü → Offline-Modus die gespeicherte Tour. Tippe auf die Station im Plan oder wähle sie in der Liste.',
       'Ohne Netz prüfst du von Hand. Kläre bekannte Mängel, schalte neue Mängel ein und bestätige erst nach der Prüfung die übrigen Punkte. Unter „Details & Fotos“ kannst du einzelne Punkte bewerten.',

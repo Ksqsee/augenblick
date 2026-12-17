@@ -6,7 +6,7 @@ import { ampelTier } from '../../shared/ampel';
 import { useMaintenance } from '../components/objects/useMaintenance';
 import { api, type PropertyDetail, type PropertyRow, type ReportRow, useMe, useProperties } from '../api';
 import { openCapture } from '../components/CaptureSheet';
-import { DoorTour } from '../components/objects/PropertyStart';
+import { MaintenanceStart } from '../components/objects/PropertyStart';
 import { PropertyReportButton } from '../components/PropertyReportButton';
 import { ErrorBox, SkeletonList } from '../components/ui';
 import { categoryLabel, fmtDateTime } from '../format';
@@ -74,10 +74,12 @@ export function Maintain({ p }: { p: PropertyDetail }) {
 
   const canWork = me?.user.role !== 'viewer';
   const base = '/objekte/' + p.id;
-  const { start, finished, pending, showReport, online, queued } = useMaintenance(p);
-  const hits = p.assets.filter((a) =>
-    [a.code, a.number, a.location, a.floor, a.buildingName, categoryLabel(a.category)].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const { selection, finished, pending, showReport, online, queued } = useMaintenance(p);
+  const hits = p.assets
+    .filter((a) => !canWork || a.buildingId === selection.current?.id)
+    .filter((a) =>
+      [a.code, a.number, a.location, a.floor, a.buildingName, categoryLabel(a.category)].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
+    );
   const report = online && !pending && (
     <PropertyReportButton
       propertyId={p.id}
@@ -115,18 +117,8 @@ export function Maintain({ p }: { p: PropertyDetail }) {
       )}
       <div className="work-tools">
         {p.assets.length > 6 && <SearchBox value={q} change={setQ} label="Element suchen" />}
-        {canWork &&
-          p.assets.some((a) => a.category === 'fire_door') &&
-          (p.buildings.length > 1 ? (
-            <details className="work-tour">
-              <summary>Tour mit Plan</summary>
-              <DoorTour p={p} compact />
-            </details>
-          ) : (
-            <DoorTour p={p} compact />
-          ))}
+        {canWork && p.assets.length > 0 && <MaintenanceStart selection={selection} element={q.trim() && hits.length === 1 ? hits[0].id : undefined} />}
       </div>
-      {start.error && <p role="alert">{start.error.message}</p>}
       <ul aria-label="Elemente" className="work-list elements">
         {hits.map((a) => {
           const title = categoryLabel(a.category) + (a.number != null ? ' ' + a.number : ' · ' + a.code);
@@ -145,24 +137,7 @@ export function Maintain({ p }: { p: PropertyDetail }) {
                 </Link>
               ) : waiting ? (
                 <Link to="/offline">Übertragung offen</Link>
-              ) : (
-                canWork &&
-                (online ? (
-                  <button
-                    type="button"
-                    className="work-btn black"
-                    aria-label={'Warten · ' + title + ' ' + place}
-                    disabled={start.isPending}
-                    onClick={() => start.mutate(a.id)}
-                  >
-                    {start.isPending && start.variables === a.id ? 'Öffnen …' : 'Warten'}
-                  </button>
-                ) : (
-                  <Link className="work-btn black" to={'/offline/pruefen/' + a.id + '?von=wartung'}>
-                    Warten
-                  </Link>
-                ))
-              )}
+              ) : null}
             </li>
           );
         })}

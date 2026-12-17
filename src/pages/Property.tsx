@@ -4,7 +4,7 @@
 // Übersicht (components/objects/Overview), Elemente (ElementsTab), Begehung (WalkTab), Mängel (PropertyWork).
 // Beim Öffnen nur GET /properties/:id; jeder Reiter lädt, was er zusätzlich braucht, erst wenn er offen ist.
 // Alte Reiter-Schlüssel (grundrisse, begehungen, angebot) leiten auf den passenden Reiter/Abschnitt.
-import { Building2, CloudDownload, Footprints, Plus, Pencil, Trash2, Upload } from 'lucide-react';
+import { Building2, CloudDownload, Plus, Pencil, Trash2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BUILDING_TYPES } from '../../shared/walkthrough';
@@ -15,8 +15,9 @@ import { ElementsTab } from '../components/objects/ElementsTab';
 import { Overview } from '../components/objects/Overview';
 import { PropertyWork } from '../components/objects/PropertyWork';
 import { useIsDesktop } from '../components/PropertyNav';
+import { MaintenanceStart, useBuilding } from '../components/objects/PropertyStart';
 import { WalkTab } from '../components/objects/WalkTab';
-import { Breadcrumbs, Button, ButtonLink, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
+import { Breadcrumbs, Button, ErrorBox, Menu, type MenuItem, PageHeader, PageSkeleton, Tabs, useConfirm, useToast, useUrlTab } from '../components/ui';
 
 import { prepareBuilding, useOnline } from '../offline';
 import { Maintain } from './Work';
@@ -145,20 +146,13 @@ export function PropertyPage() {
             <div className="flex items-center gap-1 max-sm:absolute max-sm:-top-2 max-sm:right-0">
               {menu.length > 0 && <Menu items={menu} label="Weitere Aktionen zum Objekt" />}
             </div>
-            {/* Übersicht und Begehung haben einen eigenen Einstieg. */}
             {/* leeres Objekt: erst Elemente erfassen (Einstieg, Plan v5 Q) */}
             {canCreate && !p.assets.length ? (
               <Button icon={<Plus className="size-4" />} onClick={() => openCapture({ propertyId: p.id, mode: 'assets' })}>
                 Elemente hinzufügen
               </Button>
             ) : (
-              canInspect &&
-              online && tab !== 'uebersicht' && tab !== 'begehung' &&
-              p.buildings.length > 0 && (
-                <ButtonLink to={`/objekte/${p.id}?tab=begehung&start=1`} icon={<Footprints className="size-4" />}>
-                  Begehung starten
-                </ButtonLink>
-              )
+              canInspect && tab !== 'uebersicht' && <TabStart key={p.id} p={p}/>
             )}
           </>
         }
@@ -191,4 +185,8 @@ export function PropertyPage() {
       </div>
     </>
   );
+}
+
+function TabStart({ p }: { p: Parameters<typeof useBuilding>[0] }) {
+  return <MaintenanceStart selection={useBuilding(p)} />;
 }

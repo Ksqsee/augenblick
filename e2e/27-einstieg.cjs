@@ -119,8 +119,8 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   await m.getByRole('tab', {name:/^Elemente/}).tap();
   await m.getByRole('region', { name: 'Elemente' }).waitFor();
   check(!(await m.getByRole('region', { name: 'Hauptgebäude' }).count()) && !(await m.getByText('Hauptgebäude').count()), 'ein Gebäude ist unsichtbar');
-  // Plan v8 Z: Hauptknopf „Begehung starten“ (führt in den Reiter Begehung), Brandschutzbegehung dort als Abschnitt
-  check(await m.getByRole('link', { name: 'Begehung starten' }).isVisible(), 'Hauptknopf „Begehung starten“');
+  // Plan v8 Z: Hauptknopf „Wartung starten“ (führt in den Reiter Begehung), Brandschutzbegehung dort als Abschnitt
+  check(await m.getByRole('link', { name: 'Wartung starten' }).isVisible(), 'Hauptknopf „Wartung starten“');
   check((await overflow(m)) <= 0, 'Objektseite: kein Überlauf');
   await m.screenshot({ path: OUT + 'm-objekt.png' });
   await m.getByRole('button', { name: 'Weitere Aktionen zum Objekt' }).tap();
@@ -202,7 +202,7 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   await d.getByRole('dialog').getByText('1 Element angelegt').waitFor();
   await d.getByRole('dialog').getByRole('button', { name: 'Ansehen' }).click();
 
-  await d.getByRole('link', { name: 'Begehung starten' }).waitFor();
+  await d.getByRole('link', { name: 'Wartung starten' }).waitFor();
   const kai = (await api(d, '/assets')).json;
   check(kai.length === 1 && kai[0].location === 'Raum 306' && kai[0].manufacturer === 'Westag', '„Tür Raum 306 von Westag“ angelegt');
   // Bearbeiten zeigt alle Felder

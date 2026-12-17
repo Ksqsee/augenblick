@@ -173,6 +173,7 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
   const next = walk.length > 1 ? walk[(index + 1) % walk.length] : null;
   const total = completed + walk.length;
   const number = a.station ?? index + 1;
+  const [single,setSingle]=useState(false);
   const destination =
     '/offline/pruefen/' +
     a.id +
@@ -181,6 +182,8 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
     '&tage=' +
     days +
     (params.get('tueren') === '1' ? '&tueren=1' : '') +
+    (params.has('alle') ? '&alle=1' : '') +
+    (single ? '&einzeln='+a.id : '') +
     (params.get('von') === 'objekt' ? '&von=objekt' : '');
   const [listOpen, setListOpen] = useState(false);
   return (
@@ -268,6 +271,10 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
             </Button>
           </div>
           {printIssue && <p role="alert">Druck fehlgeschlagen. Tour aktualisieren und erneut versuchen.</p>}
+          {walk.length>1 && <label className="flex items-center gap-2 min-h-11 text-meta">
+            <input type="checkbox" className="size-5 accent-ink" checked={single} onChange={e=>setSingle(e.target.checked)} />
+            Nur diese Station prüfen
+          </label>}
           {listOpen && (
             <div className="tour-list border-t border-line">
               {walk.map((e) => (
@@ -296,7 +303,7 @@ export function TourMap({ bundle, walk, days, completed }: { bundle: Bundle; wal
                 {a.code} prüfen <ArrowRight />
               </ButtonLink>
               <p className="truncate text-center text-meta text-ink-2">
-                {next ? 'Danach · ' + [next.code, next.location].filter(Boolean).join(' · ') : 'Letzte offene Station'}
+                {single ? 'Danach zum Bericht' : next ? 'Danach · ' + [next.code, next.location].filter(Boolean).join(' · ') : 'Letzte offene Station'}
               </p>
             </div>
           </footer>

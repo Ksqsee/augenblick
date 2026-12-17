@@ -1,3 +1,4 @@
+import { MaintenanceStart } from './PropertyStart';
 import { ArrowRight, CircleAlert, CircleCheck, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -16,17 +17,19 @@ const groups = [
 ] as const;
 
 export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; work: ReturnType<typeof useMaintenance>; canInspect: boolean }) {
-  const { start, online, queued, finished, pending, showReport } = work;
+  const { selection, online, queued, finished, pending, showReport } = work;
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [limit, setLimit] = useState(5);
   const base = '/objekte/' + p.id;
   const waiting = new Set(queued.map((o) => o.assetId));
-  const items = p.assets.map((a) => {
-    const state = a.lastResult === 'not_inspectable' ? 'muted' : assetDue(a.nextDueAt);
-    return { a, state, rank: groups.findIndex(([key]) => key === state) };
-  });
+  const items = p.assets
+    .filter((a) => !canInspect || a.buildingId === selection.current?.id)
+    .map((a) => {
+      const state = a.lastResult === 'not_inspectable' ? 'muted' : assetDue(a.nextDueAt);
+      return { a, state, rank: groups.findIndex(([key]) => key === state) };
+    });
   const hits = items
     .filter(
       ({ a, state }) =>
@@ -36,7 +39,7 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
     .sort((x, y) => x.rank - y.rank || (x.a.nextDueAt ?? 0) - (y.a.nextDueAt ?? 0));
   const critical = p.criticalDefects ?? 0;
   const signatures = p.pendingSignatures ?? 0;
-  const showStart = online && canInspect && p.assets.length > 0;
+  const showStart = canInspect && p.assets.length > 0;
   return (
     <>
       {critical > 0 && (
@@ -76,11 +79,7 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
         <section className="desk-queue" aria-label="Prüfstatus">
           <div className="desk-heading">
             <h2>Wartung</h2>
-            {showStart && (
-              <Link to={base + '?tab=begehung&start=1'}>
-                Begehung starten <ArrowRight />
-              </Link>
-            )}
+            {showStart && <MaintenanceStart selection={selection} element={query.trim() && hits.length === 1 ? hits[0].a.id : undefined} />}
           </div>
           {(p.assets.length > 5 || filter !== 'all' || query) && (
             <div className="desk-filter">
@@ -119,7 +118,6 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
               </select>
             </div>
           )}
-          {start.error && <p role="alert">{start.error.message}</p>}
           <ul aria-label="Wartungsliste">
             {hits.slice(0, limit).map(({ a, state }) => (
               <li key={a.id}>
@@ -128,20 +126,7 @@ export function MaintenanceQueue({ p, work, canInspect }: { p: PropertyDetail; w
                   <small>{[p.buildings.length > 1 && a.buildingName, a.floor, a.location].filter(Boolean).join(' · ')}</small>
                 </Link>
                 <span data-state={state}>{dueInfo(a).label}</span>
-                {waiting.has(a.id) ? (
-                  <Link to="/offline">Übertragung</Link>
-                ) : (
-                  canInspect &&
-                  (online ? (
-                    <button type="button" disabled={start.isPending} aria-label={'Warten · ' + a.code} onClick={() => start.mutate(a.id)}>
-                      {start.isPending && start.variables === a.id ? 'Öffnen …' : 'Warten'}
-                    </button>
-                  ) : (
-                    <Link className="desk-offline" to={'/offline/pruefen/' + a.id + '?von=wartung'}>
-                      Warten
-                    </Link>
-                  ))
-                )}
+                {waiting.has(a.id) && <Link to="/offline">Übertragung</Link>}
               </li>
             ))}
           </ul>

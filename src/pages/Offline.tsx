@@ -1,7 +1,7 @@
 import { StationPlan, TourMap } from '../components/TourMap';
 import { getCategory } from '../categories';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, WifiOff, Check, CloudDownload, CloudOff, Footprints, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowLeft, WifiOff, Check, CloudDownload, CloudOff, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { summarizeSchedules } from '../../shared/logic';
@@ -67,7 +67,7 @@ export function OfflinePage() {
     setBusy(id);
     try {
       await prepareBuilding(id);
-      toast('Gebäude aktualisiert');
+      if(!params.has('laden')) toast('Gebäude aktualisiert');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Fehler', 'bad');
     } finally {
@@ -82,11 +82,11 @@ export function OfflinePage() {
   // Ein Direktlink aus MCP soll bei bestehender Verbindung ohne Umweg zur ersten Tür führen.
   useEffect(() => {
     if (!guided) { requested.current = ''; return; }
-    if (online && bundles && !bundle && !busy && requested.current !== guided) {
+    if (online && bundles && (!bundle || params.has('laden')) && !busy && requested.current !== guided) {
       requested.current = guided;
       void refresh(guided);
     }
-  }, [guided, online, bundles, bundle, busy]);
+  }, [guided, online, bundles, bundle, busy, params]);
 
   if (guided) {
     const fromObject = params.get('von') === 'objekt' && bundle;
@@ -97,11 +97,12 @@ export function OfflinePage() {
     const queued = outbox.filter(x=>x.buildingId===guided);
     const walk = route.map((a,i)=>({...a,station:i+1})).filter(a=>!done.includes(a.id)&&!queued.some(x=>x.assetId===a.id));
     const completed = route.length - walk.length;
-    const loading = !bundles || busy === guided || (!bundle && online && requested.current !== guided);
-    const changeMode = (only: boolean) => {
+    const loading = !bundles || busy === guided || ((!bundle || params.has('laden')) && online && requested.current !== guided);
+    const all=params.has('alle');
+    const changeScope = (value:string) => {
       const next = new URLSearchParams(params);
-      next.delete('element');
-      if(only) next.set('tueren','1'); else next.delete('tueren');
+      for(const key of ['element','einzeln','alle','tueren','laden']) next.delete(key);
+      if(value!=='due') next.set(value,'1');
       setParams(next,{replace:true});
     };
     return <div className="tour-shell mx-auto px-4 pb-32 sm:px-6">
@@ -113,32 +114,35 @@ export function OfflinePage() {
         </div>
         <span className="flex items-center gap-1 text-meta text-ink-2">{online ? <Check className="size-4"/> : <WifiOff className="size-4"/>}{online ? 'Online' : 'Offline'}</span>
       </header>
-      {!bundle ? <div className="mt-10 flex flex-col gap-4" role="status">
+      {!bundle || loading ? <div className="mt-10 flex flex-col gap-4" role="status">
         <h2 className="text-h2 font-semibold">{loading ? 'Tour wird vorbereitet …' : online ? 'Tour konnte nicht geladen werden' : 'Tour noch nicht auf diesem Gerät'}</h2>
         <p>{loading ? 'Grundrisse und Checklisten werden auf diesem Gerät gespeichert.' : online ? 'Prüfe deine Verbindung und versuche es erneut.' : 'Sobald du wieder Netz hast, lädt die Tour automatisch.'}</p>
         {!loading && online && <Button onClick={()=>refresh(guided)}>Erneut laden</Button>}
         {!loading && <ButtonLink variant="secondary" to="/offline">Gespeicherte Gebäude</ButtonLink>}
       </div> : <>
         <div className="tour-options flex min-h-14 items-center justify-between gap-2">
-          <label className="flex min-h-11 items-center gap-2 text-meta font-medium"><input type="checkbox" className="size-5 accent-ink" checked={doorsOnly}
-            onChange={e=>changeMode(e.target.checked)}/>Nur Türen</label>
+          <select aria-label="Umfang der Wartung" className="min-w-0 max-w-[60%] min-h-11 text-body font-medium" value={all?'alle':doorsOnly?'tueren':'due'} onChange={e=>changeScope(e.target.value)}>
+            <option value="due">Fällig bis {new Date(Date.now()+days*86400000).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</option>
+            <option value="tueren">Nur fällige Türen</option>
+            <option value="alle">Alle Elemente</option>
+          </select>
           <details className="relative">
             <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-meta text-ink-2">Tourdetails <span aria-hidden>⌄</span></summary>
             <div className="absolute right-0 z-10 grid w-64 gap-3 rounded-xl border border-line bg-surface p-4 text-meta shadow-lg">
-              <p>Stand {fmtDateTime(bundle.preparedAt)} · fällig in {days} Tagen oder früher</p>
+              <p>Stand {fmtDateTime(bundle.preparedAt)}</p>
               <p>Für Claude oder GPT den Elementcode nennen. Ohne Netz von Hand prüfen.</p>
               {online && <Button variant="secondary" loading={loading} onClick={()=>refresh(guided)}>Tour aktualisieren</Button>}
             </div>
           </details>
         </div>
-        {walk.length ? <TourMap key={guided+doorsOnly} bundle={bundle} walk={walk} days={days} completed={completed}/> :
+        {walk.length ? <TourMap key={guided+doorsOnly+all} bundle={bundle} walk={walk} days={days} completed={completed}/> :
           <Surface><div className="grid gap-4 p-6">
-            <h2 className="text-h2 font-semibold">{completed ? 'Alle Stationen bearbeitet' : doorsOnly ? 'Keine offenen Türen' : 'Keine offenen Stationen'}</h2>
+            <h2 className="text-h2 font-semibold">{completed ? params.has('einzeln') ? 'Station abgeschlossen' : 'Alle Stationen bearbeitet' : doorsOnly ? 'Keine offenen Türen' : 'Keine offenen Stationen'}</h2>
             {queued.length ? <p>{queued.length} noch in der Warteschlange. {queued.some(x=>x.error) ? 'Bitte die Übertragung prüfen.' : 'Bei Verbindung werden die Prüfungen übertragen.'}</p> :
-              <p>{completed ? 'Kontrolliere die Übertragungen und die gespeicherten Prüfungen.' : 'Im gewählten Zeitraum ist hier nichts mehr zu prüfen.'}</p>}
-            {doorsOnly && !completed && <Button onClick={()=>changeMode(false)}>Alle Elemente anzeigen</Button>}
-            {(!online || !completed || queued.length>0) && <ButtonLink variant={doorsOnly && !completed?'secondary':'primary'} to="/offline">Übertragungen prüfen</ButtonLink>}
-            {online && completed>0 && !queued.length && <ButtonLink to={'/objekte/'+bundle.building.propertyId+'?bericht=1'}>Zum Objektbericht</ButtonLink>}
+              <p>{completed ? 'Die Wartung ist auf diesem Gerät gespeichert.' : 'Im gewählten Zeitraum ist hier nichts mehr zu prüfen.'}</p>}
+            {!completed && !all && <Button onClick={()=>changeScope('alle')}>Alle Elemente anzeigen</Button>}
+            {(!online || queued.length>0) && <ButtonLink to="/offline">Übertragungen prüfen</ButtonLink>}
+            {online && completed>0 && !queued.length && <ReportStep building={bundle.building} done={done}/>}
             {online && <ButtonLink variant="ghost" to={'/objekte/'+bundle.building.propertyId}>Zum Objekt</ButtonLink>}
           </div></Surface>}
       </>}
@@ -203,14 +207,10 @@ export function OfflinePage() {
                     </div>
                     {(() => {
                       const gone = roundDone(b.building.id);
-                      const walk = walkOrder(b).filter((a) => !outbox.some((o) => o.assetId === a.id) && !gone.includes(a.id));
-                      return walk.length ? (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-(--row-px) pt-1 pb-2">
-                          <ButtonLink to={'/offline?tour='+b.building.id} size="sm">Tour mit Plan</ButtonLink>
-                          <ButtonLink to={`/offline/pruefen/${walk[0]!.id}?rundgang=${b.building.id}`} size="sm" variant="secondary" icon={<Footprints />}>
-                            Rundgang starten
-                          </ButtonLink>
-                          <span className="text-meta text-ink-3">{walk.length} fällig, nach Etage und Anlagefolge</span>
+                      const available = walkOrder(b, Date.now(), Infinity).filter(a=>!outbox.some(o=>o.assetId===a.id)&&!gone.includes(a.id));
+                      return available.length ? (
+                        <div className="px-(--row-px) pt-1 pb-2">
+                          <ButtonLink to={'/offline?tour='+b.building.id+'&tage=30'} size="sm">Wartung starten</ButtonLink>
                         </div>
                       ) : null;
                     })()}
@@ -220,7 +220,7 @@ export function OfflinePage() {
                       return (
                         <ListRow
                           key={a.id}
-                          to={`/offline/pruefen/${a.id}`}
+                          to={queued ? undefined : '/offline?tour='+b.building.id+'&tage=30&alle=1&element='+a.id}
                           leading={<CategoryGlyph category={a.category} />}
                           title={
                             <>
@@ -721,8 +721,19 @@ function markRoundDone(buildingId: string, assetId: string) {
   }
 }
 
+function ReportStep({building,done}:{building:Bundle['building'];done:string[]}) {
+  const failures=useQuery({queryKey:['offline-failures'],queryFn:()=>api<OfflineFailure[]>('/offline/failures'), staleTime:0});
+  if(failures.isFetching) return <p role="status">Übertragung wird geprüft …</p>;
+  if(!failures.data || failures.error || failures.data.some(f=>f.assetId ? done.includes(f.assetId) : f.buildingName===building.name && f.propertyName===building.propertyName))
+    return <ButtonLink to="/offline">Übertragungen prüfen</ButtonLink>;
+  return <ButtonLink to={'/objekte/'+building.propertyId+'?bericht=1'}>Zum Objektbericht</ButtonLink>
+}
+
 function tourWalk(bundle: Bundle, params: URLSearchParams) {
-  return walkOrder(bundle, Date.now(), tourDays(params)).filter(a=>params.get('tueren')!=='1'||a.category==='fire_door');
+  const single=params.get('einzeln');
+  return walkOrder(bundle, Date.now(), params.has('alle') ? Infinity : tourDays(params)).filter(a=>
+    (!single || a.id===single) && (params.get('tueren')!=='1'||a.category==='fire_door'));
+
 }
 
 function tourDays(params: URLSearchParams) {
@@ -792,7 +803,8 @@ export function OfflineRun() {
     return navigator.onLine ? `/objekte/${pid}?tab=begehung${more}` : `/offline?objekt=${pid}${more}`;
   };
   // Nur bei Einstieg über den Plan dorthin zurückkehren, auch nach Stationswechsel.
-  const tourSuffix = params.has('tage') ? '&tage=' + tourDays(params) + (params.get('tueren') === '1' ? '&tueren=1' : '') + (params.get('von') === 'objekt' ? '&von=objekt' : '') : '';
+  const scope = (params.has('alle') ? '&alle=1' : '') + (params.has('einzeln') ? '&einzeln='+encodeURIComponent(asset.id) : '');
+  const tourSuffix = params.has('tage') ? scope + '&tage=' + tourDays(params) + (params.get('tueren') === '1' ? '&tueren=1' : '') + (params.get('von') === 'objekt' ? '&von=objekt' : '') : '';
   const roundUrl = (id: string) => `/offline/pruefen/${id}?rundgang=${bundle.building.id}${tourSuffix}`;
   const position = walk ? walk.findIndex(a => a.id === asset.id) + 1 : 0;
   const tourBack = '/offline?tour='+bundle.building.id+tourSuffix;

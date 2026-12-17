@@ -6,14 +6,14 @@
 // (Protokoll nach DGUV, früher Reiter „Begehungen“) als eigener Abschnitt darunter. Daten erst, wenn der Reiter offen ist.
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { BookCopy, CloudOff, Footprints, PenLine, Plus, ReceiptText, Route } from 'lucide-react';
+import { BookCopy, CloudOff, Footprints, PenLine, Plus, ReceiptText } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { filterWalk, type WalkInspection, type WalkRow, type WalkStatus, walkResult } from '../../../shared/walk';
 import { api, type Asset, type PropertyDetail } from '../../api';
 import { categoryLabel, defectsLabel, fmtDate, fmtDateTime, type Tone } from '../../format';
 import { StartWalkthrough } from '../../pages/Walkthroughs';
-import { DoorTour } from './PropertyStart';
+
 import { AnnounceCard } from '../inspect/Announce';
 import { MappeDialog } from '../Mappe';
 import { useOnline } from '../../offline';
@@ -70,9 +70,6 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
   const online = useOnline();
   const offlineUrl = `/offline?objekt=${encodeURIComponent(p.id)}${online ? '' : '&ansage=weiter'}`;
   const w = walk.data;
-  // Begehung läuft: heute schon etwas geprüft, gerade gestartet oder von „Bereit · nächste Tür“ zurück
-  const running = params.get('ansage') === 'weiter' || params.get('start') === '1' || (!!w && w.days[0]?.date === w.today && !tag);
-
   return (
     <>
       {walkStart && <StartWalkthrough propertyId={p.id} onClose={() => setWalkStart(false)} />}
@@ -90,29 +87,8 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
             </Notice>
           </Section>
         )}
-        {canInspect &&
-          online &&
-          (running ? (
-            <AnnounceCard propertyId={p.id} title="Begehung · Tür eingeben" autoFocus={params.get('ansage') === 'weiter' || params.get('start') === '1'} />
-          ) : (
-            // erst nach dem Laden entscheiden, ob heute schon begangen wird (kein Springen vom Knopf zum Feld)
-            w && <StartBlock p={p} onStart={() => set({ start: '1', tag: null, zeige: null })} />
-          ))}
-        {canInspect && p.assets.some(a => a.category === 'fire_door') && (
-          <Section aria-label="Türwartung">
-            <DoorTour key={p.id} p={p} primary={!online} />
-          </Section>
-        )}
-        {canInspect && online && (running || w) && p.buildings.length > 0 && (
-          <p className="-mt-3 flex items-center gap-1.5 px-(--row-px) pb-4 text-meta text-ink-3 sm:-mt-4">
-            <CloudOff className="size-3.5 shrink-0" />
-            <span>
-              Kein Netz im Keller?{' '}
-              <Link to={offlineUrl} className="text-ink-2 underline decoration-ink-4 underline-offset-4 hover:text-ink">
-                Ohne Netz weiterarbeiten
-              </Link>
-            </span>
-          </p>
+        {canInspect && online && p.buildings.length>0 && (
+          <AnnounceCard propertyId={p.id} title="Tür über Nummer erfassen" autoFocus={!tag} />
         )}
         {walk.isLoading && !online ? null : walk.isLoading ? (
           <Section>
@@ -128,39 +104,6 @@ export function WalkTab({ p, canInspect }: { p: PropertyDetail; canInspect: bool
         <FireWalks p={p} canInspect={canInspect} onStart={() => setWalkStart(true)} />
       </Surface>
     </>
-  );
-}
-
-/** Der eine große Knopf und der Rundgang als Alternative. */
-function StartBlock({ p, onStart }: { p: PropertyDetail; onStart: () => void }) {
-  const hasBuilding = p.buildings.length > 0;
-  return (
-    <Section aria-label="Begehung starten">
-      <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:gap-6 sm:py-4">
-        <Button size="lg" icon={<Footprints />} onClick={onStart} disabled={!hasBuilding} className="w-full sm:w-auto sm:min-w-56">
-          Begehung starten
-        </Button>
-        <p className="min-w-0 text-body text-ink-2">
-          {hasBuilding ? (
-            "Türnummer eingeben und Mängel markieren."
-          ) : (
-            'Lege zuerst ein Gebäude an.'
-          )}
-        </p>
-      </div>
-      {p.buildings.length > 0 && p.assets.length > 0 && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 text-meta text-ink-3">
-          <span className="inline-flex items-center gap-1.5">
-            <Route className="size-3.5" /> Oder als Rundgang in Laufreihenfolge:
-          </span>
-          {p.buildings.map((b) => (
-            <Link key={b.id} to={`/rundgang/${b.id}`} className="text-ink-2 underline decoration-ink-4 underline-offset-4 hover:text-ink">
-              {p.buildings.length === 1 ? 'Rundgang starten' : b.name}
-            </Link>
-          ))}
-        </p>
-      )}
-    </Section>
   );
 }
 

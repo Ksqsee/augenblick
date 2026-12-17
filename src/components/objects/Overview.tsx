@@ -7,7 +7,7 @@ import { fmtDate, fmtDateTime } from '../../format';
 import { MappeButton } from '../Mappe';
 import { PropertyReportButton } from '../PropertyReportButton';
 import { Button, ErrorBox, Field, Input, Modal, Section, SkeletonList, StatusDot, Surface, Textarea, useConfirm, useToast } from '../ui';
-import { DoorTour } from './PropertyStart';
+
 import { MaintenanceQueue } from './MaintenanceQueue';
 import { useMaintenance } from './useMaintenance';
 import './overview.css';
@@ -37,7 +37,13 @@ export function Overview({
       </div>
       <div className="board-side">
         <Surface bleed={false}>
-          <PlansSection key={p.id} p={p} canUpload={isAdmin} canInspect={canInspect} onUpload={onUpload} />
+          <PlansSection
+            key={p.id}
+            p={p}
+            canUpload={isAdmin}
+            selected={canInspect && p.assets.length ? work.selection.current?.id : undefined}
+            onUpload={onUpload}
+          />
         </Surface>
         <Surface bleed={false}>
           <Files p={p} canInspect={canInspect} work={work} />
@@ -121,18 +127,17 @@ function Facts({ p, isAdmin, onEdit }: { p: PropertyDetail; isAdmin: boolean; on
 function PlansSection({
   p,
   canUpload,
-  canInspect,
+  selected,
   onUpload,
 }: {
   p: PropertyDetail;
   canUpload: boolean;
-  canInspect: boolean;
+  selected?: string;
   onUpload: (buildingId?: string) => void;
 }) {
   const [picked, setPicked] = useState('');
   const [failed, setFailed] = useState(new Set<string>());
-  const hasDoors = (id: string) => p.assets.some((a) => a.buildingId === id && a.category === 'fire_door');
-  const building = p.buildings.find((b) => b.id === picked) ?? p.buildings.find((b) => hasDoors(b.id)) ?? p.buildings[0];
+  const building = p.buildings.find((b) => b.id === (selected ?? picked)) ?? p.buildings[0];
   const plans = p.floorPlans.filter((f) => f.buildingId === building?.id);
   const upload = canUpload && building && (
     <button className="upload-plan" aria-label="Grundriss hochladen" onClick={() => onUpload(building.id)}>
@@ -142,7 +147,7 @@ function PlansSection({
   );
   return (
     <Section id="grundrisse" title="Grundrisse" aria-label="Grundrisse" action={plans.length > 0 && upload}>
-      {p.buildings.length > 1 && (
+      {!selected && p.buildings.length > 1 && (
         <select className="plan-building" aria-label="Gebäude für Plan und Tour" value={building?.id} onChange={(e) => setPicked(e.target.value)}>
           {p.buildings.map((b) => (
             <option key={b.id} value={b.id}>
@@ -171,11 +176,6 @@ function PlansSection({
         </ul>
       ) : (
         <div className="plan-empty">{upload || (building ? 'Kein Grundriss hinterlegt' : 'Lege zuerst ein Gebäude an.')}</div>
-      )}
-      {canInspect && building && hasDoors(building.id) && (
-        <div className="plan-route">
-          <DoorTour p={p} compact buildingId={building.id} />
-        </div>
       )}
     </Section>
   );
