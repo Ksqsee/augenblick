@@ -1,14 +1,34 @@
 // Offline-Modus: Gebäude vorab laden, Prüfungen lokal erfassen, später synchronisieren.
-import { createStore, del, get, keys, set } from 'idb-keyval';
+import { createStore, del, get, keys, set, update, type UseStore } from 'idb-keyval';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AnnounceAssetBody } from '../shared/announce';
 import type { KnownDefect } from '../shared/carry';
 import type { CatalogProduct, Checkpoint } from '../shared/catalog';
 import { walkSort } from '../shared/walk-order';
-import { api, ApiError, type Asset, type CategoryInfo, downscale, queryClient, uploadBlob } from './api';
+import { api, ApiError, type Asset, type CategoryInfo, downscale, queryClient, uploadBlob, offlineScope } from './api';
 import type { InspectionDraft } from './components/run';
 
-const store = createStore('pruefkompass', 'offline');
+let scopedStore: UseStore | undefined;
+const store: UseStore = (mode, run) => {
+  scopedStore ??= createStore('pruefkompass:' + offlineScope(), 'offline');
+  return scopedStore(mode, run);
+};
+
+// Legacy data has no owner. Never assign it to whichever account logs in first.
+export async function legacyPending() {
+  const legacy = createStore('pruefkompass', 'offline');
+  const ks = await keys(legacy);
+  if (ks.some(k => String(k).startsWith('draft:'))) return true;
+  for (const key of ['outbox', 'captures']) if ((await get<unknown[]>(key, legacy))?.length) return true;
+  return false;
+}
+
+function changeOutbox(change: (items: OutboxItem[]) => OutboxItem[]) {
+  return update<OutboxItem[]>('outbox', items => change(items ?? []), store);
+}
+function changeCaptures(change: (items: CaptureOp[]) => CaptureOp[]) {
+  return update<CaptureOp[]>('captures', items => change(items ?? []), store);
+}
 
 export interface TourPlan {
   id: string;
@@ -181,11 +201,7 @@ async function resolveLocalAsset(item: OutboxItem): Promise<string> {
   // im Paket und in der Warteschlange die lokale ID ersetzen
   const b = await get<Bundle>(`bundle:${na.buildingId}`, store);
   if (b) await set(`bundle:${na.buildingId}`, { ...b, assets: b.assets.map((a) => (a.id === local ? { ...a, id } : a)) }, store);
-  await set(
-    'outbox',
-    (await getOutbox()).map((x) => (x.assetId === local ? { ...x, assetId: id } : x)),
-    store,
-  );
+  await changeOutbox(box => box.map(x => x.assetId === local ? { ...x, assetId: id } : x));
   return id;
 }
 
@@ -240,14 +256,13 @@ export async function getOutbox(): Promise<OutboxItem[]> {
 }
 
 export async function enqueue(item: OutboxItem) {
-  const box = await getOutbox();
-  await set('outbox', [...box.filter((x) => x.clientId !== item.clientId), item], store);
+  await changeOutbox(box => [...box.filter((x) => x.clientId !== item.clientId), item]);
   await dropDraft(item.assetId, item.schedule ?? 'main');
   bump();
 }
 
 export async function removeFromOutbox(clientId: string) {
-  await set('outbox', (await getOutbox()).filter((x) => x.clientId !== clientId), store);
+  await changeOutbox(box => box.filter((x) => x.clientId !== clientId));
   bump();
 }
 
@@ -265,7 +280,8 @@ export function syncOutbox() {
         const upload = async (key?: string) => {
           if (!key?.startsWith('local:')) return key;
           const blob = await get<Blob>(`photo:${key}`, store);
-          return blob ? await uploadBlob(blob) : undefined;
+          if (!blob) throw new ApiError(422, 'Lokales Foto fehlt. Prüfung vor der Übertragung prüfen.');
+          return uploadBlob(blob);
         };
         const defects = [];
         for (const d of item.draft.defects) defects.push({ ...d, photoKey: await upload(d.photoKey) });
@@ -278,7 +294,7 @@ export function syncOutbox() {
         const local = [...item.draft.defects.map((d) => d.photoKey), ...(item.draft.photos ?? []).map((p) => p.key)].filter((k) => k?.startsWith('local:'));
         if (local.length) {
           const updated = { ...item, draft: { ...item.draft, defects, photos } };
-          await set('outbox', (await getOutbox()).map((x) => (x.clientId === item.clientId ? updated : x)), store);
+          await changeOutbox(box => box.map((x) => (x.clientId === item.clientId ? updated : x)));
           for (const k of local) await del(`photo:${k}`, store);
         }
         const assetId = item.assetId.startsWith('local:') ? await resolveLocalAsset(item) : item.assetId;
@@ -307,8 +323,7 @@ export function syncOutbox() {
           await removeFromOutbox(item.clientId);
           continue;
         }
-        const box = await getOutbox();
-        await set('outbox', box.map((x) => (x.clientId === item.clientId ? { ...x, error: e.message } : x)), store);
+        await changeOutbox(box => box.map((x) => (x.clientId === item.clientId ? { ...x, error: e.message } : x)));
         bump();
         if (e.status === 401) break;
       }
@@ -363,18 +378,17 @@ export async function getCaptures(): Promise<CaptureOp[]> {
 
 export async function enqueueCaptures(ops: CaptureOp[]) {
   if (!ops.length) return;
-  const box = await getCaptures();
-  await set('captures', [...box.filter((x) => !ops.some((o) => o.clientId === x.clientId)), ...ops], store);
+  await changeCaptures(box => [...box.filter((x) => !ops.some((o) => o.clientId === x.clientId)), ...ops]);
   bump();
 }
 
 export async function removeCapture(clientId: string) {
-  await set('captures', (await getCaptures()).filter((x) => x.clientId !== clientId), store);
+  await changeCaptures(box => box.filter((x) => x.clientId !== clientId));
   bump();
 }
 
 async function patchCapture(clientId: string, patch: Partial<CaptureOp>) {
-  await set('captures', (await getCaptures()).map((x) => (x.clientId === clientId ? { ...x, ...patch } : x)), store);
+  await changeCaptures(box => box.map((x) => (x.clientId === clientId ? { ...x, ...patch } : x)));
   bump();
 }
 

@@ -162,7 +162,7 @@ reports.get('/reports/:id/file', async (c) => {
     headers: {
       'content-type': r.content_type,
       'content-disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(r.file_name)}`,
-      'cache-control': 'private, max-age=3600',
+      'cache-control': 'private, no-store',
     },
   });
 });

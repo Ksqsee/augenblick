@@ -113,7 +113,7 @@ function Card({ bundle, walk }: { bundle: Bundle; walk: Station[] }) {
       <section>
         {heading}
         <p>Laufkarte vom {new Date(bundle.preparedAt).toLocaleDateString('de-DE')} · Prüfer ___________________</p>
-        <p>Beim Diktieren Elementcode und Punktnummer nennen. Abweichungen ankreuzen. Leere Felder bleiben offen.</p>
+        <p>Abweichungen ankreuzen und die Punktnummer notieren. Leere Felder bleiben offen.</p>
         {walk.map((a, i) => {
           const cat = bundle.categories.find((c) => c.key === a.category);
           const key = summarizeSchedules(a.schedules ?? {}).nextKey ?? 'main';

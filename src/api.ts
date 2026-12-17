@@ -1,3 +1,4 @@
+import { accountScope } from '../shared/session';
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AssignRule, AutomationKey, AutomationMode, Recurrence } from '../shared/automation';
 import type { NowItem } from '../shared/now';
@@ -21,6 +22,7 @@ export class ApiError extends Error {
 
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; raw?: BodyInit; type?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { 'x-pk': '1' };
+  if (activeScope && !path.startsWith('/auth/') && path !== '/account/me') headers['x-pk-account'] = activeScope;
   let body: BodyInit | undefined;
   if (init.raw) {
     body = init.raw;
@@ -607,13 +609,38 @@ export interface Dashboard {
 
 // ---------- Hooks ----------
 const ME_CACHE = 'pk:me';
+// A document owns one identity. Never redirect an in-flight write to another user's store.
+let activeScope: string | undefined;
+export function offlineScope() {
+  if (!activeScope) throw new Error('Zuerst anmelden.');
+  return activeScope;
+}
+function bindAccount(me: Me) {
+  const scope = accountScope(me.user.id, me.tenant.id);
+  if (activeScope && activeScope !== scope) {
+    window.location.replace('/objekte');
+    throw new ApiError(409, 'Konto wurde gewechselt.');
+  }
+  activeScope = scope;
+  return me;
+}
+window.addEventListener('storage', event => {
+  if (!activeScope || (event.key !== ME_CACHE && event.key !== null)) return;
+  if (event.newValue) {
+    try {
+      const me: Me = JSON.parse(event.newValue);
+      if (accountScope(me.user.id, me.tenant.id) === activeScope) return;
+    } catch { /* Invalid cache also requires a fresh session. */ }
+  }
+  window.location.replace(event.newValue ? '/objekte' : '/login');
+});
 /** Angemeldete Person. Ohne Netz wird die zuletzt bekannte Sitzung verwendet (Offline-Modus). */
 export const useMe = () =>
   useQuery({
     queryKey: ['me'],
     queryFn: async () => {
       try {
-        const me = await api<Me>('/account/me');
+        const me = bindAccount(await api<Me>('/account/me'));
         localStorage.setItem(ME_CACHE, JSON.stringify(me));
         return me;
       } catch (e) {
@@ -622,7 +649,7 @@ export const useMe = () =>
           throw e;
         }
         const cached = localStorage.getItem(ME_CACHE);
-        if (cached) return JSON.parse(cached) as Me;
+        if (cached) return bindAccount(JSON.parse(cached) as Me);
         throw e;
       }
     },

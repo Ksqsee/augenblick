@@ -1,5 +1,7 @@
 # Sicherheitsbewertung Prüfkompass
 
+Aktueller [Sicherheits- und Wartbarkeitscheck](analyse/sicherheitscheck-2026-12.md) mit Hinweisen zum Offline-Speicher.
+
 Stand: 10.10.2026. Methode: Code-Review des gesamten Repos (Worker, Frontend, Migrationen,
 Git-Historie) durch einen separaten, nur lesenden Prüf-Agenten. Jeder Befund wurde danach im Code
 nachvollzogen und – soweit behoben – mit einem automatisierten Angriffstest in
@@ -63,7 +65,6 @@ nachvollzogen und – soweit behoben – mit einem automatisierten Angriffstest 
 | Tokens in URL-Pfaden (Links für Passwort, Einladung, Subunternehmer, Partner-Zugang) | info – erscheinen in Server-Logs; übliches Vorgehen für Einmal-Links |
 | `/register` und Einladungen verraten, ob eine E-Mail registriert ist | info – ohne E-Mail-Versand nicht sinnvoll vermeidbar; Registrierung ist gedrosselt |
 | Admins können andere Admins herabstufen/entfernen | Designentscheidung |
-| Mikrofon-Freigabe (`Permissions-Policy: microphone=(self)`) | info – nur für das Diktat über die Spracherkennung des Browsers; Prüfkompass empfängt und speichert keine Aufnahmen (je nach Browser verarbeitet dessen Anbieter die Sprache) |
 | OAuth-Clients registrieren sich ohne Freigabe (dynamische Registrierung) | info – Registrierung allein gewährt nichts; erst die Freigabe durch eine Person mit Schlüssel bzw. Admin-Sitzung. Der Anwendungsname auf der Freigabeseite ist vom Client gewählt – deshalb wird die Rücksprung-Domain deutlich angezeigt |
 | Tägliche Erinnerungen (Cron) nennen workspace-weite Anzahlen fälliger Prüfungen auch für eingeschränkte Prüfer | niedrig – nur Zahlen, keine Namen oder Codes; Liste hinter dem Link ist eingeschränkt |
 | Admin weist einer eingeschränkten Person eine Aufgabe außerhalb ihres Bereichs zu | info – die Person erhält die Benachrichtigung, sieht die Aufgabe aber nicht; Bereich geht vor |

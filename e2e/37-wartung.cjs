@@ -132,6 +132,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
     const saved = p.locator('a[download]').first();
     await shot('archiv');
     const file = await p.request.get(base + (await saved.getAttribute('href')));
+    assert.match(file.headers()['cache-control'],/no-store/);
     assert.equal((await file.body()).subarray(0, 4).toString(), '%PDF');
     assert.equal((await (await p.request.get(base + '/api/reports?offset=200')).json()).length, 0);
   } catch (e) {

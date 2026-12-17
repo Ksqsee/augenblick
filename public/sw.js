@@ -2,7 +2,7 @@
 // Beim Installieren werden die Startseite und alle von ihr geladenen Bausteine (Skripte, Stile, Schriften)
 // vorab gespeichert – auch der Regel-Parser für „Befund eingeben“ und „Erfassen“ steckt im Haupt-Skript.
 // So läuft die App ohne Netz schon nach dem ersten Aufruf, nicht erst nach dem zweiten.
-const CACHE = 'pk-shell-v8';
+const CACHE = 'pk-shell-v9';
 
 /** Startseite + die darin und in den Stilen verlinkten /assets/-Dateien. */
 async function precache() {
@@ -33,7 +33,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('pk-shell-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -42,15 +42,17 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
 
   // Seitenaufrufe: erst Netz, sonst gecachte App-Shell
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/', copy));
+          if (res.ok && !res.redirected && res.headers.get('content-type')?.includes('text/html')) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('/', copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match('/')),
@@ -59,15 +61,15 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Gebaute Assets (Hash im Namen) und Schriften: Cache zuerst
-  if (url.origin === location.origin) {
+  if (url.pathname.startsWith('/assets/') || url.pathname === '/manifest.webmanifest' || url.pathname === '/icon.svg') {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok && (url.pathname.startsWith('/assets/') || url.origin !== location.origin)) {
+            if (res.ok && !res.redirected) {
               const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(req, copy));
+              caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
             }
             return res;
           }),

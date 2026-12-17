@@ -1,3 +1,4 @@
+import { accountScope } from '../shared/session';
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
@@ -143,6 +144,10 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
     >();
   if (!row || row.expires_at < now())
     throw new HTTPException(401, { message: "Sitzung abgelaufen" });
+  const expected = c.req.header('x-pk-account');
+  if (expected && expected !== accountScope(row.userId, row.tenantId)) {
+    throw new HTTPException(409, { message: 'Konto gewechselt. Seite neu laden.' });
+  }
   const { rawScope, canCreate, expires_at: _, ...user } = row;
   const resolved = await resolveScope(
     c,

@@ -9,7 +9,7 @@ import { summarizeSchedules } from '../../shared/logic';
 import type { RawNote } from '../../shared/announce';
 import { conditionOf } from '../../shared/applies';
 import { registerCategories } from '../categories';
-import { api, type InspectionRow, type PropertyDetail, queryClient, useAssets, useMe, useProperties } from '../api';
+import { api, offlineScope, type InspectionRow, type PropertyDetail, queryClient, useAssets, useMe, useProperties } from '../api';
 import { AnnounceCard } from '../components/inspect/Announce';
 import { CategoryGlyph } from '../components/inspect/Glyph';
 import { InspectionForm, type InspectionDraft, PhotoCtx } from '../components/run';
@@ -39,7 +39,7 @@ import {
   syncOutbox,
   useOfflineVersion,
   useOnline,
-  useOutbox,
+  useOutbox, legacyPending,
 } from '../offline';
 
 function useBundles() {
@@ -53,6 +53,7 @@ function useBundles() {
 
 export function OfflinePage() {
   const online = useOnline();
+  const legacy = useQuery({queryKey:['legacy-pending'],queryFn:legacyPending, staleTime:Infinity, networkMode:'always'});
   const bundles = useBundles();
   const outbox = useOutbox();
   const captures = useCaptureQueue();
@@ -162,6 +163,9 @@ export function OfflinePage() {
 
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex min-w-0 flex-col gap-6">
+          {legacy.data && <Notice tone="warn" title="Ältere Offline-Daten auf diesem Gerät">
+            Nicht zugeordnete Entwürfe oder Übertragungen bleiben lokal gesichert. Bitte vor dem Löschen der Browserdaten die Administration kontaktieren.
+          </Notice>}
           {roundFinished && (
             <Notice tone="ok" icon={<Check />} title="Rundgang fertig">
               Alle fälligen Elemente des Gebäudes sind geprüft{online ? '' : ' und warten auf dem Gerät auf die Übertragung'}.
@@ -706,7 +710,7 @@ function PrepareCard() {
 }
 
 // Im Rundgang erledigte Elemente (auch schon übertragene, deren Termin im geladenen Gebäude noch alt ist)
-const roundKey = (buildingId: string) => `pk:offline-round:${buildingId}`;
+const roundKey = (buildingId: string) => `pk:offline-round:${offlineScope()}:${buildingId}`;
 function roundDone(buildingId: string | null): string[] {
   if (!buildingId) return [];
   try {

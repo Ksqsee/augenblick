@@ -1,6 +1,6 @@
 /**
  * Erzeugt einen Demo-Workspace als SQL (+ SVG-Grundrisse für R2).
- *   DEMO_PASSWORD=… npx vite-node scripts/seed.ts -- <ausgabe-ordner>
+ *   DEMO_PASSWORD=… npx tsx scripts/seed.ts <ausgabe-ordner>
  *   wrangler d1 execute DB --remote --file <ausgabe-ordner>/seed.sql
  *   wrangler r2 object put pruefkompass-files/<key> --file <datei> --content-type image/svg+xml --remote
  */

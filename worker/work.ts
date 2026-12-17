@@ -661,7 +661,7 @@ const importRow = z.object({
   year: z.number().int().min(1900).max(2100).optional(),
   lastInspectedAt: z.number().int().optional(),
   /** Plan v7 (Wartungsübersicht): Stammdaten, nächste Prüfung aus der Datei, eigenes Intervall, erkannter Katalog-Typ */
-  attributes: z.record(z.union([z.string().max(200), z.number(), z.boolean()])).optional(),
+  attributes: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional(),
   nextDueAt: z.number().int().optional(),
   intervalMonths: z.number().int().min(1).max(120).optional(),
   catalogType: str(250).optional(),
@@ -838,7 +838,7 @@ export async function publicTaskPhoto(c: Ctx, r: Record<string, unknown>) {
   if (!r.photoKey || !String(r.photoKey).startsWith(`${r.tenantId}/`)) notFound('Foto');
   const obj = await c.env.FILES.get(r.photoKey as string);
   if (!obj) notFound('Foto');
-  return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=3600' } });
+  return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, no-store' } });
 }
 
 async function taskByToken(c: Ctx) {

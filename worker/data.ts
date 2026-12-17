@@ -635,7 +635,7 @@ const assetBody = z.object({
   floor: str(60).default(""),
   manufacturer: str(120).default(""),
   model: str(120).default(""),
-  attributes: z.record(attrValue).default({}),
+  attributes: z.record(z.string(), attrValue).default({}),
   code: str(40).optional(),
   /** laufende Nummer im Objekt (Ident-Nr. aus Papierprotokollen); leer = nächste freie */
   number: z.number().int().min(1).max(99999).optional(),
@@ -1402,7 +1402,7 @@ data.get("/files/:tenant/:name", async (c) => {
     headers: {
       "content-type":
         obj.httpMetadata?.contentType ?? "application/octet-stream",
-      "cache-control": "private, max-age=604800, immutable",
+      "cache-control": "private, no-store",
     },
   });
 });

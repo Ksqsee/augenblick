@@ -401,7 +401,7 @@ function failReason(error: string) {
 /** Unterschrift zeichnen (erstes Mal oder neu) – auf Wunsch auf diesem Gerät merken. */
 function SignSheet({ name, label, busy, canRemember, onClose, onSign }: { name: string; label: string; busy: boolean; canRemember: boolean; onClose: () => void; onSign: (sig: string, remember: boolean) => void }) {
   const [sig, setSig] = useState<string | null>(null);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
   return (
     <Modal
       title="Unterschrift"

@@ -65,7 +65,7 @@ try {
     mkdirSync(out, { recursive: true });
     console.log('▸ Migrationen (lokal) und Demodaten');
     sh('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local']);
-    sh('npx', ['vite-node', 'scripts/seed.ts', '--', join(out, 'seed')]);
+    sh('npx', ['tsx', 'scripts/seed.ts', join(out, 'seed')]);
   }
   await waitFor(BASE + '/api/health');
   // Port schon belegt (anderer Dev-Server)? Dann liefen die Tests gegen den falschen Server

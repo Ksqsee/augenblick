@@ -1,8 +1,9 @@
+import { loginTarget } from '../../shared/session';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ROLES, type Role } from '../../shared/catalog';
-import { api, queryClient } from '../api';
+import { api, clearMeCache, queryClient } from '../api';
 import { Logo } from '../components/Logo';
 import { Button, ErrorBox, Field, Input, Spinner, Surface } from '../components/ui';
 
@@ -46,7 +47,8 @@ function useSubmit(fn: () => Promise<unknown>, after: () => void) {
     setBusy(true);
     try {
       await fn();
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
+      clearMeCache();
+      queryClient.clear();
       after();
     } catch (err) {
       setError(err);
@@ -65,7 +67,7 @@ export function Login() {
   const next = params.get('next');
   const { error, busy, onSubmit } = useSubmit(
     () => api('/auth/login', { body: { email, password } }),
-    () => navigate(next?.startsWith('/') ? next : '/', { replace: true }),
+    () => navigate(loginTarget(next), { replace: true }),
   );
   return (
     <AuthLayout

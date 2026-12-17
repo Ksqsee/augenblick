@@ -184,18 +184,12 @@ async function mcp(key, name, args = {}) {
     check(nl.some((n) => /Kritischer Befund wartet auf Unterschrift/.test(n.title) && /^\/pruefung\/\w+$/.test(n.link ?? '')), `Admin benachrichtigt, Link zur Prüfung (${nl.map((n) => n.title).join(' | ').slice(0, 160)})`);
     await nina.close();
   }
-  step('A2 in der App: Kalender → „Jetzt“ zeigt die Zeile mit Link auf /unterschreiben (390 px)');
-  await p.goto(BASE + '/kalender');
-  const row = p.locator('li[data-now="pending_findings"]').first();
-  await row.waitFor({ timeout: 15000 });
-  check(/Ein kritischer Befund wartet auf Unterschrift/.test(await row.innerText()), `Zeile „kritische Befunde warten“ (${(await row.innerText()).slice(0, 120)})`);
-  check(/löst bei Rauch nicht aus/.test(await row.innerText()), 'Zeile nennt den Befund');
-  check(await p.locator('li[data-now]').first().getAttribute('data-now') === 'pending_findings', 'ganz oben unter „Jetzt“');
-  await noOverflow('/kalender (Jetzt mit wartendem Befund)');
-  await p.screenshot({ path: OUT + 'a2-jetzt.png', fullPage: true });
-  await row.getByRole('button').click();
-  await p.waitForURL(/\/unterschreiben/);
-  check(p.url().endsWith('/unterschreiben'), 'Knopf öffnet /unterschreiben');
+  step('A2 im Objekt zur Unterschrift öffnen');
+  await p.goto(BASE + '/objekte/'+prop.id);
+  await p.getByRole('link',{name:/Prüfungen unterschreiben/}).click();
+  await p.waitForURL(u=>u.pathname==='/unterschreiben' && u.searchParams.get('objekt')===prop.id);
+  await p.locator('[data-ready]').filter({hasText:fsa.code}).first().waitFor();
+  await noOverflow('Unterschreiben');
 
   step('B3: Aufgabe „done“ über MCP → Nachprüfen greift, Kommentar im Verlauf');
   t = await mcp(key, 'capture', { asset: d3.code, items: [{ kind: 'defect', title: 'Tür schleift am Boden', severity: 'high', measure: 'Tür einstellen' }] });

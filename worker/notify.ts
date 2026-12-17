@@ -144,7 +144,7 @@ notifications.get('/notifications/settings', async (c) => {
 });
 
 notifications.put('/notifications/settings', async (c) => {
-  const prefs = z.record(z.enum(Object.keys(NOTIFY_TYPES) as [NotifyType]), z.object({ inApp: z.boolean().optional(), push: z.boolean().optional() })).parse(await c.req.json());
+  const prefs = z.partialRecord(z.enum(Object.keys(NOTIFY_TYPES) as [NotifyType]), z.object({ inApp: z.boolean().optional(), push: z.boolean().optional() })).parse(await c.req.json());
   await savePrefs(c, (old) => ({ ...prefs, quiet: old.quiet }));
   return c.json({ ok: true });
 });

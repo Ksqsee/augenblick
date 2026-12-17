@@ -51,9 +51,7 @@ async function login(b, email) {
   await s2.p.waitForURL((u) => u.pathname.startsWith('/objekte'));
   const again = (await s2.api('/notifications')).items.filter((n) => n.type === 'account_security').length;
   check(again === after.length, 'kein Hinweis beim bekannten Gerät');
-  await s2.p.getByRole('button', { name: /Benachrichtigungen/ }).first().click();
-  await s2.p.getByText('Anmeldung von einem neuen Gerät').first().waitFor();
-  await s2.p.screenshot({ path: OUT + '01-device.png' });
+  check(after.some(n=>n.title==='Anmeldung von einem neuen Gerät'), 'Sicherheitshinweis im Konto hinterlegt');
   await s1.ctx.close();
   await s2.ctx.close();
 

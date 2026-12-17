@@ -127,5 +127,5 @@ sharePublic.get('/property/:token/logo', async (c) => {
   if (!key || !key.startsWith(`${s.tenantId}/`)) notFound('Logo');
   const obj = await c.env.FILES.get(key);
   if (!obj) notFound('Logo');
-  return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/png', 'cache-control': 'private, max-age=3600' } });
+  return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/png', 'cache-control': 'private, no-store' } });
 });

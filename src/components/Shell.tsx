@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { CircleHelp, Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, PencilLine, Plus, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ROLES } from '../../shared/catalog';
 import { api, clearMeCache, type Me, queryClient, useMe } from '../api';
 import { useOnline, useOutbox } from '../offline';
@@ -10,7 +10,7 @@ import { PropertyForm } from './forms';
 import { Logo } from './Logo';
 import { AmpelFilters, canCreateProperty, PropertyLink, rememberProperty, useIsDesktop, usePropertyList } from './PropertyNav';
 import { SearchPalette, useSearchShortcut } from './Search';
-import { Avatar, Skeleton } from './ui';
+import { Avatar, Skeleton, useToast } from './ui';
 
 /**
  * Objekte, Berichte, Kalender und Einstellungen. Am Desktop ist die linke Leiste die
@@ -51,7 +51,7 @@ function NavItem({ to, label, icon, badge, active }: { to: string; label: string
 function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' | 'standalone' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  const toast = useToast();
   const loc = useLocation();
   const outbox = useOutbox();
   useEffect(() => setOpen(false), [loc.pathname, loc.search]);
@@ -130,7 +130,8 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' | 
                   onClick={async () => {
                     await api('/account/switch', { body: { tenantId: w.id } });
                     queryClient.clear();
-                    navigate('/objekte');
+                    clearMeCache();
+                    window.location.replace('/objekte');
                     setOpen(false);
                   }}
                 >
@@ -145,10 +146,15 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' | 
             role="menuitem"
             className={item}
             onClick={async () => {
-              await api('/auth/logout', { method: 'POST' }).catch(() => {});
+              try {
+                await api('/auth/logout', { method: 'POST' });
+              } catch {
+                toast('Abmeldung fehlgeschlagen. Verbindung prüfen und erneut abmelden.', 'bad');
+                return;
+              }
               clearMeCache();
               queryClient.clear();
-              navigate('/login');
+              window.location.replace('/login');
             }}
           >
             <LogOut /> Abmelden

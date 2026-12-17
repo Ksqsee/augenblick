@@ -20,7 +20,7 @@ const finding = z.object({
   photoKey: z.string().max(200).optional(),
 });
 const body = z.object({
-  answers: z.record(z.enum(['ok', 'defect', 'na'])).default({}),
+  answers: z.record(z.string(), z.enum(['ok', 'defect', 'na'])).default({}),
   findings: z.array(finding).max(200).default([]),
   notes: str(5000).default(''),
   participants: str(1000).default(''),

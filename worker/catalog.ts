@@ -232,9 +232,9 @@ const FIELD_LABEL: Record<string, string> = {
   note: 'Notiz',
 };
 /** Zod-Fehler eines Eintrags als ein deutscher Satz: alle fehlenden Felder beim Namen, sonst die erste Meldung. */
-function itemError(e: z.ZodError) {
+function itemError(e: z.ZodError, item: unknown) {
   const missing = e.issues
-    .filter((i) => (i.code === 'invalid_type' && i.received === 'undefined') || (i.code === 'too_small' && i.type === 'string'))
+    .filter((i) => (i.code === 'invalid_type' && !Object.hasOwn(item ?? {}, i.path[0] ?? '')) || (i.code === 'too_small' && i.origin === 'string'))
     .map((i) => String(i.path[0] ?? ''))
     .filter((k, n, all) => k && all.indexOf(k) === n);
   if (missing.length) return `Fehlt: ${missing.map((k) => `${k} (${FIELD_LABEL[k] ?? k})`).join(', ')}`;
@@ -280,7 +280,7 @@ catalog.get('/catalog/:kind', async (c) => {
 catalog.post('/catalog/batch', async (c) => {
   requireStructure(c);
   const raw = z
-    .object({ kind: z.enum(KINDS), items: z.array(z.record(z.unknown())).min(1).max(200), dryRun: z.boolean().default(true) })
+    .object({ kind: z.enum(KINDS), items: z.array(z.record(z.string(), z.unknown())).min(1).max(200), dryRun: z.boolean().default(true) })
     .parse(await c.req.json());
   const kind = raw.kind;
   const errors: { index: number; error: string }[] = [];
@@ -309,7 +309,7 @@ catalog.post('/catalog/batch', async (c) => {
     }
     const p = fields[kind].safeParse(legacy.item);
     if (!p.success) {
-      errors.push({ index: i, error: itemError(p.error) });
+      errors.push({ index: i, error: itemError(p.error, legacy.item) });
       continue;
     }
     const cat = (p.data as { category?: string }).category;

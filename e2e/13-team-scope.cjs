@@ -260,7 +260,7 @@ function client(bearer) {
   check(freed, 'gesamter Workspace wieder freigegeben');
 
   // Berichte: Jahresbericht und Berichtsgenerator erzeugen PDFs im Browser
-  await p.goto(BASE + '/berichte');
+  await p.goto(BASE + '/wartung/berichte');
   const annualBtn = p.getByLabel('Objekt für den Jahresbericht').locator('xpath=..').getByRole('button', { name: 'PDF' });
   let [dl] = await Promise.all([p.waitForEvent('download'), annualBtn.click()]);
   let path = OUT + dl.suggestedFilename();
@@ -294,7 +294,7 @@ function client(bearer) {
   wdt = await mp.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('[role=dialog] *')].map((e) => e.getBoundingClientRect().right)));
   check(wdt <= 392, `Team-Dialog: kein horizontaler Überlauf (${Math.round(wdt)})`);
   await mp.screenshot({ path: OUT + '03-mobile-dialog.png' });
-  await mp.goto(BASE + '/berichte');
+  await mp.goto(BASE + '/wartung/berichte');
   await mp.waitForLoadState('networkidle');
   wdt = await mp.evaluate(() => document.documentElement.scrollWidth);
   check(wdt <= 392, `/berichte: kein horizontaler Überlauf (${wdt})`);

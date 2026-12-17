@@ -36,7 +36,7 @@ const inspectionBody = z.object({
   kind: z.string().max(40).optional(),
   kinds: z.array(z.string().max(40)).max(10).optional(),
   notInspectable: z.boolean().default(false),
-  answers: z.record(answerEnum).default({}),
+  answers: z.record(z.string(), answerEnum).default({}),
   maintenance: z.array(z.string().max(40)).default([]),
   defects: z.array(defectInput).max(100).default([]),
   photos: z.array(photoInput).max(40).default([]),

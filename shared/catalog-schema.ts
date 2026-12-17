@@ -18,7 +18,7 @@ const isoDate = z
 /** Anforderung der Tür: leer oder keine · RS · T30 · T30-RS · T90 · T90-RS (Schreibweise egal) */
 const requirement = z.preprocess(
   (v) => (v == null || v === '' ? '' : (parseRequirement(v) ?? v)),
-  z.union([z.enum(REQUIREMENTS), z.literal('')], { errorMap: () => ({ message: `Anforderung möglich: ${REQUIREMENTS.join(', ')}` }) }),
+  z.union([z.enum(REQUIREMENTS), z.literal('')], { error: () => ({ message: `Anforderung möglich: ${REQUIREMENTS.join(', ')}` }) }),
 );
 export const CATALOG_FIELDS = {
   products: z.object({

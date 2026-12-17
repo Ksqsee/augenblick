@@ -1,4 +1,4 @@
-// E2E 16-customer-share: Kunden-Freigabe je Objekt – Link erstellen (UI), öffentliche Ansicht ohne Konto (1360/390 px),
+// E2E 16-customer-share: Kunden-Freigabe je Objekt – Link erstellen (API), öffentliche Ansicht ohne Konto (1360/390 px),
 // keine internen Daten, Mängel ausblendbar, Widerruf, Rechte; Kalender-Abo (ICS). Nur lokal.
 const { chromium } = require('playwright');
 if (!process.env.DEMO_PASSWORD) throw new Error('DEMO_PASSWORD fehlt');
@@ -38,18 +38,14 @@ const check = (ok, m) => {
   await p.getByRole('button', { name: 'Anmelden' }).click();
   await p.waitForURL((u) => u.pathname.startsWith('/objekte'));
 
-  step('Link in der Objektansicht erstellen');
+  step('Alte Freigabe-API ohne Schaltfläche');
   const props = (await api('/properties')).json;
   const prop = props.find((x) => x.assets > 0) ?? props[0];
   await p.goto(`${BASE}/objekte/${prop.id}`);
-  await p.getByRole('button', { name: 'Für Kunden freigeben' }).click();
-  const dlg = p.getByRole('dialog');
-  await dlg.getByLabel(/Für wen/).fill('Hausverwaltung Test');
-  await dlg.getByRole('button', { name: 'Link erstellen' }).click();
-  const link = await dlg.getByLabel('Kunden-Link').inputValue();
-  check(/\/kunde\/[A-Za-z0-9_-]{30,}$/.test(link), `Link (${link})`);
-  await dlg.getByText('Hausverwaltung Test').waitFor();
-  await p.screenshot({ path: OUT + '01-dialog.png' });
+  await p.getByRole('heading', {name:prop.name,exact:true}).first().waitFor();
+  check(!(await p.getByRole('button',{name:'Für Kunden freigeben'}).count()),'Kein Freigabeknopf');
+  const share = (await api(`/properties/${prop.id}/shares`,{data:{label:'Hausverwaltung Test'}})).json;
+  const link = BASE + '/kunde/' + share.token;
 
   step('Öffentliche Ansicht ohne Anmeldung');
   const tok = link.split('/kunde/')[1];
