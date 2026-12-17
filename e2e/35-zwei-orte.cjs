@@ -437,8 +437,8 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await ep.getByLabel('Name des Objekts').fill('Erstes Haus');
   await ep.getByRole('button', { name: 'Anlegen' }).click();
   await ep.waitForURL((u) => /^\/objekte\/[a-z0-9]+$/.test(u.pathname));
-  await ep.getByRole('dialog').first().waitFor();
-  check((await ep.getByRole('complementary').locator('[data-property]').count()) === 1, 'neues Objekt in der Leiste');
+  await ep.getByRole('button', { name: 'Elemente hinzufügen' }).waitFor();
+  check(!(await ep.getByRole('dialog').count()), 'Neues Objekt direkt geöffnet');
   await e.close();
 
   check(!errors.length, `Browserfehler: ${errors.slice(0, 3).join(' | ')}`);

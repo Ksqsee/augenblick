@@ -20,7 +20,7 @@ function FormSection({ title, children, className }: { title: string; children: 
   );
 }
 
-export function PropertyForm({ initial, onClose, onCreated }: { initial?: PropertyDetail; onClose: () => void; onCreated?: (id: string) => void }) {
+export function PropertyForm({ initial, onClose }: { initial?: PropertyDetail; onClose: () => void }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [f, setF] = useState({
@@ -40,15 +40,13 @@ export function PropertyForm({ initial, onClose, onCreated }: { initial?: Proper
     () =>
       initial
         ? api(`/properties/${initial.id}`, { method: 'PATCH', body: f })
-        : api<{ id: string }>('/properties', { body: { name: f.name, address: f.address, withBuilding: true } }),
+        : api<{ id: string }>('/properties', { body: { name: f.name.trim(), address: f.address, withBuilding: true } }),
     (r) => {
       toast(initial ? 'Objekt gespeichert' : 'Objekt angelegt');
       onClose();
       if (!initial && r && typeof r === 'object' && 'id' in r) {
         const pid = (r as { id: string }).id;
-        navigate(`/objekte/${pid}`);
-        // gleich weiter: Elemente einsprechen oder eintippen
-        onCreated?.(pid);
+        navigate(`/objekte/${pid}`, { replace: new URLSearchParams(window.location.search).has('neu') });
       }
     },
   );
@@ -59,15 +57,15 @@ export function PropertyForm({ initial, onClose, onCreated }: { initial?: Proper
   return (
     <Modal
       title={initial ? 'Objekt bearbeiten' : 'Neues Objekt'}
-      description={initial ? undefined : 'Danach sprichst oder tippst du die Elemente ein. Nutzung und Ansprechperson ergänzt du später unter Bearbeiten.'}
+
       onClose={onClose}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Abbrechen
           </Button>
-          <Button form="property-form" loading={save.isPending}>
-            Speichern
+          <Button form="property-form" loading={save.isPending} disabled={!f.name.trim()}>
+            {initial ? "Speichern" : "Objekt anlegen"}
           </Button>
         </>
       }

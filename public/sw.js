@@ -2,7 +2,7 @@
 // Beim Installieren werden die Startseite und alle von ihr geladenen Bausteine (Skripte, Stile, Schriften)
 // vorab gespeichert – auch der Regel-Parser für „Befund einsprechen“ und „Erfassen“ steckt im Haupt-Skript.
 // So läuft die App ohne Netz schon nach dem ersten Aufruf, nicht erst nach dem zweiten.
-const CACHE = 'pk-shell-v6';
+const CACHE = 'pk-shell-v7';
 
 /** Startseite + die darin und in den Stilen verlinkten /assets/-Dateien. */
 async function precache() {

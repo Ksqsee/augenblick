@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Download, FileText, Plus, Search, Wrench } from 'lucide-react';
+import { ChevronRight, Download, FileText, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ampelTier } from '../../shared/ampel';
@@ -26,9 +26,17 @@ export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; c
   const hits = all.filter((p) => [p.name, p.address, p.contactName].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="work">
-      <h1>Objekt wählen</h1>
+      <div className="work-title">
+        <h1>Objekt wählen</h1>
+        {canEdit && (
+          <button className="work-btn black" onClick={create}>
+            <Plus />
+            Neues Objekt
+          </button>
+        )}
+      </div>
       {all.length > 5 && <SearchBox value={q} change={setQ} label="Objekt suchen" />}
-      <ul className="work-list" aria-label="Objekte">
+      <ul className="work-list properties" aria-label="Objekte">
         {hits.map((p) => (
           <li key={p.id}>
             <Link data-property={p.id} data-tier={ampelTier(p, Date.now())} to={'/objekte/' + p.id} className="work-choice">
@@ -38,7 +46,7 @@ export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; c
                 {p.criticalDefects > 0 ? (
                   <span className="work-alert">Kritischer Mangel</span>
                 ) : p.pendingSignatures > 0 ? (
-                  <span className="work-place">Unterschrift offen</span>
+                  <span className="work-pending">Unterschrift offen</span>
                 ) : null}
               </span>
               <ChevronRight aria-hidden />
@@ -47,12 +55,6 @@ export function ChooseProperty({ all, canEdit, create }: { all: PropertyRow[]; c
         ))}
       </ul>
       {!hits.length && <p role="status">Kein Objekt gefunden.</p>}
-      {canEdit && (
-        <button className="work-btn" onClick={create}>
-          <Plus />
-          Neues Objekt
-        </button>
-      )}
     </div>
   );
 }
@@ -89,8 +91,11 @@ export function Maintain({ p }: { p: PropertyDetail }) {
     />
   );
   return (
-    <div className="work">
-      <h1>{p.name}</h1>
+    <div className="work maintenance">
+      <div className="work-title">
+        <h1>{p.name}</h1>
+        {!showReport && !!p.assets.length && report}
+      </div>
       {!!p.criticalDefects && (
         <Link className="work-btn work-alert" to={base + '?tab=maengel'}>
           Kritische Mängel prüfen <ChevronRight />
@@ -112,19 +117,21 @@ export function Maintain({ p }: { p: PropertyDetail }) {
           {report}
         </div>
       )}
-      {canWork &&
-        p.assets.some((a) => a.category === 'fire_door') &&
-        (p.buildings.length > 1 ? (
-          <details className="work-tour">
-            <summary>Tour mit Plan</summary>
+      <div className="work-tools">
+        {p.assets.length > 6 && <SearchBox value={q} change={setQ} label="Element suchen" />}
+        {canWork &&
+          p.assets.some((a) => a.category === 'fire_door') &&
+          (p.buildings.length > 1 ? (
+            <details className="work-tour">
+              <summary>Tour mit Plan</summary>
+              <DoorTour p={p} compact />
+            </details>
+          ) : (
             <DoorTour p={p} compact />
-          </details>
-        ) : (
-          <DoorTour p={p} compact />
-        ))}
-      {p.assets.length > 6 && <SearchBox value={q} change={setQ} label="Element suchen" />}
+          ))}
+      </div>
       {start.error && <p role="alert">{start.error.message}</p>}
-      <ul aria-label="Elemente" className="work-list">
+      <ul aria-label="Elemente" className="work-list elements">
         {hits.map((a) => {
           const title = categoryLabel(a.category) + (a.number != null ? ' ' + a.number : ' · ' + a.code);
           const place = [p.buildings.length > 1 && a.buildingName, a.floor, a.location].filter(Boolean).join(' · ');
@@ -152,7 +159,6 @@ export function Maintain({ p }: { p: PropertyDetail }) {
                     disabled={start.isPending}
                     onClick={() => start.mutate(a.id)}
                   >
-                    <Wrench aria-hidden />
                     {start.isPending && start.variables === a.id ? 'Öffnen …' : 'Warten'}
                   </button>
                 ) : (
@@ -166,9 +172,8 @@ export function Maintain({ p }: { p: PropertyDetail }) {
         })}
       </ul>
       {!hits.length && <p role="status">{q ? 'Kein Element gefunden.' : 'Noch keine Elemente.'}</p>}
-      {!showReport && !!p.assets.length && report}
       {canWork && me?.user.canCreate !== false && (
-        <button className="work-btn" onClick={() => openCapture({ mode: 'assets', propertyId: p.id })}>
+        <button className={p.assets.length ? 'work-btn' : 'work-btn black'} onClick={() => openCapture({ mode: 'assets', propertyId: p.id })}>
           <Plus />
           Elemente hinzufügen
         </button>
@@ -207,16 +212,19 @@ export function ReportLibrary() {
   const names = new Map(properties.data?.map((p) => [p.id, p.name]));
   return (
     <div className="work">
-      <h1>Berichte</h1>
+      <div className="work-title">
+        <h1>Berichte</h1>
+
+        <select aria-label="Berichte nach Objekt" value={filter} onChange={(e) => setParams(e.target.value ? { objekt: e.target.value } : {})}>
+          <option value="">Alle Objekte</option>
+          {properties.data?.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
       {!online && <p role="status">Zum Herunterladen brauchst du eine Verbindung.</p>}
-      <select aria-label="Berichte nach Objekt" value={filter} onChange={(e) => setParams(e.target.value ? { objekt: e.target.value } : {})}>
-        <option value="">Alle Objekte</option>
-        {properties.data?.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
       {reports.error || properties.error ? (
         <ErrorBox
           error={reports.error ?? properties.error!}

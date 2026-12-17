@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { matchesAmpel } from '../../shared/ampel';
 import { useMe } from '../api';
-import { openCapture } from '../components/CaptureSheet';
+
 import { PropertyForm } from '../components/forms';
 import { AmpelFilters, canCreateProperty, isAmpelFilter, PropertyLink, setPropertyFilter, startProperty, useIsDesktop, usePropertyList } from '../components/PropertyNav';
 import { Button, Empty, ErrorBox, PageHeader, SearchField, Section, SkeletonList, Spinner, Surface } from '../components/ui';
@@ -34,7 +34,7 @@ export function PropertiesPage() {
     setTimeout(() => {
       if (window.location.pathname === '/objekte' && new URLSearchParams(window.location.search).get('neu') === '1') setParams({}, { replace: true });
     }, 0);
-  const form = creating && <PropertyForm onClose={close} onCreated={(id) => openCapture({ propertyId: id, mode: 'assets' })} />;
+  const form = creating && <PropertyForm onClose={close} />;
   if (query.error) return <ErrorBox error={query.error} onRetry={() => query.refetch()} />;
   // Leerer Workspace: nur die Frage nach dem ersten Objekt (Admins); sonst ein Satz
   if (query.data && !all.length)
@@ -128,7 +128,7 @@ export function PropertiesPage() {
 /** Leerer Workspace (Plan v5 Q): ein Feld, ein Knopf – für alle anderen ein Satz. */
 function Start({ canEdit }: { canEdit: boolean }) {
   return (
-    <div className="lg:max-w-[52rem]">
+    <div className="work-start">
       <Surface>
         <header className="px-(--row-px) pt-5 pb-6 sm:pt-7 sm:pb-8">
           <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-ink sm:text-h1">{canEdit ? 'Wie heißt dein erstes Objekt?' : 'Noch kein Objekt'}</h1>

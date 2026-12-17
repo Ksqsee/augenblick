@@ -9,7 +9,7 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { NowItem } from '../../shared/now';
 import { api, useAutomationLog, useNow } from '../api';
-import { openCapture } from '../components/CaptureSheet';
+
 import { Button, Input, Section, SectionLink, useToast } from '../components/ui';
 import { fmtDate } from '../format';
 
@@ -218,10 +218,7 @@ export function FirstProperty() {
     try {
       const r = await api<{ id: string }>('/properties', { body: { name: name.trim(), withBuilding: true } });
       await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
-      // ins neue Objekt, Reiter Begehung (der nächste Schritt nach den Elementen: Begehung bzw. Rundgang starten –
-      // so bleibt der Weg bis zur ersten Prüfung so kurz wie vor v8), darüber gleich „Erfassen“ im Modus Elemente
-      navigate(`/objekte/${r.id}?tab=begehung`);
-      openCapture({ propertyId: r.id, mode: 'assets' });
+      navigate(`/objekte/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Anlegen fehlgeschlagen');
       setBusy(false);
@@ -239,7 +236,7 @@ export function FirstProperty() {
           autoComplete="off"
           enterKeyHint="go"
         />
-        <p className={clsx('text-meta', error ? 'text-shu' : 'text-ink-3')}>{error ?? 'Danach sprichst oder tippst du, was dort verbaut ist.'}</p>
+        {error && <p role="alert" className="text-body text-shu">{error}</p>}
       </div>
       <Button type="submit" size="lg" loading={busy} disabled={!name.trim()} className="sm:h-11">
         Anlegen

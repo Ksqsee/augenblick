@@ -620,11 +620,12 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureContext; on
 
   if (done) {
     const n = done.defects + done.tasks + done.assets;
+    const simpleObject = window.location.pathname.startsWith('/objekte') && !new URLSearchParams(window.location.search).has('tab');
     const target =
       n === 0 && done.queued
         ? '/offline'
         : done.assets && done.propertyId
-          ? `/objekte/${done.propertyId}?tab=elemente`
+          ? `/objekte/${done.propertyId}${simpleObject ? "" : "?tab=elemente"}`
           : done.defects
             ? '/maengel?art=maengel'
             : done.tasks

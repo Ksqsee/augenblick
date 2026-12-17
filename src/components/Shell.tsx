@@ -371,14 +371,14 @@ export function Shell() {
   if (simple) return <div className="work-shell">
     {search && <SearchPalette onClose={()=>setSearch(false)}/>}
     {capture && <CaptureSheet initial={capture} onClose={closeCapture}/>}
-    <header className="work-head">
+    <div className="work-bar"><header className="work-head">
       <Link to="/objekte" aria-label="Startseite"><Logo/></Link>
       <AccountMenu variant="header" me={me}/>
     </header>
     <nav aria-label="Hauptnavigation" className="work-nav">
-      <Link to="/objekte" aria-current={!library?'page':undefined}><Building2/>Objekte</Link>
-      <Link to="/berichte" aria-current={library?'page':undefined}><FileText/>Berichte</Link>
-    </nav>
+      <Link to="/objekte" aria-current={!library?'page':undefined}>Objekte</Link>
+      <Link to="/berichte" aria-current={library?'page':undefined}>Berichte</Link>
+    </nav></div>
     {!online && <Link className="work-back" to="/offline"><WifiOff/>Offline · Gespeicherte Gebäude</Link>}
     <main key={loc.pathname}><Outlet/></main>
   </div>;
@@ -392,7 +392,7 @@ export function Shell() {
         </aside>
       )}
       {search && <SearchPalette onClose={() => setSearch(false)} />}
-      {creating && <PropertyForm onClose={() => setCreating(false)} onCreated={(id) => openCapture({ propertyId: id, mode: 'assets' })} />}
+      {creating && <PropertyForm onClose={() => setCreating(false)} />}
 
       <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between bg-canvas/90 px-4 backdrop-blur-md lg:hidden">
         <Link to="/objekte" aria-label="Startseite">

@@ -80,12 +80,13 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   await tap(field);
   await type(field, 'Seehafer Elemente');
   await tap(m.getByRole('button', { name: 'Anlegen', exact: true }));
+  await tap(m.getByRole('button', { name: 'Elemente hinzufügen' }));
   const sheet = m.getByRole('dialog');
   await sheet.getByRole('tab', { name: 'Elemente', selected: true }).waitFor();
   await sheet.locator('[data-where]').getByText('Seehafer Elemente').waitFor();
   const sentence = `Im Erdgeschoss Flur drei Feuerschutztüren von Hörmann T30 und ${hasFsa ? 'eine Feststellanlage' : 'zwei Feuerlöscher'}`;
   const text = sheet.getByLabel('Erfasster Text');
-  await tap(text);
+  await sheet.getByLabel('Erfasster Text').waitFor();
   await type(text, sentence);
   const preview = sheet.getByRole('list', { name: 'Erkannt' });
   await preview.getByText('3 × Tür').waitFor();
@@ -114,6 +115,8 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   step('Objektseite mit einem Gebäude: Elemente direkt, Hauptknopf „Rundgang starten“');
   await sheet.getByRole('button', { name: 'Ansehen' }).tap();
   await m.waitForURL(/\/objekte\//);
+  await m.getByRole('link', {name:'Objektdetails und Pläne'}).tap();
+  await m.getByRole('tab', {name:/^Elemente/}).tap();
   await m.getByRole('region', { name: 'Elemente' }).waitFor();
   check(!(await m.getByRole('region', { name: 'Hauptgebäude' }).count()) && !(await m.getByText('Hauptgebäude').count()), 'ein Gebäude ist unsichtbar');
   // Plan v8 Z: Hauptknopf „Begehung starten“ (führt in den Reiter Begehung), Brandschutzbegehung dort als Abschnitt
@@ -149,7 +152,8 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
 
   step('Erfassen im leeren Konto ohne Sackgasse');
   const { ctx: ectx, pg: e } = await register(MOBILE, 'Einstieg Ohne Ort GmbH');
-  await e.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Erfassen' }).tap();
+  await e.getByRole('button', {name: 'Menü und Einstellungen'}).tap();
+  await e.getByRole('menuitem', {name:'Erfassen'}).tap();
   const s2 = e.getByRole('dialog');
   await s2.getByRole('tab', { name: 'Elemente', selected: true }).waitFor();
   await s2.getByLabel('Erfasster Text').fill('zwei Rauchwarnmelder im 1. OG Büro');
@@ -181,8 +185,9 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   await form.getByLabel('Name').fill('Bürohaus Kai');
   check(await form.getByLabel('Adresse').isVisible(), 'Adresse (optional) im Formular');
   check(!(await form.getByLabel('Nutzung').count()) && !(await form.getByLabel('Ansprechperson').count()), 'keine Nutzung/Ansprechperson beim Anlegen');
-  await form.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await form.getByRole('button', { name: 'Objekt anlegen', exact: true }).click();
   await d.waitForURL(/\/objekte\/[^/?]+$/);
+  await d.getByRole('button', {name:'Elemente hinzufügen'}).click();
   const capture = d.getByRole('dialog');
   await capture.getByRole('tab', { name: 'Elemente', selected: true }).waitFor();
   await capture.getByLabel('Erfasster Text').fill('Tür Raum 306 von Westag');
@@ -196,6 +201,7 @@ const DESKTOP = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, 
   await d.getByRole('dialog').getByRole('button', { name: '1 Element anlegen' }).click();
   await d.getByRole('dialog').getByText('1 Element angelegt').waitFor();
   await d.getByRole('dialog').getByRole('button', { name: 'Ansehen' }).click();
+  await d.getByRole('link', {name:'Objektdetails und Pläne'}).click();
   await d.getByRole('link', { name: 'Begehung starten' }).waitFor();
   const kai = (await api(d, '/assets')).json;
   check(kai.length === 1 && kai[0].location === 'Raum 306' && kai[0].manufacturer === 'Westag', '„Tür Raum 306 von Westag“ angelegt');
