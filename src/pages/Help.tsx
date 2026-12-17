@@ -99,7 +99,7 @@ const GUIDE: Topic[] = [
       'Aus einem Mangel eine Aufgabe erzeugen, zuständige Person oder Subunternehmer zuweisen.',
       'Für Subunternehmer in der Aufgabe „Link erzeugen“ – die Firma kann die Aufgabe ohne Konto ansehen und als erledigt melden.',
       'Wird eine Aufgabe erledigt, gilt der verknüpfte Mangel automatisch als behoben.',
-      'Labels und SLA-Fristen je Priorität legst du unter Einstellungen → Erweiterte Einstellungen → Aufgaben fest; die Übersicht zeigt Auslastung und SLA-Einhaltung.',
+      'Labels und SLA-Fristen je Priorität legst du unter Einstellungen → Verlauf & Regeln → Aufgaben fest; die Übersicht zeigt Auslastung und SLA-Einhaltung.',
     ],
     link: ['/maengel?art=aufgaben', 'Zu den Aufgaben'],
   },

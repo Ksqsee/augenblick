@@ -1,4 +1,4 @@
-// Einstellungen → Erweiterte Einstellungen → Aufgaben: Labels und SLA-Fristen je Priorität.
+// Einstellungen → Verlauf & Regeln → Aufgaben: Labels und SLA-Fristen je Priorität.
 import clsx from 'clsx';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';

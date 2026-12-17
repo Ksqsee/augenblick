@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { CircleHelp, Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, PenLine, Plug, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, PencilLine, Plus, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
+import { CircleHelp, Building2, CalendarDays, FileText, ListChecks, Menu as MenuIcon, Check, ChevronsUpDown, ClipboardList, LayoutList, LogOut, PencilLine, Plus, Search as SearchIcon, Settings, WifiOff } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ROLES } from '../../shared/catalog';
@@ -13,11 +13,12 @@ import { SearchPalette, useSearchShortcut } from './Search';
 import { Avatar, Skeleton } from './ui';
 
 /**
- * Zwei Orte (docs/plan/v8.md 1): Objekte und Kalender, dazu Einstellungen. Am Desktop ist die linke Leiste die
+ * Objekte, Berichte, Kalender und Einstellungen. Am Desktop ist die linke Leiste die
  * Objektliste, am Handy ist sie die Startseite. match: Pfade, die zum Ort gehören (Unterseiten, alte Adressen).
  */
 const PLACES = {
   objekte: /^\/(objekte|elemente|e|grundrisse|maengel|unterschreiben|pruefungen|begehungen|begehung|rundgang|scan|offline)(\/|$)/,
+  berichte: /^\/berichte(\/|$)/,
   kalender: /^\/kalender(\/|$)/,
   einstellungen: /^\/einstellungen(\/|$)/,
 };
@@ -47,7 +48,7 @@ function NavItem({ to, label, icon, badge, active }: { to: string; label: string
  * Konto-Menü: Seiten ohne eigenen Ort (Alle Elemente, Mängel und Aufgaben, Offline), Einstellungen, Workspace
  * wechseln, Abmelden. Desktop unten in der Leiste (klappt nach oben auf), Handy als Avatar in der Kopfzeile.
  */
-function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' }) {
+function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' | 'standalone' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -66,7 +67,8 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
     };
   }, [open]);
   const item = 'flex min-h-11 w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-body text-ink-2 hover:bg-sunken hover:text-ink lg:min-h-10 [&>svg]:size-4 [&>svg]:text-ink-3';
-  const header = variant === 'header';
+  const header = variant !== 'sidebar';
+  const standalone = variant === 'standalone';
   return (
     <div className="relative" ref={ref}>
       {header ? (
@@ -99,29 +101,22 @@ function AccountMenu({ me, variant }: { me: Me; variant: 'sidebar' | 'header' })
             </span>
           </div>
           <div className="my-1 h-px bg-line" />
-          <p className="px-2.5 py-1 text-caption font-medium text-ink-3">Vor Ort</p>
-          <Link role="menuitem" to="/kalender" className={item}><CalendarDays/> Kalender</Link>
-          {me.user.role !== 'viewer' && <button role="menuitem" className={item} onClick={()=>{setOpen(false);openCapture(contextFromPath(loc.pathname))}}><Plus/>Erfassen</button>}
-          <Link role="menuitem" to="/objekte?verwaltung=1" className={item}><Building2/>Objekte verwalten</Link>
-          <Link role="menuitem" to="/elemente" className={item}>
-            <LayoutList /> Alle Elemente
-          </Link>
+          {standalone && <>
+            <Link role="menuitem" to="/berichte" className={item}><FileText /> Berichte</Link>
+            <Link role="menuitem" to="/kalender" className={item}><CalendarDays /> Kalender</Link>
+            <Link role="menuitem" to="/objekte?verwaltung=1" className={item}><Building2 /> Objekte verwalten</Link>
+          </>}
+          {(!header || !PLACES.berichte.test(loc.pathname)) && <>
+            <Link role="menuitem" to="/elemente" className={item}><LayoutList /> Alle Elemente</Link>
+            <Link role="menuitem" to="/maengel?art=alle" className={item}><ClipboardList /> Mängel und Aufgaben</Link>
+            <Link role="menuitem" to="/pruefungen?tab=done" className={item}><ListChecks /> Prüfprotokolle</Link>
+            <div className="my-1 h-px bg-line" />
+          </>}
           <Link role="menuitem" to="/offline" className={item}>
             <WifiOff /> Offline-Modus
             {outbox.length > 0 && <span className="ml-auto text-meta text-ink-3 tabular-nums">{outbox.length}</span>}
           </Link>
-          <p className="mt-1 border-t border-line px-2.5 pt-2 pb-1 text-caption font-medium text-ink-3">Nach der Prüfung</p>
-          {me.user.role !== 'viewer' && <Link role="menuitem" to="/unterschreiben" className={item}><PenLine /> Unterschreiben</Link>}
-          <Link role="menuitem" to="/maengel?art=alle" className={item}>
-            <ClipboardList /> Mängel und Aufgaben
-          </Link>
-          <Link role="menuitem" to="/pruefungen?tab=done" className={item}><ListChecks /> Prüfprotokolle</Link>
-          <Link role="menuitem" to="/berichte" className={item}><FileText /> Berichte</Link>
-          <div className="my-1 h-px bg-line" />
-          {['owner', 'admin'].includes(me.user.role) && <Link role="menuitem" to="/einstellungen?tab=api" className={item}><Plug /> Claude &amp; ChatGPT verbinden</Link>}
-          <Link role="menuitem" to="/einstellungen" className={item}>
-            <Settings /> Einstellungen
-          </Link>
+          {header && <Link role="menuitem" to="/einstellungen" className={item}><Settings /> Einstellungen</Link>}
           <Link role="menuitem" to="/hilfe" className={item}><CircleHelp /> Anleitung &amp; Hilfe</Link>
           {me.workspaces.length > 1 && (
             <>
@@ -201,13 +196,13 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
             className="h-8 w-full rounded-md border border-line bg-surface pr-2 pl-8 text-body text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus:border-ink [&::-webkit-search-cancel-button]:hidden"
           />
         </div>}
-        <div className="flex gap-1">
-          <button
+        {!PLACES.berichte.test(location.pathname) && <div className="flex gap-1">
+          {me.user.role !== 'viewer' && <button
             onClick={() => openCapture(contextFromPath(location.pathname))}
             className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md bg-ink text-body font-medium text-white transition-opacity hover:bg-ink/85 active:opacity-85"
           >
             <PencilLine className="size-4" /> Erfassen
-          </button>
+          </button>}
           {canCreateProperty(me) && (
             <button
               type="button"
@@ -219,7 +214,7 @@ function PropertySidebarList({ me, onNew }: { me: Me; onNew: () => void }) {
               <span className="sr-only">Neues Objekt</span>
             </button>
           )}
-        </div>
+        </div>}
       </div>
 
       <div className="mt-5 flex items-center justify-between px-2">
@@ -291,7 +286,7 @@ function Sidebar({ me, onSearch, onNew }: { me: Me; onSearch: () => void; onNew:
 
         <nav aria-label="Orte" className="flex flex-col gap-px">
           <NavItem to="/objekte" label="Zur Objektauswahl" icon={<Building2/>} active={false}/>
-          <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={location.pathname.startsWith('/berichte')}/>
+          <NavItem to="/berichte" label="Berichte" icon={<FileText/>} active={place === 'berichte'}/>
           <NavItem to="/kalender" label="Kalender" icon={<CalendarDays />} active={place === 'kalender'} />
           <NavItem to="/einstellungen" label="Einstellungen" icon={<Settings />} active={place === 'einstellungen'} />
         </nav>
@@ -358,16 +353,15 @@ export function Shell() {
     return <main className="min-h-dvh bg-canvas"><Outlet /></main>;
   }
   const params = new URLSearchParams(loc.search);
-  const library = loc.pathname === '/berichte';
-  const simple = library || ((!desktop || !opened) && (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key))));
+  const simple = (!desktop || !opened) && (/^\/objekte(?:\/[^/]+)?\/?$/.test(loc.pathname) && !loc.hash && !['tab','filter','verwaltung'].some(key=>params.has(key)));
   if (simple) return <div className="work-shell">
     {search && <SearchPalette onClose={()=>setSearch(false)}/>}
     {capture && <CaptureSheet initial={capture} onClose={closeCapture}/>}
     <div className="work-bar"><header className="work-head">
       <Link to="/objekte" aria-label="Startseite"><Logo/></Link>
-      <div className="flex items-center gap-3"><AccountMenu variant="header" me={me}/></div>
+      <div className="flex items-center gap-3"><AccountMenu variant="standalone" me={me}/></div>
     </header></div>
-    {(library || opened) && <Link className="work-back" to="/objekte"><span aria-hidden>←</span> Zurück zur Objektauswahl</Link>}
+    {opened && <Link className="work-back" to="/objekte"><span aria-hidden>←</span> Zurück zur Objektauswahl</Link>}
     {!online && <Link className="work-back" to="/offline"><WifiOff/>Offline · Gespeicherte Gebäude</Link>}
     <main key={loc.pathname}><Outlet/></main>
   </div>;
@@ -404,21 +398,13 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {/* Handy: Objekte · Erfassen · Kalender (Einstellungen und Seiten ohne Ort im Konto-Menü oben rechts) */}
+      {/* Handy: Objekte · Berichte · Kalender (Einstellungen und Seiten ohne Ort im Konto-Menü oben rechts) */}
       <nav
         className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         aria-label="Hauptnavigation"
       >
         <Tab to="/objekte" icon={<Building2 />} label="Objekte" active={place === 'objekte'} />
-        <div className="flex items-center justify-center">
-          <button
-            onClick={() => openCapture(contextFromPath(loc.pathname))}
-            aria-label="Erfassen"
-            className={clsx('flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-meta font-medium text-white transition-[background-color,opacity] active:opacity-85', capture ? 'bg-shu' : 'bg-ink')}
-          >
-            <PencilLine className="size-4" /> Erfassen
-          </button>
-        </div>
+        <Tab to="/berichte" icon={<FileText />} label="Berichte" active={place === 'berichte'} />
         <Tab to="/kalender" icon={<CalendarDays />} label="Kalender" active={place === 'kalender'} />
       </nav>
       {capture && <CaptureSheet initial={capture} onClose={closeCapture} />}

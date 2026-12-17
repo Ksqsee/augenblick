@@ -1,6 +1,6 @@
 // E2E 35-zwei-orte (docs/plan/v8.md, Paket Y): zwei Orte – Objekte und Kalender. Desktop (1360 px): die linke Leiste ist
 // die Objektliste mit Ampel (Fälligkeit, Mängel, Unterschriften), Filter und Sortierung „dringendstes zuerst“, rechts das
-// zuletzt geöffnete bzw. dringendste Objekt. Handy (390 px): Objektliste als Startseite, untere Leiste Objekte · Erfassen ·
+// zuletzt geöffnete bzw. dringendste Objekt. Handy (390 px): Objektliste als Startseite, untere Leiste Objekte · Berichte ·
 // Kalender, kein horizontaler Überlauf. Weiterleitungen aller alten Adressen samt Query. Kalender: Monat, Liste,
 // Bündelung je Objekt und Tag, Sprung ins Objekt, Überfällig-Block, Aufgabe ohne Objekt, Zulassung und Nachweis.
 // Leerer Workspace → Ein-Feld-Einstieg. Zählt die API-Aufrufe beim Start von Objektliste und Kalender.
@@ -216,7 +216,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   check(!(await p.getByRole('navigation', { name: 'Einstellungen' }).count()), 'Kein Einstellungsmenü in den Berichten');
   await p.getByRole('complementary').getByRole('button', { name: /Nordlicht|Krüger/ }).first().click();
   const menu = p.getByRole('menu', { name: 'Konto' });
-  for (const n of ['Alle Elemente', 'Mängel und Aufgaben', 'Offline-Modus', 'Einstellungen', 'Abmelden']) check(await menu.getByRole('menuitem', { name: n }).isVisible(), `Konto-Menü: ${n}`);
+  for (const n of ['Alle Elemente', 'Mängel und Aufgaben', 'Offline-Modus', 'Abmelden']) check(await menu.getByRole('menuitem', { name: n }).isVisible(), `Konto-Menü: ${n}`);
   await menu.getByRole('menuitem', { name: 'Mängel und Aufgaben' }).click();
   await p.waitForURL((u) => urlIs(p, '/maengel', { art: 'alle' }));
   await p.getByRole('tab', { name: /^Alle/, selected: true }).waitFor();
@@ -351,7 +351,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   await p.getByRole('region', { name: 'Prüfstatus' }).waitFor();
   check(true, 'fällige Prüfungen öffnen die Wartung');
 
-  step('Handy 390 px: Objektliste als Startseite, Objekte · Erfassen · Kalender');
+  step('Handy 390 px: Objektliste als Startseite, Objekte · Berichte · Kalender');
   const m = await b.newContext({ ...MOBILE, storageState: await ctx.storageState() });
   const mp = await m.newPage();
   watch(mp);
@@ -381,7 +381,7 @@ const MAX_CALLS = { objekteHandy: 6, kalenderHandy: 8, kalenderDesktop: 9 };
   // Konto-Menü: Einstellungen und Seiten ohne Ort
   await mp.getByRole('button', { name: 'Menü und Einstellungen' }).click();
   const mmenu = mp.getByRole('menu', { name: 'Konto' });
-  for (const n of ['Einstellungen', 'Mängel und Aufgaben', 'Alle Elemente', 'Offline-Modus', 'Unterschreiben', 'Prüfprotokolle', 'Berichte', 'Claude & ChatGPT verbinden']) check(await mmenu.getByRole('menuitem', { name: n }).isVisible(), `Handy-Konto-Menü: ${n}`);
+  for (const n of ['Einstellungen', 'Mängel und Aufgaben', 'Alle Elemente', 'Offline-Modus', 'Prüfprotokolle', 'Berichte']) check(await mmenu.getByRole('menuitem', { name: n }).isVisible(), `Handy-Konto-Menü: ${n}`);
   await mp.waitForTimeout(300);
   await mp.screenshot({ path: OUT + 'm-konto.png' });
   await mmenu.getByRole('menuitem', { name: 'Einstellungen' }).click();

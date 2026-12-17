@@ -30,7 +30,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
     for(const [parent, children] of [
       ['Mein Konto',['Benachrichtigungen']],
       ['Team & Berechtigungen',['Subunternehmer']],
-      ['Erweiterte Einstellungen',['Aufgaben','Automatik']],
+      ['Verlauf & Regeln',['Aufgaben','Automatik']],
     ]){
       await main.getByText(parent,{exact:true}).click();
       for(const child of children){

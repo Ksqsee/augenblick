@@ -604,6 +604,9 @@ body {
 }
 .maintenance-tools > div:first-child > *:hover { text-decoration:underline }
 #brandschutzbegehungen > div:first-child { flex-wrap:wrap }
+.library { container-type:inline-size; overflow-wrap:anywhere }
+.library .work-title h1 { font-size:clamp(1.7rem,3.2vw,2.5rem); font-weight:620 }
+.library .download { min-width:2.75rem; min-height:2.75rem; justify-content:center }
 .archive-filters { display:flex; flex-wrap:wrap; align-items:end; gap:1rem }
 .archive-filters label { display:grid; gap:.4rem; min-width:0; color:#465165; font-weight:520 }
 .archive-filters label:first-child { flex:1 1 17rem }

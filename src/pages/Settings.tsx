@@ -33,7 +33,7 @@ const groups: Group[] = [
   ] },
   { title: 'Integration', items: [
     { key: 'api', label: 'KI verbinden', admin: true },
-    { key: 'activity', label: 'Erweiterte Einstellungen' },
+    { key: 'activity', label: 'Verlauf & Regeln' },
   ] },
 ];
 
