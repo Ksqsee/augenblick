@@ -1542,7 +1542,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         className="no-print pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4"
-        style={{ bottom: `max(${bottom}px, calc(env(safe-area-inset-bottom) + 12px))` }}
+        style={{ bottom: `max(${bottom}px, calc(env(safe-area-inset-bottom) + var(--toast-nav-height, 0px) + 12px))` }}
         role="status"
         aria-live="polite"
       >
